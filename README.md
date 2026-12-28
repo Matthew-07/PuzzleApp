@@ -14,6 +14,7 @@ Needs the Node version in `.nvmrc`.
 npm install
 npm run dev        # local server
 npm test           # unit tests
+npm run test:full  # the same, with 200 generated puzzles per variant and timings
 npm run test:e2e   # browser tests against a production build
 npm run build      # type check and build into dist/
 npm run icons      # re-render app icons from public/favicon.svg

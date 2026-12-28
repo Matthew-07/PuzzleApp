@@ -33,28 +33,7 @@ Launch puzzles: **Parks** (also called Queens), **Bridges** (also called Atoms o
 
 ## 3. Architecture
 
-Each puzzle is a self-contained module registered in one list. Suggested interface, to refine while building Parks:
-
-```ts
-interface PuzzleModule<Puzzle, State, Move> {
-  id: string;
-  name: string;
-  variants: VariantOption[];          // valid size / difficulty / rule combinations
-  generatorVersion: number;
-
-  generate(options: GenerateOptions, rng: Rng): Puzzle;
-  countSolutions(puzzle: Puzzle, limit: number): number;
-  solveLogically(puzzle: Puzzle): LogicResult;   // solved?, steps, hardest technique
-
-  initialState(puzzle: Puzzle): State;
-  applyMove(puzzle: Puzzle, state: State, move: Move): State;   // pure
-  isComplete(puzzle: Puzzle, state: State): boolean;
-  findMistakes(puzzle: Puzzle, state: State): CellRef[];
-  nextHint(puzzle: Puzzle, state: State): Hint | null;
-
-  Board: BoardComponent<Puzzle, State, Move>;    // drawing and input only
-}
-```
+Each puzzle is a self-contained module registered in one list. Its logic (generating, solving, applying moves, finding mistakes) implements `PuzzleLogic` in `src/puzzles/types.ts` and runs in a Web Worker. Its board component handles drawing and input only.
 
 The shared shell owns navigation, undo/redo, saving, timer, settings, hint display, the completion screen and theming. Puzzle logic has no dependency on the DOM.
 
@@ -67,7 +46,9 @@ A generated puzzle is accepted only if it has one solution, the logical solver f
 
 **Seeds:** generation uses a seeded random number generator, never `Math.random()`. The same seed, options and `generatorVersion` must give the same puzzle. Saves store the full puzzle as well as the seed, so generator changes never break a game in progress.
 
-**Queue:** keep about three puzzles ready for each recently used option set. If generation passes its time budget, retry with a new derived seed. Never quietly return an easier puzzle.
+**Attempts:** a generator retries with seeds derived from the original and counts attempts instead of timing them, so the result doesn't depend on the device. Never quietly return an easier puzzle.
+
+**Queue:** generate on demand in the worker. Parks with K=1 takes well under a second (see section 4), so it needs no queue or offline batches. Add a queue only for a puzzle type that measures slow on the iPhone.
 
 ## 4. Parks
 
@@ -111,18 +92,37 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 1. Place K×N pieces that satisfy the row, column and no-touching rules.
 2. Seed the regions. For K=1, each piece starts a region. For K=2, group nearby pieces into pairs and join each pair with a connected path that avoids other pieces and paths. Retry if the pairing fails.
 3. Grow regions at random until the grid is full, keeping each one connected and holding exactly K pieces. Vary the region sizes.
-4. If there is more than one solution, move border cells between regions to rule out the alternatives, keeping regions connected. Restart after a set number of attempts.
-5. Grade with the logical solver.
+4. While there is another solution, take a cell holding one of its pieces but none of the intended ones, and move it to a neighbouring region, keeping regions connected. That rules the other solution out. Restart after a set number of moves.
+5. Grade with the logical solver, and restart unless the grade is the one requested.
+
+A region with no cells beyond its K pieces gives them away. Easy allows one of these, other difficulties none.
+
+Time per puzzle for K=1, from 200 puzzles each in Node on a desktop computer (not yet measured on an iPhone):
+
+| Variant | Median | 95% | Worst |
+|---|---|---|---|
+| Easy 6×6, 7×7 | under 1 ms | 5 ms | 18 ms |
+| Medium 7×7, 8×8 | 4–6 ms | 26 ms | 43 ms |
+| Hard 9×9 | 35 ms | 143 ms | 332 ms |
+| Hard 10×10 | 54 ms | 269 ms | 396 ms |
 
 ### Techniques, easiest first
 
-1. Rule out neighbours of a piece, and the rest of any completed group.
-2. A group whose remaining cells equal its remaining pieces: fill them all.
-3. A cell that would leave some group unable to fit its remaining pieces: rule it out.
-4. A region's remaining candidates all lie in one row or column: rule out cells elsewhere in that line, when the region's remaining pieces use up the line's remaining count.
-5. M regions confined to M rows or columns (or the reverse): rule out the other cells.
-6. For K=2, limits on small shapes. For example, a 2×2 block can hold at most one piece.
-7. Short contradiction: a placement that breaks a rule within a few basic steps. Expert only.
+1. **Neighbours:** rule out cells touching a piece.
+2. **Complete:** rule out the rest of a group that has all its pieces.
+3. **Fill:** a group whose remaining cells equal its remaining pieces is filled.
+4. **Confinement:** if one group's remaining cells all lie in another, and both need the same number of pieces, rule out the rest of the other. This covers a region within a line and a line within a region.
+5. **Blocking:** rule out a cell that would leave some group unable to fit its remaining pieces. This includes K=2 limits on small shapes, such as a 2×2 block holding at most one piece.
+6. **Sets:** the same as confinement for several groups at once, such as two regions confined to two rows.
+7. **Short contradiction:** a placement that breaks a rule within a few basic steps. Expert only, not built yet.
+
+### Grades for K=1
+
+- **Easy:** needs confinement, or blocking on groups of up to four open cells.
+- **Medium:** needs blocking on larger groups, or one or two sets that are only pairs.
+- **Hard:** needs at least three sets, or a set of three or more groups.
+
+Puzzles that need only techniques 1 to 3 are rejected as too simple. The limits come from what random boards of each size turned out to need. Adjust them after playing, and set the K=2 grades in the same way.
 
 ## 5. Bridges
 

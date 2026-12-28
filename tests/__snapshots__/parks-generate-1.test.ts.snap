@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`easy-6-k1 > still gives the version 1 puzzle 1`] = `
+[
+  "bbbaaA",
+  "cbbBaa",
+  "Ccbaaa",
+  "cdDdaa",
+  "cddeEa",
+  "fFeeea",
+]
+`;
+
+exports[`medium-8-k1 > still gives the version 1 puzzle 1`] = `
+[
+  "aaAbbbbc",
+  "aaeecBbc",
+  "aaeecccC",
+  "Deeccccc",
+  "dgeeEecc",
+  "hgeeeeFc",
+  "hggGeefc",
+  "hHhgggff",
+]
+`;

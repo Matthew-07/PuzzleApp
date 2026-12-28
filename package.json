@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:full": "PUZZLES_PER_VARIANT=200 vitest run --reporter=default",
     "test:e2e": "playwright test",
     "icons": "node scripts/icons.mjs"
   },
