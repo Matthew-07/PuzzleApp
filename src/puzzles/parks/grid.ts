@@ -12,6 +12,8 @@ export interface Grid {
   /** The row, column and region of each cell. */
   groupsOf: [number, number, number][];
   neighbours: number[][];
+  /** See `touchTable`. */
+  touching: Uint8Array;
 }
 
 export function createGrid(puzzle: Pick<ParksPuzzle, 'size' | 'k' | 'regions'>): Grid {
@@ -28,7 +30,7 @@ export function createGrid(puzzle: Pick<ParksPuzzle, 'size' | 'k' | 'regions'>):
     groupsOf.push(groups);
     for (const group of groups) groupCells[group]!.push(cell);
   }
-  return { size, k, cellCount, groupCells, groupsOf, neighbours: touchingCells(size) };
+  return { size, k, cellCount, groupCells, groupsOf, neighbours: touchingCells(size), touching: touchTable(size) };
 }
 
 const touchingBySize = new Map<number, number[][]>();
@@ -53,12 +55,24 @@ export function touchingCells(size: number): number[][] {
   return result;
 }
 
+const touchTables = new Map<number, Uint8Array>();
+
+/** A table with a 1 at `a * size * size + b` if the two cells touch. */
+export function touchTable(size: number): Uint8Array {
+  let table = touchTables.get(size);
+  if (!table) {
+    const cellCount = size * size;
+    table = new Uint8Array(cellCount * cellCount);
+    for (const [a, others] of touchingCells(size).entries()) {
+      for (const b of others) table[a * cellCount + b] = 1;
+    }
+    touchTables.set(size, table);
+  }
+  return table;
+}
+
 export function touches(size: number, a: number, b: number): boolean {
-  return (
-    a !== b &&
-    Math.abs(Math.floor(a / size) - Math.floor(b / size)) <= 1 &&
-    Math.abs((a % size) - (b % size)) <= 1
-  );
+  return touchTable(size)[a * size * size + b] === 1;
 }
 
 /** The up to four cells sharing an edge with this one, which is what connects regions. */

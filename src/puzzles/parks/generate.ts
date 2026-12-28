@@ -1,7 +1,7 @@
 import { createRng, type Rng } from '../random';
 import { gradePuzzle } from './grade';
 import { solveLogically } from './logic';
-import { countGiveaways, growRegions, makeUnique, type RegionRules } from './regions';
+import { countGiveaways, createRegions, makeUnique, type RegionRules } from './regions';
 import type { ParksPuzzle, ParksVariant } from './types';
 
 /** Far more than any variant needs; it only stops an impossible request looping forever. */
@@ -22,7 +22,7 @@ export function generatePuzzle(
 ): { puzzle: ParksPuzzle; attempts: number } {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const rng = createRng(`parks/${version}/${variant.id}/${seed}/${attempt}`);
-    const puzzle = tryPuzzle(variant, rng);
+    const puzzle = createBoard(variant, rng);
     if (puzzle && gradePuzzle(solveLogically(puzzle)) === variant.difficulty) {
       return { puzzle, attempts: attempt };
     }
@@ -30,20 +30,14 @@ export function generatePuzzle(
   throw new Error(`No ${variant.id} puzzle found in ${maxAttempts} attempts`);
 }
 
-/** Makes a board with one solution, of any difficulty. Returns null if repair fails. */
-function tryPuzzle({ size, k, difficulty }: ParksVariant, rng: Rng): ParksPuzzle | null {
+/** Makes a board with one solution, not yet graded. Returns null if repair fails. */
+export function createBoard({ size, k, difficulty }: ParksVariant, rng: Rng): ParksPuzzle | null {
   const rules: RegionRules = { size, k, maxGiveaways: difficulty === 'easy' ? 1 : 0 };
   const solution = placePieces(size, k, rng);
-  const grown = growRegions(size, seedRegions(solution, k), rng);
-  if (countGiveaways(grown, rules) > rules.maxGiveaways) return null;
+  const grown = createRegions(size, k, solution, rng);
+  if (!grown || countGiveaways(grown, rules) > rules.maxGiveaways) return null;
   const regions = makeUnique(grown, solution, rules, maxRepairMoves, rng);
   return regions && { size, k, regions, solution };
-}
-
-/** The starting cells of each region. */
-function seedRegions(solution: number[], k: number): number[][] {
-  if (k !== 1) throw new Error('Generating with more than one piece per region comes in step 3');
-  return solution.map((cell) => [cell]);
 }
 
 /** Puts k pieces in every row and column with none touching, in ascending order. */

@@ -90,37 +90,57 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 ### Generation
 
 1. Place K×N pieces that satisfy the row, column and no-touching rules.
-2. Seed the regions. For K=1, each piece starts a region. For K=2, group nearby pieces into pairs and join each pair with a connected path that avoids other pieces and paths. Retry if the pairing fails.
-3. Grow regions at random until the grid is full, keeping each one connected and holding exactly K pieces. Vary the region sizes.
+2. Grow a connected patch from each piece at random until the grid is full, varying the sizes.
+3. Join neighbouring patches in groups of K to make the regions. Retry if they can't be grouped.
 4. While there is another solution, take a cell holding one of its pieces but none of the intended ones, and move it to a neighbouring region, keeping regions connected. That rules the other solution out. Restart after a set number of moves.
 5. Grade with the logical solver, and restart unless the grade is the one requested.
 
-A region with no cells beyond its K pieces gives them away. Easy allows one of these, other difficulties none.
+A region as small as possible (one cell for K=1, a straight line of three for K=2) gives its pieces away. Easy allows one of these, other difficulties none.
 
 Time per puzzle for K=1, from 200 puzzles each in Node on a desktop computer (not yet measured on an iPhone):
 
 | Variant | Median | 95% | Worst |
 |---|---|---|---|
-| Easy 6×6, 7×7 | under 1 ms | 5 ms | 18 ms |
-| Medium 7×7, 8×8 | 4–6 ms | 26 ms | 43 ms |
-| Hard 9×9 | 35 ms | 143 ms | 332 ms |
-| Hard 10×10 | 54 ms | 269 ms | 396 ms |
+| Easy 6×6, 7×7 | 1 ms | 9 ms | 28 ms |
+| Medium 7×7, 8×8 | 6–8 ms | 46 ms | 166 ms |
+| Hard 9×9 | 41 ms | 197 ms | 422 ms |
+| Hard 10×10 | 70 ms | 321 ms | 434 ms |
 
 ### Techniques, easiest first
 
 1. **Neighbours:** rule out cells touching a piece.
 2. **Complete:** rule out the rest of a group that has all its pieces.
 3. **Fill:** a group whose remaining cells equal its remaining pieces is filled.
-4. **Confinement:** if one group's remaining cells all lie in another, and both need the same number of pieces, rule out the rest of the other. This covers a region within a line and a line within a region.
-5. **Blocking:** rule out a cell that would leave some group unable to fit its remaining pieces. This includes K=2 limits on small shapes, such as a 2×2 block holding at most one piece.
-6. **Sets:** the same as confinement for several groups at once, such as two regions confined to two rows.
-7. **Short contradiction:** a placement that breaks a rule within a few basic steps. Expert only, not built yet.
+4. **Confinement:** if one group's remaining cells all lie in another, and both need the same number of pieces, rule out the rest of the other.
+5. **Squeeze:** a cell that a group can't do without holds a piece. For K=2, this is when the group's other cells fit in a 2×2 square.
+6. **Blocking:** rule out a cell that would leave some group without room for its remaining pieces. Squeeze and blocking are harder when they rely on another group being partly filled, which only happens for K=2. The number of cells involved doesn't matter.
+7. **Counting:** choose some rows or columns and count the pieces they still need. Each region must have at least a certain number there, if the rest of it has no room, and can have at most a certain number. If the least that all regions must have adds up to the total, each has exactly its least. If the most they can have adds up to the total, each has exactly its most. Otherwise the total can still narrow the range for one region. The same works for lines inside regions, and for rows inside columns.
+8. **Squares:** if the open cells of two neighbouring rows or columns split into as many 2×2 squares as the lines need pieces, each square has exactly one.
+9. **Linked:** a count that settles no cell by itself, such as "exactly one of this region's pieces is in these columns", followed by blocking or by more counts that build on it.
+10. **What if:** try a piece and follow the pieces it forces, for at most three rounds, until some group has no room. Its effort is the number of forced pieces, plus up to 3 if the idea isn't natural to try. An idea is natural if the cell is one of few possibilities for some group, or if it leaves an already tight group with only one.
+
+"Room" always means a way to place the remaining pieces without any touching and without giving any row, column or region too many.
+
+Counting with pairs of groups comes before squares, and larger counts after. The full order is in `levels` in `logic.ts`.
+
+Each step records its **effort** (how much there is to take in) and its **choices** (how many different steps were available at that level). More choices make a position easier, because the player finds one sooner. Deductions never undo each other, so every order of steps ends in the same position and following one route is enough.
+
+Share of random boards with one solution that these techniques finish, and what the finished ones need:
+
+| Board | Finished | Counting | Squares | Linked | What if |
+|---|---|---|---|---|---|
+| 10×10, K=1 | 100% | 56% | 2% | none | 5% |
+| 9×9, K=2 | 90% | 72% | 56% | 29% | 35% |
+| 10×10, K=2 | 88% | 90% | 57% | 46% | 50% |
+
+Every what-if is searched for, so nothing is missed, and one with less effort is always used first. Choices for what-ifs count every cell that could be ruled out this way.
 
 ### Grades for K=1
 
-- **Easy:** needs confinement, or blocking on groups of up to four open cells.
-- **Medium:** needs blocking on larger groups, or one or two sets that are only pairs.
-- **Hard:** needs at least three sets, or a set of three or more groups.
+- **Easy:** needs confinement or blocking.
+- **Medium:** needs counting once or twice with pairs of groups.
+- **Hard:** needs counting at least three times, or with three or more groups, or squares.
+- **Expert:** needs a linked step or a what-if. No K=1 variant offers this yet.
 
 Puzzles that need only techniques 1 to 3 are rejected as too simple. The limits come from what random boards of each size turned out to need. Adjust them after playing, and set the K=2 grades in the same way.
 

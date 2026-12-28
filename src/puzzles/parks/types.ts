@@ -33,33 +33,101 @@ export interface Group {
   index: number;
 }
 
-/** Easiest first. The solver always uses the easiest technique that gets anywhere. */
+/** What each step can be based on. `logic.ts` decides the order they are tried in. */
 export const techniques = [
   /** Cells touching a piece are empty. */
   'neighbours',
   /** A group with all its pieces has no more. */
   'complete',
-  /** A group has only as many cells left as it needs. */
+  /** A group has only as many open cells as it needs. */
   'fill',
-  /** One group's cells all lie inside another, so the rest of that other is empty. */
+  /** One group's open cells all lie inside another, so the rest of that other is empty. */
   'confinement',
+  /** Without this cell a group has no room, such as when its others fit in a 2×2 square. */
+  'squeeze',
   /** A piece here would leave some group without room for its pieces. */
   'blocking',
-  /** Several groups lie inside equally many others, so the rest of those is empty. */
-  'sets',
+  /** Counting the pieces that groups must, or can, have inside a set of other groups. */
+  'counting',
+  /**
+   * The open cells of two neighbouring lines split into as many 2×2 squares as the lines
+   * need pieces, so each square has exactly one.
+   */
+  'squares',
+  /** Several counts together, or a count followed by blocking. */
+  'linked',
+  /** Trying a piece and following what it forces until some group has no room. */
+  'whatIf',
 ] as const;
 
 export type Technique = (typeof techniques)[number];
 
-export interface ParksStep extends LogicStep<Technique> {
-  /** The groups the reasoning starts from. */
-  groups: Group[];
-  /** For confinement and sets: the groups that `groups` lie inside. */
+/** How many of a group's remaining pieces lie inside some set of other groups. */
+export interface Bound {
+  group: Group;
+  min: number;
+  max: number;
+}
+
+/**
+ * One use of the counting rule. The groups in `within` still need `total` pieces between
+ * them, all of the same kind, so what some groups must put there limits the others.
+ */
+export interface Count {
   within: Group[];
-  /** The piece behind a `neighbours` step; otherwise the open cells of `groups`. */
+  total: number;
+  /** What was known about each group that can have pieces there. */
+  known: Bound[];
+  /** The bounds that the total makes tighter. */
+  concluded: Bound[];
+}
+
+/** An idea tried out and shown to be wrong. */
+export interface WhatIf {
+  /** Where a piece is imagined. */
+  cell: number;
+  /**
+   * How natural the idea is to try: the fewest ways left for any group the cell is in, or
+   * for the first group it forces. Two means it is a choice between this and one other.
+   */
+  options: number;
+  /** The pieces this would force, in order, and the group that needs each of them. */
+  forced: { cell: number; group: Group }[];
+  /** The group left without room. */
+  contradiction: Group;
+}
+
+export interface ParksStep extends LogicStep<Technique> {
+  /**
+   * How much there is to take in, for comparing steps of the same technique only.
+   * - Squeeze and blocking: 2 if it relies on another group being partly filled, else 1.
+   * - Counting: groups involved, on whichever side has more. Linked: total of its counts.
+   * - Squares: how many there are.
+   * - What if: pieces forced, plus up to 3 for an idea that isn't natural to try.
+   * - Others: 1.
+   */
+  effort: number;
+  /**
+   * How many different steps were available at this level of difficulty, this one
+   * included. The more there are, the sooner a player will come across one.
+   */
+  choices: number;
+  /** The groups the reasoning starts from. For linked steps, the group it ends with. */
+  groups: Group[];
+  /** For confinement: the group that `groups` lie inside. */
+  within: Group[];
+  /** The pieces behind `neighbours` and `complete`; otherwise the open cells of `groups`. */
   evidence: number[];
+  /** For counting and linked steps, in the order to work them out. */
+  counts: Count[];
+  /** For squares: the open cells of each. */
+  squares: number[][];
+  whatIf: WhatIf | null;
   placed: number[];
   eliminated: number[];
 }
+
+/** A step before the others available alongside it have been counted. */
+export type FoundStep = Omit<ParksStep, 'choices'>;
 
 export type ParksLogicResult = LogicResult<ParksStep>;

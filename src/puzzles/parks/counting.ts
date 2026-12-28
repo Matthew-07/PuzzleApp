@@ -1,0 +1,391 @@
+import { describeGroup } from './grid';
+import {
+  blocks,
+  commonCells,
+  makeStep,
+  openCells,
+  waysFor,
+  type Progress,
+  type Way,
+} from './progress';
+import type { Bound, Count, FoundStep } from './types';
+
+/**
+ * The counting rule. Take some rows that need `total` pieces between them. Each region
+ * must have at least `min` pieces there, because the rest of it has no room for more, and
+ * can have at most `max`. Then a region can have no more than the total less what the
+ * others must have, and no fewer than the total less what the others can have.
+ *
+ * It works for any two kinds of group. With one piece per group it comes down to "these
+ * regions lie inside equally many rows", in either direction.
+ */
+
+const row = 0;
+const column = 1;
+const region = 2;
+
+/** Which kind of group is counted, inside which other kind. Easiest to see first. */
+const directions = [
+  { counted: region, inside: row },
+  { counted: region, inside: column },
+  { counted: row, inside: region },
+  { counted: column, inside: region },
+  { counted: row, inside: column },
+  { counted: column, inside: row },
+];
+
+type Direction = (typeof directions)[number];
+
+/** A set of groups to count inside. `mask` has a bit for each group of that kind. */
+interface Area {
+  direction: Direction;
+  mask: number;
+}
+
+interface NumericBound {
+  group: number;
+  min: number;
+  max: number;
+}
+
+interface CountResult {
+  area: Area;
+  total: number;
+  known: NumericBound[];
+  concluded: NumericBound[];
+}
+
+/** The ways each unfinished group has left, taking account of any counts made so far. */
+type WaysByGroup = Map<number, readonly Way[]>;
+
+/** How a group's ways fall across the groups of one kind. */
+export interface Spread {
+  /** For each distinct way, the indices its pieces fall in. */
+  indices: number[][];
+  /** For each area mask, the least and most pieces inside it, or `unknown`. */
+  bounds: Uint8Array;
+}
+
+const unknown = 255;
+
+/** Most ways don't change from one step to the next, so their spreads are kept. */
+const spreadsByWays = new WeakMap<readonly Way[], Spread[]>();
+
+function spreadOf(progress: Progress, ways: readonly Way[], kind: number): Spread {
+  let byKind = spreadsByWays.get(ways);
+  if (!byKind) spreadsByWays.set(ways, (byKind = []));
+  const cached = byKind[kind];
+  if (cached) return cached;
+
+  const { size, groupsOf } = progress.grid;
+  const distinct = new Map<number, number[]>();
+  for (const way of ways) {
+    const indices = way.map((cell) => groupsOf[cell]![kind]! % size).sort((a, b) => a - b);
+    distinct.set(
+      indices.reduce((code, index) => code * size + index, 0),
+      indices,
+    );
+  }
+  const key = [...distinct.keys()].sort((a, b) => a - b).join();
+  // The number of pieces is part of the key because codes don't show leading zeros.
+  const fullKey = `${ways[0]?.length ?? 0}:${key}`;
+  let spread = progress.spreads.get(fullKey);
+  if (!spread) {
+    spread = {
+      indices: [...distinct.values()],
+      bounds: new Uint8Array(1 << size).fill(unknown),
+    };
+    progress.spreads.set(fullKey, spread);
+  }
+  return (byKind[kind] = spread);
+}
+
+/** The least and most pieces inside an area, packed as `min * 16 + max`. */
+function boundsInside({ indices, bounds }: Spread, mask: number): number {
+  const cached = bounds[mask]!;
+  if (cached !== unknown) return cached;
+  let min = 15;
+  let max = 0;
+  for (const way of indices) {
+    let count = 0;
+    for (const index of way) count += (mask >> index) & 1;
+    if (count < min) min = count;
+    if (count > max) max = count;
+  }
+  return (bounds[mask] = min * 16 + max);
+}
+
+/** Applies the rule to one area. Returns null if it says nothing new. */
+function countArea(progress: Progress, ways: WaysByGroup, area: Area): CountResult | null {
+  const { grid, needed } = progress;
+  const { counted, inside } = area.direction;
+  let total = 0;
+  for (let index = 0; index < grid.size; index++) {
+    if ((area.mask >> index) & 1) total += needed[inside * grid.size + index]!;
+  }
+
+  const known: NumericBound[] = [];
+  let least = 0;
+  let most = 0;
+  for (let group = counted * grid.size; group < (counted + 1) * grid.size; group++) {
+    const own = ways.get(group);
+    if (!own) continue;
+    const packed = boundsInside(spreadOf(progress, own, inside), area.mask);
+    const min = packed >> 4;
+    const max = packed & 15;
+    if (max === 0) continue;
+    known.push({ group, min, max });
+    least += min;
+    most += max;
+  }
+  // Out of range means the position has no solution, so nothing useful can be said.
+  if (least > total || most < total) return null;
+
+  const concluded = known.flatMap(({ group, min, max }) => {
+    const newMin = Math.max(min, total - (most - max));
+    const newMax = Math.min(max, total - (least - min));
+    return newMin > min || newMax < max ? [{ group, min: newMin, max: newMax }] : [];
+  });
+  return concluded.length > 0 ? { area, total, known, concluded } : null;
+}
+
+function waysWithin(
+  { grid }: Progress,
+  ways: readonly Way[],
+  { direction, mask }: Area,
+  { min, max }: NumericBound,
+): Way[] {
+  return ways.filter((way) => {
+    let count = 0;
+    for (const cell of way) count += (mask >> (grid.groupsOf[cell]![direction.inside]! % grid.size)) & 1;
+    return count >= min && count <= max;
+  });
+}
+
+function startingWays(progress: Progress): WaysByGroup | null {
+  const result: WaysByGroup = new Map();
+  progress.needed.forEach((count, group) => {
+    if (count > 0) result.set(group, waysFor(progress, group));
+  });
+  return [...result.values()].some((ways) => ways.length === 0) ? null : result;
+}
+
+/** Every area worth counting in, smallest first. */
+function* areas({ grid, needed }: Progress): Generator<Area & { groupCount: number }> {
+  const unfinished = [row, column, region].map((kind) => {
+    let mask = 0;
+    for (let index = 0; index < grid.size; index++) {
+      if (needed[kind * grid.size + index]! > 0) mask |= 1 << index;
+    }
+    return mask;
+  });
+  for (const { mask, groupCount } of masksBySize(grid.size)) {
+    for (const direction of directions) {
+      const available = unfinished[direction.inside]!;
+      if ((mask & available) === mask && mask !== available) yield { direction, mask, groupCount };
+    }
+  }
+}
+
+const masksCache = new Map<number, { mask: number; groupCount: number }[]>();
+
+function masksBySize(size: number): { mask: number; groupCount: number }[] {
+  let masks = masksCache.get(size);
+  if (!masks) {
+    masks = [];
+    for (let mask = 1; mask < (1 << size) - 1; mask++) {
+      let groupCount = 0;
+      for (let rest = mask; rest; rest &= rest - 1) groupCount++;
+      masks.push({ mask, groupCount });
+    }
+    masks.sort((a, b) => a.groupCount - b.groupCount || a.mask - b.mask);
+    masksCache.set(size, masks);
+  }
+  return masks;
+}
+
+/** The groups that matter to the reasoning. */
+function contributorsTo({ total, known }: CountResult): NumericBound[] {
+  // If the pieces that must be there use up the total, the other groups don't matter.
+  const least = known.reduce((sum, bound) => sum + bound.min, 0);
+  return least === total ? known.filter((bound) => bound.min > 0) : known;
+}
+
+function effortOf({ size }: Progress['grid'], result: CountResult): number {
+  const { area } = result;
+  let areaSize = 0;
+  for (let index = 0; index < size; index++) areaSize += (area.mask >> index) & 1;
+  return Math.max(contributorsTo(result).length, areaSize);
+}
+
+function describeCount({ grid }: Progress, { area, total, known, concluded }: CountResult): Count {
+  const { size } = grid;
+  const describe = ({ group, min, max }: NumericBound): Bound => ({
+    group: describeGroup(size, group),
+    min,
+    max,
+  });
+  const within = Array.from({ length: size }, (_, index) => index)
+    .filter((index) => (area.mask >> index) & 1)
+    .map((index) => describeGroup(size, area.direction.inside * size + index));
+  return { within, total, known: known.map(describe), concluded: concluded.map(describe) };
+}
+
+/** What follows for a group's own cells once it is limited to some of its ways. */
+function effectOnGroup(progress: Progress, group: number, ways: readonly Way[]) {
+  const used = new Set(ways.flat());
+  return {
+    placed: commonCells(ways),
+    eliminated: openCells(progress, group).filter((cell) => !used.has(cell)),
+  };
+}
+
+/** Every single count that settles a cell. */
+export function findCounting(progress: Progress, maxEffort: number): FoundStep[] {
+  const ways = startingWays(progress);
+  if (!ways) return [];
+  const steps: FoundStep[] = [];
+  for (const area of areas(progress)) {
+    // Effort is never below the size of the area.
+    if (area.groupCount > maxEffort) break;
+    const result = countArea(progress, ways, area);
+    if (!result) continue;
+    const effort = effortOf(progress.grid, result);
+    if (effort > maxEffort) continue;
+    const effects = result.concluded.map((bound) =>
+      effectOnGroup(progress, bound.group, waysWithin(progress, ways.get(bound.group)!, area, bound)),
+    );
+    const placed = [...new Set(effects.flatMap((effect) => effect.placed))];
+    const eliminated = [...new Set(effects.flatMap((effect) => effect.eliminated))];
+    if (placed.length + eliminated.length === 0) continue;
+    const contributors = contributorsTo(result).map((bound) => bound.group);
+    steps.push(
+      makeStep(progress, 'counting', {
+        effort,
+        groups: contributors,
+        evidence: contributors.flatMap((group) => openCells(progress, group)),
+        counts: [describeCount(progress, result)],
+        placed,
+        eliminated,
+      }),
+    );
+  }
+  return steps;
+}
+
+/** How many counts may build on each other's conclusions. */
+const maxDepth = 3;
+
+/** A count that was made, and the earlier ones its bounds relied on. */
+interface Link {
+  area: Area;
+  reliesOn: number[];
+}
+
+/**
+ * Counts that settle nothing alone, such as "exactly one of this region's pieces is in
+ * these columns", can do so together, or limit a region enough for blocking to work.
+ * This looks for the shallowest chain that settles something for each group, then drops
+ * every count it doesn't need.
+ */
+export function findLinked(progress: Progress): FoundStep[] {
+  const start = startingWays(progress);
+  if (!start) return [];
+  const links: Link[] = [];
+  const limitedBy = new Map<number, number[]>();
+  let ways = start;
+
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    const next: WaysByGroup = new Map(ways);
+    const newLinks = new Map<number, number[]>();
+    for (const area of areas(progress)) {
+      const result = countArea(progress, ways, area);
+      if (!result) continue;
+      let link = -1;
+      for (const bound of result.concluded) {
+        const before = next.get(bound.group)!;
+        const after = waysWithin(progress, before, area, bound);
+        if (after.length === 0) return [];
+        if (after.length === before.length) continue;
+        next.set(bound.group, after);
+        if (link === -1) {
+          const reliesOn = result.known.flatMap(({ group }) => limitedBy.get(group) ?? []);
+          link = links.push({ area, reliesOn: [...new Set(reliesOn)] }) - 1;
+        }
+        newLinks.set(bound.group, [...(newLinks.get(bound.group) ?? []), link]);
+      }
+    }
+    if (newLinks.size === 0) return [];
+    for (const [group, added] of newLinks) {
+      limitedBy.set(group, [...(limitedBy.get(group) ?? []), ...added]);
+    }
+    ways = next;
+
+    const steps: FoundStep[] = [];
+    for (const group of newLinks.keys()) {
+      if (!hasEffect(progress, group, ways.get(group)!)) continue;
+      steps.push(shortestChain(progress, start, links, limitedBy.get(group)!, group));
+    }
+    if (steps.length > 0) return steps;
+  }
+  return [];
+}
+
+/** Everything that follows from limiting a group to these ways, including by blocking. */
+function allEffects(progress: Progress, group: number, ways: readonly Way[]) {
+  return {
+    placed: commonCells(ways),
+    eliminated: progress.open.flatMap((open, cell) =>
+      open && blocks(progress, cell, group, ways) ? [cell] : [],
+    ),
+  };
+}
+
+function hasEffect(progress: Progress, group: number, ways: readonly Way[]): boolean {
+  if (commonCells(ways).length > 0) return true;
+  return progress.open.some((open, cell) => open && blocks(progress, cell, group, ways));
+}
+
+function shortestChain(
+  progress: Progress,
+  start: WaysByGroup,
+  links: Link[],
+  last: number[],
+  group: number,
+): FoundStep {
+  // Collect what the conclusion relies on. Links only ever rely on earlier ones.
+  const relevant = new Set(last);
+  for (const link of relevant) for (const earlier of links[link]!.reliesOn) relevant.add(earlier);
+  let chain = [...relevant].sort((a, b) => a - b).map((link) => links[link]!.area);
+
+  // Leave out each count in turn, the latest and largest first, if it isn't missed.
+  for (let index = chain.length - 1; index >= 0; index--) {
+    const shorter = chain.filter((_, other) => other !== index);
+    const { ways } = follow(progress, start, shorter);
+    if (hasEffect(progress, group, ways.get(group)!)) chain = shorter;
+  }
+
+  const { ways, results } = follow(progress, start, chain);
+  return makeStep(progress, 'linked', {
+    effort: results.reduce((sum, result) => sum + effortOf(progress.grid, result), 0),
+    groups: [group],
+    evidence: openCells(progress, group),
+    counts: results.map((result) => describeCount(progress, result)),
+    ...allEffects(progress, group, ways.get(group)!),
+  });
+}
+
+/** Makes these counts in order, each using the conclusions of those before. */
+function follow(progress: Progress, start: WaysByGroup, chain: Area[]) {
+  const ways: WaysByGroup = new Map(start);
+  const results: CountResult[] = [];
+  for (const area of chain) {
+    const result = countArea(progress, ways, area);
+    if (!result) continue;
+    results.push(result);
+    for (const bound of result.concluded) {
+      ways.set(bound.group, waysWithin(progress, ways.get(bound.group)!, area, bound));
+    }
+  }
+  return { ways, results };
+}

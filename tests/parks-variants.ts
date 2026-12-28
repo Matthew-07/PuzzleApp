@@ -5,7 +5,8 @@ import { edgeNeighbours } from '../src/puzzles/parks/grid';
 
 const requested = Number(process.env.PUZZLES_PER_VARIANT) || 0;
 const perVariant = requested || 10;
-function regionSize({ size, regions }: ParksPuzzle, region: number): number {
+
+export function regionSize({ size, regions }: ParksPuzzle, region: number): number {
   const cells = regions.flatMap((id, cell) => (id === region ? [cell] : []));
   const reached = new Set([cells[0]!]);
   for (const cell of reached) {
@@ -52,6 +53,7 @@ export function testVariants(part: number, parts: number): void {
         expect(placed.sort((a, b) => a - b)).toEqual(puzzle.solution);
         expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
         for (const step of result.steps) {
+          expect(step.choices).toBeGreaterThan(0);
           expect(step.placed.length + step.eliminated.length).toBeGreaterThan(0);
         }
 
