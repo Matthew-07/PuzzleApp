@@ -17,21 +17,20 @@ export function regionSize({ size, regions }: ParksPuzzle, region: number): numb
 }
 
 /**
- * Tests every `parts`-th variant, starting from `part`. Vitest runs test files in
- * parallel, so a few small files finish sooner than one, and no variant is missed.
+ * Tests a share of every variant's puzzles: every `parts`-th one, starting from `part`.
+ * Vitest runs test files in parallel, so files with equal shares finish soonest.
  */
 export function testVariants(part: number, parts: number): void {
-  const variants = parks.variants.filter((_, index) => index % parts === part);
   const timings: string[] = [];
 
   afterAll(() => {
     if (requested) console.log(['Generation time on this computer', ...timings].join('\n'));
   });
 
-  describe.each(variants)('$id', (variant) => {
-    it(`makes ${perVariant} valid puzzles`, { timeout: 120_000 }, () => {
+  describe.each(parks.variants)('$id', (variant) => {
+    it('makes valid puzzles', { timeout: 120_000 }, () => {
       const times: number[] = [];
-      for (let index = 0; index < perVariant; index++) {
+      for (let index = part; index < perVariant; index += parts) {
         const start = performance.now();
         const puzzle = parks.generate(variant.id, `test-${index}`);
         times.push(performance.now() - start);
@@ -46,7 +45,7 @@ export function testVariants(part: number, parts: number): void {
 
         const result = parks.solveLogically(puzzle);
         expect(result.solved).toBe(true);
-        expect(gradePuzzle(result)).toBe(variant.difficulty);
+        expect(gradePuzzle(result, variant.k)).toBe(variant.difficulty);
 
         const placed = result.steps.flatMap((step) => step.placed);
         const eliminated = result.steps.flatMap((step) => step.eliminated);
@@ -64,7 +63,11 @@ export function testVariants(part: number, parts: number): void {
       const at = (part: number) => times[Math.floor((times.length - 1) * part)]!.toFixed(1);
       timings.push(`  ${variant.id}: median ${at(0.5)}, 95% ${at(0.95)}, worst ${at(1)} ms`);
     });
+  });
 
+  // One of each is enough for these, so every file takes a few of the variants.
+  const share = parks.variants.filter((_, index) => index % parts === part);
+  describe.each(share)('$id seeds and hints', (variant) => {
     it('repeats a puzzle from its seed', () => {
       const puzzle = parks.generate(variant.id, 'same');
       expect(parks.generate(variant.id, 'same')).toEqual(puzzle);

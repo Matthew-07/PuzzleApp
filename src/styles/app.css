@@ -103,6 +103,7 @@ h1 {
 
 .centred {
   text-align: center;
+  text-wrap: balance;
 }
 
 .tiles {
@@ -114,10 +115,17 @@ h1 {
 .tile {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-4) var(--space-3);
+  padding-right: var(--space-3);
   background: var(--surface);
+  border-radius: 20px;
+}
+
+.tile-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
   border-radius: 20px;
   text-align: left;
 }
@@ -176,6 +184,10 @@ h1 {
   gap: var(--space-3);
 }
 
+.controls .button {
+  flex: 1;
+}
+
 .control {
   flex: 1;
   display: grid;
@@ -185,9 +197,19 @@ h1 {
   background: var(--surface-strong);
 }
 
-.board-surface {
+.board-area {
   flex: none;
   margin: auto 0;
+}
+
+.board-status {
+  /* Always takes up a line, so that a message doesn't move the board. */
+  min-height: 1.4em;
+  margin-top: var(--space-3);
+}
+
+.board-keys {
+  border-radius: var(--radius);
 }
 
 .board-surface,
@@ -197,6 +219,7 @@ h1 {
 
 .board {
   display: block;
+  flex: none;
   width: 100%;
 }
 
@@ -223,6 +246,59 @@ h1 {
 
 .mark-piece {
   fill: var(--board-ink);
+}
+
+/* Fainter than the player's own. */
+.mark-automatic {
+  opacity: 0.3;
+}
+
+/* Mistakes also get thicker, so colour isn't the only sign. */
+.mark-wrong {
+  opacity: 1;
+}
+
+.mark-cross.mark-wrong {
+  stroke: var(--mark-wrong);
+  stroke-width: 0.13;
+}
+
+.mark-piece.mark-wrong {
+  fill: var(--mark-wrong);
+  stroke: var(--board-ink);
+  stroke-width: 0.07;
+}
+
+/* What the step being explained adds. */
+.mark-new {
+  opacity: 1;
+}
+
+.mark-cross.mark-new {
+  stroke: var(--mark-new);
+  stroke-width: 0.13;
+}
+
+.mark-piece.mark-new {
+  fill: var(--mark-new);
+}
+
+.mark-piece.mark-imagined {
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 0.06;
+  stroke-dasharray: 0.1 0.09;
+}
+
+.board-dim {
+  fill: var(--bg);
+  opacity: 0.6;
+}
+
+.board-cursor {
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 0.07;
 }
 
 .board-input {
@@ -272,6 +348,87 @@ h1 {
 .segmented input:focus-visible + span {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 18px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.switch strong {
+  font: 600 18px var(--font-title);
+}
+
+.switch input {
+  appearance: none;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--text-muted);
+  transition: background 0.15s;
+}
+
+.switch input::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: translate 0.15s;
+}
+
+.switch input:checked {
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  translate: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch input,
+  .switch input::before {
+    transition: none;
+  }
+}
+
+.text-button {
+  align-self: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footnote {
+  font-size: 14px;
+}
+
+.footer .footnote {
+  margin-bottom: var(--space-2);
+}
+
+.finish-title {
+  margin-bottom: var(--space-3);
+  font: 600 20px var(--font-title);
+  text-align: center;
+}
+
+.step-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
 }
 
 .build {

@@ -1,4 +1,5 @@
 import type { Settings, ThemeChoice } from '../settings/settings';
+import { Choice } from '../ui/choice';
 import { Screen } from '../ui/screen';
 
 const themes: { value: ThemeChoice; label: string }[] = [
@@ -15,21 +16,26 @@ interface Props {
 export function SettingsScreen({ settings, onChange }: Props) {
   return (
     <Screen title="Settings" back>
-      <fieldset class="segmented">
-        <legend>Theme</legend>
-        {themes.map(({ value, label }) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name="theme"
-              value={value}
-              checked={settings.theme === value}
-              onChange={() => onChange({ ...settings, theme: value })}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </fieldset>
+      <Choice
+        legend="Theme"
+        name="theme"
+        options={themes}
+        value={settings.theme}
+        onChange={(theme) => onChange({ ...settings, theme })}
+      />
+      <label class="switch">
+        <span>
+          <strong>Automatic crosses</strong>
+          <span class="muted">In Parks, cross out cells that the placed pieces rule out.</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={settings.autoCross}
+          onChange={(event) =>
+            onChange({ ...settings, autoCross: event.currentTarget.checked })
+          }
+        />
+      </label>
       <p class="muted build">Version {__BUILD__}</p>
     </Screen>
   );

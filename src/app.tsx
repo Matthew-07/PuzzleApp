@@ -6,6 +6,7 @@ import { Home } from './screens/home';
 import { NewGame } from './screens/new-game';
 import { Play } from './screens/play';
 import { SettingsScreen } from './screens/settings';
+import { Steps } from './screens/steps';
 import { defaultSettings, loadSettings, saveSettings, type Settings } from './settings/settings';
 import { applyTheme, cachedTheme, updateThemeColor } from './settings/theme';
 
@@ -50,7 +51,9 @@ function screenFor(route: Route, settings: Settings, onChange: (next: Settings) 
     return <SettingsScreen settings={settings} onChange={onChange} />;
   }
   if (route.screen === 'home') return <Home />;
-  const puzzle = findPuzzle(route.puzzleId);
-  if (!puzzle) return <Home />;
-  return route.screen === 'new' ? <NewGame puzzle={puzzle} /> : <Play puzzle={puzzle} />;
+  const { name, module } = findPuzzle(route.puzzleId) ?? {};
+  if (!name || !module) return <Home />;
+  if (route.screen === 'new') return <NewGame name={name} module={module} />;
+  if (route.screen === 'steps') return <Steps name={name} module={module} />;
+  return <Play name={name} module={module} settings={settings} />;
 }

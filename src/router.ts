@@ -3,12 +3,17 @@ import { useEffect, useState } from 'preact/hooks';
 export type Route =
   | { screen: 'home' }
   | { screen: 'settings' }
-  | { screen: 'new' | 'play'; puzzleId: string };
+  | { screen: PuzzleScreen; puzzleId: string };
+
+/** Screens that belong to one type of puzzle, with addresses such as `#/play/parks`. */
+const puzzleScreens = ['new', 'play', 'steps'] as const;
+type PuzzleScreen = (typeof puzzleScreens)[number];
 
 export function parseRoute(hash: string): Route {
   const [screen, puzzleId] = hash.replace(/^#\/?/, '').split('/');
   if (screen === 'settings') return { screen };
-  if ((screen === 'new' || screen === 'play') && puzzleId) return { screen, puzzleId };
+  const puzzleScreen = puzzleScreens.find((name) => name === screen);
+  if (puzzleScreen && puzzleId) return { screen: puzzleScreen, puzzleId };
   return { screen: 'home' };
 }
 
@@ -18,6 +23,12 @@ let depth = 0;
 export function navigate(path: string): void {
   history.pushState({ depth: depth + 1 }, '', `#/${path}`);
   depth += 1;
+  dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+}
+
+/** Goes to another screen without a way back to this one. */
+export function redirect(path: string): void {
+  history.replaceState({ depth }, '', `#/${path}`);
   dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
 }
 

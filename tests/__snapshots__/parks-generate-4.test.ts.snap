@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`medium-8-k1 seeds and hints > still gives the version 1 puzzle 1`] = `
+[
+  "ccCbbbbd",
+  "cceedBbd",
+  "cceedddD",
+  "Heeddddd",
+  "hfeeEedd",
+  "afeeeeGd",
+  "affFeegd",
+  "aAafffgg",
+]
+`;

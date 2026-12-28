@@ -205,10 +205,13 @@ function masksBySize(size: number): { mask: number; groupCount: number }[] {
 }
 
 /** The groups that matter to the reasoning. */
-function contributorsTo({ total, known }: CountResult): NumericBound[] {
-  // If the pieces that must be there use up the total, the other groups don't matter.
-  const least = known.reduce((sum, bound) => sum + bound.min, 0);
-  return least === total ? known.filter((bound) => bound.min > 0) : known;
+function contributorsTo({ known, concluded }: CountResult): NumericBound[] {
+  // A group can only have fewer because of the pieces that others must have. For it to
+  // need more, every group that can have any there matters.
+  const needsMore = concluded.some(
+    ({ group, min }) => min > known.find((bound) => bound.group === group)!.min,
+  );
+  return needsMore ? known : known.filter((bound) => bound.min > 0);
 }
 
 function effortOf({ size }: Progress['grid'], result: CountResult): number {

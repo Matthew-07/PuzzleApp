@@ -13,6 +13,8 @@
   --board-line: #23262b;
   --board-grid: rgb(0 0 0 / 22%);
   --board-ink: #23262b;
+  --mark-wrong: #b3261e;
+  --mark-new: #1f5fa8;
 
   --region-0: #a89d93;
   --region-1: #a9cdd1;

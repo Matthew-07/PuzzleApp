@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test('loads, then reopens offline', async ({ page, context }) => {
   await page.goto('/');
@@ -11,52 +11,159 @@ test('loads, then reopens offline', async ({ page, context }) => {
   await expect(page.getByRole('button', { name: /Parks/ })).toBeVisible();
 });
 
-function storedTheme(): Promise<string | undefined> {
-  return new Promise((resolve) => {
-    const open = indexedDB.open('puzzles');
-    open.onsuccess = () => {
-      const request = open.result.transaction('kv').objectStore('kv').get('settings');
-      request.onsuccess = () => resolve((request.result as { theme?: string } | undefined)?.theme);
-    };
-  });
+/** Reads a saved value. Saving is asynchronous, so poll this before reloading. */
+function stored<T>(page: Page, key: string): Promise<T | undefined> {
+  return page.evaluate(
+    (name) =>
+      new Promise<unknown>((resolve) => {
+        const open = indexedDB.open('puzzles');
+        open.onsuccess = () => {
+          const request = open.result.transaction('kv').objectStore('kv').get(name);
+          request.onsuccess = () => resolve(request.result);
+        };
+      }),
+    key,
+  ) as Promise<T | undefined>;
 }
 
 test('remembers the theme', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByText('Dark', { exact: true }).click();
   // The save is asynchronous; reloading before it commits would lose it.
-  await expect.poll(() => page.evaluate(storedTheme)).toBe('dark');
+  await expect.poll(() => stored<{ theme: string }>(page, 'settings')).toMatchObject({ theme: 'dark' });
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('drag marks cells and tap cycles them', async ({ page }) => {
-  await page.goto('/#/play/parks');
+interface SavedGame {
+  puzzle: { size: number; solution: number[] };
+  position: number;
+}
+
+/** Starts a Parks game and returns it with a way to find the middle of each cell. */
+async function startParks(page: Page, difficulty = 'Easy') {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Parks/ }).click();
+  await page.getByText(difficulty, { exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  const { puzzle } = (await stored<SavedGame>(page, 'game:parks'))!;
   const box = (await page.locator('.board-input').boundingBox())!;
-  const centre = (column: number) => box.x + (box.width / 10) * (column + 0.5);
-  const y = box.y + box.height / 20;
+  const unit = box.width / puzzle.size;
+  const centre = (cell: number) => ({
+    x: box.x + unit * ((cell % puzzle.size) + 0.5),
+    y: box.y + unit * (Math.floor(cell / puzzle.size) + 0.5),
+  });
+  const tap = async (cell: number) => page.touchscreen.tap(centre(cell).x, centre(cell).y);
+  return { puzzle, centre, tap };
+}
 
-  await page.mouse.move(centre(0), y);
+const savedPosition = async (page: Page) =>
+  (await stored<SavedGame>(page, 'game:parks'))?.position;
+
+test('a drag is one move, which undo and redo treat as a whole', async ({ page }) => {
+  const { centre } = await startParks(page);
+  const crosses = page.locator('.mark-cross');
+  await page.mouse.move(centre(0).x, centre(0).y);
   await page.mouse.down();
-  await page.mouse.move(centre(4), y); // One jump, as in a fast swipe.
+  await page.mouse.move(centre(4).x, centre(4).y); // One jump, as in a fast swipe.
+  await expect(crosses).toHaveCount(5);
   await page.mouse.up();
-  await expect(page.locator('.mark-cross')).toHaveCount(5);
 
-  await page.mouse.click(centre(0), y);
+  await page.mouse.click(centre(0).x, centre(0).y);
   await expect(page.locator('.mark-piece')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(crosses).toHaveCount(5);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(crosses).toHaveCount(0);
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(crosses).toHaveCount(5);
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(crosses).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(crosses).toHaveCount(5);
 });
 
-test('touch taps work and cannot zoom the page', async ({ page }) => {
-  await page.goto('/#/play/parks');
-  const board = page.locator('.board-input');
-  const box = (await board.boundingBox())!;
-  const x = box.x + box.width / 20;
-  const y = box.y + box.height / 20;
+test('a game survives closing the app, offline', async ({ page, context }) => {
+  const { tap } = await startParks(page);
+  await tap(3);
+  await expect.poll(() => savedPosition(page)).toBe(1);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.locator('.mark-cross')).toHaveCount(1);
 
-  await page.touchscreen.tap(x, y);
-  await page.touchscreen.tap(x, y);
-  await expect(page.locator('.mark-piece')).toHaveCount(1);
+  await context.setOffline(true);
+  await page.goto('/');
+  await page.reload();
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await expect(page.locator('.mark-cross')).toHaveCount(1);
 
+  // Making another puzzle needs the worker, which has to work offline too.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'New Parks game' }).click();
+  await expect(page.getByText('This replaces your game in progress.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  await expect(page.locator('.mark-cross')).toHaveCount(0);
+});
+
+test('check points out mistakes only when asked', async ({ page }) => {
+  const { puzzle, tap } = await startParks(page);
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByText('No mistakes so far')).toBeVisible();
+
+  await tap(puzzle.solution[0]!);
+  await expect(page.getByText('No mistakes so far')).toBeHidden();
+  await expect(page.locator('.mark-wrong')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByText('1 mistake marked')).toBeVisible();
+  await expect(page.locator('.mark-wrong')).toHaveCount(1);
+});
+
+test('solving a puzzle finishes it and explains the steps', async ({ page }) => {
+  const { puzzle, tap } = await startParks(page, 'Hard');
+  for (const cell of puzzle.solution) {
+    await tap(cell);
+    await tap(cell);
+  }
+  await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'See the steps' }).click();
+  await expect(page.getByText(/^1 of \d+: /)).toBeVisible();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.getByText(/^2 of \d+: /)).toBeVisible();
+  await expect(page.locator('.mark-new').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await expect(page.locator('.mark-piece')).toHaveCount(0);
+});
+
+test('automatic crosses follow the pieces', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByText('Automatic crosses').click();
+  await expect.poll(() => stored(page, 'settings')).toMatchObject({ autoCross: true });
+  const { tap } = await startParks(page);
+  await tap(0);
+  await expect(page.locator('.mark-automatic')).toHaveCount(0);
+  await tap(0);
+  await expect(page.locator('.mark-automatic').first()).toBeVisible();
+  await tap(0);
+  await expect(page.locator('.mark-automatic')).toHaveCount(0);
+});
+
+test('the board works from the keyboard', async ({ page }) => {
+  await startParks(page);
+  await page.locator('.board-keys').focus();
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', ' ']) await page.keyboard.press(key);
+  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  // The first key only shows the cursor in the corner.
+  await expect(page.locator('.mark-cross')).toHaveAttribute('data-cell', '7');
+});
+
+test('nothing zooms, and the board does not scroll', async ({ page }) => {
+  await startParks(page);
   await expect(page.locator('.board-surface')).toHaveCSS('touch-action', 'none');
   await expect(page.locator('.header')).toHaveCSS('touch-action', 'pan-x pan-y');
   const pinchCancelled = await page.evaluate(

@@ -48,12 +48,19 @@ export const levels: readonly ((progress: Progress) => FoundStep[])[] = [
   (progress) => findWhatIf(progress, Infinity),
 ];
 
-/** Solves as a person would, always taking the easiest step available. */
-export function solveLogically(puzzle: RuleSet): ParksLogicResult {
+/**
+ * Solves as a person would, always taking the easiest step available. `isAllowed` can
+ * end the attempt at the first step that is too hard, to save time.
+ */
+export function solveLogically(
+  puzzle: RuleSet,
+  isAllowed: (step: ParksStep) => boolean = () => true,
+): ParksLogicResult {
   const progress = startProgress(puzzle);
   const steps: ParksStep[] = [];
   let hardest = -1;
   for (let step = findStep(progress); step; step = findStep(progress)) {
+    if (!isAllowed(step)) break;
     applyStep(progress, step);
     steps.push(step);
     hardest = Math.max(hardest, techniques.indexOf(step.technique));

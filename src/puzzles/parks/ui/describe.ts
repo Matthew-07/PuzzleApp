@@ -1,0 +1,122 @@
+import type { Bound, Count, Group, ParksStep, Technique } from '../types';
+
+/** Names for `--region-0` onwards in tokens.css. */
+const regionColours = [
+  'brown', 'teal', 'pale blue', 'tan', 'purple', 'pink', 'green', 'yellow', 'mauve', 'blue', 'grey',
+];
+
+const names: Record<Technique, string> = {
+  neighbours: 'Neighbours',
+  complete: 'Complete',
+  fill: 'Fill',
+  confinement: 'Confinement',
+  squeeze: 'Squeeze',
+  blocking: 'Blocking',
+  counting: 'Counting',
+  squares: 'Squares',
+  linked: 'Linked counts',
+  whatIf: 'What if',
+};
+
+export const nameTechnique = (technique: string) => names[technique as Technique] ?? technique;
+
+export function nameGroup({ kind, index }: Group): string {
+  return kind === 'region' ? `the ${regionColours[index]} region` : `${kind} ${index + 1}`;
+}
+
+function list(items: string[], joiner = 'and'): string {
+  if (items.length < 2) return items.join();
+  return `${items.slice(0, -1).join(', ')} ${joiner} ${items.at(-1)}`;
+}
+
+/** For example "rows 1, 2 and 5" or "the teal and pink regions". */
+function nameGroups(groups: Group[]): string {
+  const [first] = groups;
+  if (groups.length === 1) return nameGroup(first!);
+  if (groups.some((group) => group.kind !== first!.kind)) return list(groups.map(nameGroup));
+  return first!.kind === 'region'
+    ? `the ${list(groups.map((group) => regionColours[group.index]!))} regions`
+    : `${first!.kind}s ${list(groups.map((group) => String(group.index + 1)))}`;
+}
+
+const pieces = (count: number) => (count === 1 ? 'one piece' : `${count} pieces`);
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function nameBound({ min, max }: Bound): string {
+  if (min === max) return min === 0 ? 'none' : `exactly ${min}`;
+  return min === 0 ? `at most ${max}` : `${min} to ${max}`;
+}
+
+function listBounds(bounds: Bound[], name: (bound: Bound) => string): string {
+  return list(bounds.map((bound) => `${nameGroup(bound.group)} has ${name(bound)}`));
+}
+
+function describeCount({ within, total, known, concluded }: Count): string {
+  // A group can only have fewer because of what others must have, and only needs more
+  // because of what others can have. Mention just the side that matters.
+  const minBefore = new Map(known.map((bound) => [nameGroup(bound.group), bound.min]));
+  const needsMore = concluded.some(({ group, min }) => min > minBefore.get(nameGroup(group))!);
+  const relevant = needsMore ? known : known.filter((bound) => bound.min > 0);
+  const nameRelevant = (bound: Bound) => {
+    if (bound.min === bound.max) return nameBound(bound);
+    return needsMore ? `at most ${bound.max}` : `at least ${bound.min}`;
+  };
+  const verb = within.length === 1 ? 'needs' : 'need';
+  return (
+    `${capital(nameGroups(within))} still ${verb} ${pieces(total)}. ` +
+    `There, ${listBounds(relevant, nameRelevant)}. So ${listBounds(concluded, nameBound)}.`
+  );
+}
+
+/** Explains a step in plain words, to read beside a board that shows its cells. */
+export function describeStep(step: ParksStep, size: number): string {
+  const group = step.groups[0] ? nameGroup(step.groups[0]) : '';
+  const place = (cell: number) => `row ${Math.floor(cell / size) + 1}, column ${(cell % size) + 1}`;
+
+  switch (step.technique) {
+    case 'neighbours':
+      return 'Cells touching a piece are empty.';
+    case 'complete':
+      return `${capital(group)} has all its pieces, so the rest of it is empty.`;
+    case 'fill':
+      return `${capital(group)} has only as many open cells as it needs.`;
+    case 'confinement': {
+      const within = nameGroup(step.within[0]!);
+      return `All the open cells of ${group} are in ${within}, so the rest of ${within} is empty.`;
+    }
+    case 'squeeze':
+      return (
+        `Without the marked piece, ${group} would have no room for the pieces it needs` +
+        (step.effort > 1 ? ', given how full other rows, columns and regions are.' : '.')
+      );
+    case 'blocking':
+      if (step.effort === 1) {
+        return `A piece in a crossed cell would rule out every open cell of ${group}.`;
+      }
+      return step.effort === 2
+        ? `A piece in a crossed cell would leave ${group} with cells too close together for the pieces it needs.`
+        : `A piece in a crossed cell would leave ${group} without room, given how full other rows, columns and regions are.`;
+    case 'counting':
+      return describeCount(step.counts[0]!);
+    case 'squares':
+      return (
+        `${capital(nameGroups(step.groups))} need ${pieces(step.squares.length)} and their open ` +
+        `cells fit in ${step.squares.length} squares of 2×2, so each square has exactly one.`
+      );
+    case 'linked':
+      return (
+        `${step.counts.map(describeCount).join(' ')} ` +
+        `That leaves ${group} few enough choices to settle the marked cells.`
+      );
+    case 'whatIf': {
+      const { forced, contradiction } = step.whatIf!;
+      const chain = forced.map(
+        ({ cell, group: needs }) => `${nameGroup(needs)} would need ${place(cell)}`,
+      );
+      return (
+        `Suppose the crossed cell had a piece. Then ${chain.join(', then ')}. ` +
+        `That leaves ${nameGroup(contradiction)} without room.`
+      );
+    }
+  }
+}

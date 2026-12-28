@@ -1,15 +1,17 @@
-/**
- * Every puzzle type is listed here. The full module interface (generation,
- * solving, board) is designed alongside Parks in the next step.
- */
+import type { AnyPuzzleModule } from './module';
+import { parksModule } from './parks/ui/module';
+
 export interface PuzzleInfo {
   id: string;
   name: string;
   tagline: string;
+  /** Missing until the puzzle can be played. */
+  module?: AnyPuzzleModule;
 }
 
+/** Every puzzle type is listed here, in the order of the home screen. */
 export const puzzles: readonly PuzzleInfo[] = [
-  { id: 'parks', name: 'Parks', tagline: 'One per row, column and region' },
+  { id: 'parks', name: 'Parks', tagline: 'Rows, columns and regions', module: parksModule },
   { id: 'bridges', name: 'Bridges', tagline: 'Connect every island' },
   { id: 'nonograms', name: 'Nonograms', tagline: 'Fill cells from the clues' },
 ];

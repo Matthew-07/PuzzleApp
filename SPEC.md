@@ -63,14 +63,13 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 
 ### Variants
 
-| Difficulty | Pieces (K) | Starting sizes |
+| Difficulty | One each (K=1) | Two each (K=2) |
 |---|---|---|
-| Easy | 1 | 6×6, 7×7 |
-| Medium | 1 | 7×7, 8×8 |
-| Hard | 1 or 2 | 9×9, 10×10 (K=1); 9×9, 10×10 (K=2) |
-| Expert | 2 | 10×10, 11×11 |
+| Easy | 6×6, 7×7 | |
+| Medium | 7×7, 8×8 | 9×9 |
+| Hard | 9×9, 10×10 | 9×9, 10×10 |
+| Expert | | 10×10 |
 
-- Hard defaults to K=2, and the player can choose K=1.
 - Always show the rule on screen, for example "2 per row, column and region".
 - K=2 is not possible on small grids, so offer only the sizes listed.
 - Sizes are starting points. Tune them once generator speed and grading are measured.
@@ -97,14 +96,20 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 
 A region as small as possible (one cell for K=1, a straight line of three for K=2) gives its pieces away. Easy allows one of these, other difficulties none.
 
-Time per puzzle for K=1, from 200 puzzles each in Node on a desktop computer (not yet measured on an iPhone):
+Region numbers decide their colours, so they are shuffled. Otherwise the colours would follow the order of the pieces and give the solution away.
+
+Time per puzzle, from 200 puzzles each in Node on a desktop computer (not yet measured on an iPhone):
 
 | Variant | Median | 95% | Worst |
 |---|---|---|---|
-| Easy 6×6, 7×7 | 1 ms | 9 ms | 28 ms |
-| Medium 7×7, 8×8 | 6–8 ms | 46 ms | 166 ms |
-| Hard 9×9 | 41 ms | 197 ms | 422 ms |
-| Hard 10×10 | 70 ms | 321 ms | 434 ms |
+| Easy, K=1 | 1 ms | 8 ms | 37 ms |
+| Medium, K=1 | 6–11 ms | 57 ms | 190 ms |
+| Hard 9×9, K=1 | 44 ms | 211 ms | 650 ms |
+| Hard 10×10, K=1 | 68 ms | 289 ms | 597 ms |
+| Medium 9×9, K=2 | 25 ms | 134 ms | 273 ms |
+| Hard 9×9, K=2 | 36 ms | 184 ms | 332 ms |
+| Hard 10×10, K=2 | 100 ms | 379 ms | 1.2 s |
+| Expert 10×10, K=2 | 272 ms | 782 ms | 1.2 s |
 
 ### Techniques, easiest first
 
@@ -149,14 +154,18 @@ Share of random boards with one solution that these techniques finish, and what 
 
 Every cell is tried, and the what-if with the least effort is used first. Choices for what-ifs count every cell that could be ruled out this way.
 
-### Grades for K=1
+### Grades
 
-- **Easy:** needs confinement or blocking.
-- **Medium:** needs counting once or twice with pairs of groups.
-- **Hard:** needs counting at least three times, or with three or more groups, or squares.
-- **Expert:** needs a linked step or a what-if. No K=1 variant offers this yet.
+These are placeholders until there is a score based on effort and choices, tuned by playing.
 
-Puzzles that need only techniques 1 to 3 are rejected as too simple. The limits come from what random boards of each size turned out to need. Adjust them after playing, and set the K=2 grades in the same way.
+| Difficulty | K=1 needs | K=2 needs |
+|---|---|---|
+| Easy | Confinement or blocking | |
+| Medium | Counting once or twice with pairs of groups | Blocking |
+| Hard | Counting three times or more, or with three or more groups, or squares | Counting or squares |
+| Expert | A what-if (not offered) | A linked step or a what-if |
+
+Puzzles that need less than the lowest grade are rejected as too simple.
 
 ## 5. Bridges
 
@@ -228,10 +237,11 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 
 ### Screens
 
-- **Home:** one large tile per puzzle, each with Continue (if a game is saved) and New.
+- **Home:** one large tile per puzzle. It continues the saved game if there is one, with a separate New button.
 - **New game:** size, difficulty and variant. Remembers the last choice.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
-- **Complete:** a short, calm finish with time, hints used and Next puzzle.
+- **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
+- **Steps:** the logical solution, one step at a time, with each step's effort and choices. For tuning difficulty, and a basis for hints.
 - **Settings:** theme, auto-✕ per puzzle, timer, backup.
 - **How to play:** a short illustrated page per puzzle.
 
@@ -242,7 +252,7 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - One game in progress per puzzle type. Confirm before replacing it.
 - **Check** marks mistakes on request. Mistakes are never flagged automatically.
 - **Hints** come in two stages: first highlight where to look and name the technique, then explain and offer to apply the step. If the board contains a mistake, point that out first.
-- Timer hidden by default. Restart asks for confirmation.
+- Timer hidden by default. Clear is a move like any other, so it can be undone and doesn't ask for confirmation.
 
 ### Look and accessibility
 

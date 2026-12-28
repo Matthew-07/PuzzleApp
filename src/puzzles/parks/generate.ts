@@ -1,8 +1,8 @@
 import { createRng, type Rng } from '../random';
-import { gradePuzzle } from './grade';
+import { gradePuzzle, isWithin } from './grade';
 import { solveLogically } from './logic';
 import { countGiveaways, createRegions, makeUnique, type RegionRules } from './regions';
-import type { ParksPuzzle, ParksVariant } from './types';
+import type { ParksPuzzle, ParksStep, ParksVariant } from './types';
 
 /** Far more than any variant needs; it only stops an impossible request looping forever. */
 const maxAttempts = 50_000;
@@ -20,10 +20,12 @@ export function generatePuzzle(
   seed: string,
   version: number,
 ): { puzzle: ParksPuzzle; attempts: number } {
+  const { k, difficulty } = variant;
+  const isAllowed = (step: ParksStep) => isWithin(difficulty, k, step);
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const rng = createRng(`parks/${version}/${variant.id}/${seed}/${attempt}`);
     const puzzle = createBoard(variant, rng);
-    if (puzzle && gradePuzzle(solveLogically(puzzle)) === variant.difficulty) {
+    if (puzzle && gradePuzzle(solveLogically(puzzle, isAllowed), k) === difficulty) {
       return { puzzle, attempts: attempt };
     }
   }
@@ -37,7 +39,11 @@ export function createBoard({ size, k, difficulty }: ParksVariant, rng: Rng): Pa
   const grown = createRegions(size, k, solution, rng);
   if (!grown || countGiveaways(grown, rules) > rules.maxGiveaways) return null;
   const regions = makeUnique(grown, solution, rules, maxRepairMoves, rng);
-  return regions && { size, k, regions, solution };
+  if (!regions) return null;
+  // Regions are numbered in the order of their pieces, which would give the solution away
+  // through their colours.
+  const ids = rng.shuffle(Array.from({ length: size }, (_, id) => id));
+  return { size, k, regions: regions.map((region) => ids[region]!), solution };
 }
 
 /** Puts k pieces in every row and column with none touching, in ascending order. */

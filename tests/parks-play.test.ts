@@ -20,6 +20,16 @@ it('rejects an unknown variant', () => {
   expect(() => parks.generate('easy-99-k1', 'x')).toThrow('Unknown Parks variant');
 });
 
+it('does not number regions in the order of their pieces', () => {
+  // The number decides the colour, so it would give the solution away.
+  let inOrder = 0;
+  for (let index = 0; index < 50; index++) {
+    const { regions, solution } = parks.generate('easy-6-k1', `order-${index}`);
+    if (regions[solution[0]!] === 0) inOrder++;
+  }
+  expect(inOrder).toBeLessThan(25);
+});
+
 describe('applyMove', () => {
   it('leaves the old state alone', () => {
     const next = mark([0, 1], 'cross');

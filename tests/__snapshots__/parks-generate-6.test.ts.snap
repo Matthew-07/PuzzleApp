@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`hard-10-k1 seeds and hints > still gives the version 1 puzzle 1`] = `
+[
+  "aaajjJffff",
+  "ggajjffddF",
+  "ggAgjfdddd",
+  "ggggjfdDdd",
+  "gGeeeddddd",
+  "geeEhhdddd",
+  "eeeeehHhhh",
+  "ieeechhhBb",
+  "Ieeechhhhh",
+  "eeeeChhhhh",
+]
+`;

@@ -1,28 +1,28 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`hard-10-k1 > still gives the version 1 puzzle 1`] = `
+exports[`expert-10-k2 seeds and hints > still gives the version 1 puzzle 1`] = `
 [
-  "cccaaAbbbb",
-  "eecaabbddB",
-  "eeCeabdddd",
-  "eeeeabdDdd",
-  "eEfffddddd",
-  "effFggdddd",
-  "fffffgGggg",
-  "ifffjgggHh",
-  "Ifffjggggg",
-  "ffffJggggg",
+  "DiiiIggggj",
+  "dddiggGggJ",
+  "dDiIgggggj",
+  "dddggGgHhj",
+  "dAgggchhhJ",
+  "aabBgchFff",
+  "AbbccChfff",
+  "abBbcchfFf",
+  "bbeeChHhef",
+  "bbEeeeeeEe",
 ]
 `;
 
-exports[`medium-7-k1 > still gives the version 1 puzzle 1`] = `
+exports[`medium-7-k1 seeds and hints > still gives the version 1 puzzle 1`] = `
 [
-  "bbaAaaa",
-  "Bcccaaa",
-  "dcccCcc",
-  "ddDcccc",
-  "ffdddgE",
-  "fFdddge",
-  "ffdddGg",
+  "cceEeee",
+  "Cdddeee",
+  "bdddDdd",
+  "bbBdddd",
+  "aabbbgF",
+  "aAbbbgf",
+  "aabbbGg",
 ]
 `;

@@ -52,3 +52,9 @@ export interface PuzzleLogic<
   /** Cells where the player's marks contradict the solution. */
   findMistakes(puzzle: Puzzle, state: State): number[];
 }
+
+/**
+ * For code shared by all puzzles, which passes puzzles, states and moves around without
+ * looking inside. Each puzzle's own code uses its exact types.
+ */
+export type AnyPuzzleLogic = PuzzleLogic<any, any, any, any, any>;

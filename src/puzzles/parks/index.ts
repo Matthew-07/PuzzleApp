@@ -26,6 +26,10 @@ const variants: readonly ParksVariant[] = [
   variant('medium', 8, 1),
   variant('hard', 9, 1),
   variant('hard', 10, 1),
+  variant('medium', 9, 2),
+  variant('hard', 9, 2),
+  variant('hard', 10, 2),
+  variant('expert', 10, 2),
 ];
 
 export const parks: PuzzleLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, ParksVariant> = {
@@ -39,7 +43,7 @@ export const parks: PuzzleLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, P
     return generatePuzzle(chosen, seed, generatorVersion).puzzle;
   },
   countSolutions,
-  solveLogically,
+  solveLogically: (puzzle) => solveLogically(puzzle),
   initialState,
   applyMove,
   isComplete,

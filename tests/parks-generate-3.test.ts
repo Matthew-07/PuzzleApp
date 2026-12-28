@@ -1,3 +1,3 @@
 import { testVariants } from './parks-variants';
 
-testVariants(2, 3);
+testVariants(2, 7);

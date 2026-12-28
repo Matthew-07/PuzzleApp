@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
+  fullyParallel: true,
+  workers: 4,
   forbidOnly: !!process.env.CI,
   use: {
     ...devices['Desktop Chrome'],

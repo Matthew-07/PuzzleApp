@@ -23,6 +23,12 @@ export const BackIcon = () => (
   </Icon>
 );
 
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="M4 12h15m-6-6 6 6-6 6" />
+  </Icon>
+);
+
 export const SettingsIcon = () => (
   <Icon>
     <path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
@@ -37,15 +43,21 @@ export const UndoIcon = () => (
   </Icon>
 );
 
-export const EraserIcon = () => (
+export const RedoIcon = () => (
   <Icon>
-    <path d="m8 19-4-4a1.5 1.5 0 0 1 0-2l9-9a1.5 1.5 0 0 1 2 0l5 5a1.5 1.5 0 0 1 0 2l-8 8H8Zm0-11 8 8M12 19h9" />
+    <path d="m16 5 4 4-4 4m4-4H10a5 5 0 0 0 0 10h3" />
   </Icon>
 );
 
-export const HintIcon = () => (
+export const CheckIcon = () => (
   <Icon>
-    <path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 11c.5.4.5 1 .5 1.5h6c0-.5 0-1.1.5-1.5A6 6 0 0 0 12 3Z" />
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+);
+
+export const EraserIcon = () => (
+  <Icon>
+    <path d="m8 19-4-4a1.5 1.5 0 0 1 0-2l9-9a1.5 1.5 0 0 1 2 0l5 5a1.5 1.5 0 0 1 0 2l-8 8H8Zm0-11 8 8M12 19h9" />
   </Icon>
 );
 
