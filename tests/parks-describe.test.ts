@@ -6,7 +6,7 @@ import { describeStep } from '../src/puzzles/parks/ui/describe';
 import { createRng } from '../src/puzzles/random';
 
 describe('describeStep', () => {
-  it('explains every technique in full', { timeout: 30_000 }, () => {
+  it('explains every technique in full', () => {
     const examples = new Map<string, string>();
     // Stops as soon as every technique has come up.
     for (let index = 0; index < 60 && examples.size < techniques.length; index++) {

@@ -52,7 +52,7 @@ export function testBoards(size: number, k: number, count: number): void {
       }
     });
 
-    it('end in the same position whichever steps are taken', { timeout: 60_000 }, () => {
+    it('end in the same position whichever steps are taken', () => {
       const rng = createRng('routes');
       for (const puzzle of puzzles) {
         const usual = startProgress(puzzle);

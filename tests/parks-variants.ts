@@ -28,7 +28,7 @@ export function testVariants(part: number, parts: number): void {
   });
 
   describe.each(parks.variants)('$id', (variant) => {
-    it('makes valid puzzles', { timeout: 120_000 }, () => {
+    it('makes valid puzzles', () => {
       const times: number[] = [];
       for (let index = part; index < perVariant; index += parts) {
         const start = performance.now();

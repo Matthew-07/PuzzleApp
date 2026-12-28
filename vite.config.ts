@@ -39,5 +39,9 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['tests/**/*.test.ts'] },
+  test: {
+    include: ['tests/**/*.test.ts'],
+    // Many tests solve lots of puzzles, which takes a while on GitHub's machines.
+    testTimeout: 120_000,
+  },
 });
