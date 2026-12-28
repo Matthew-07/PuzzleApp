@@ -144,6 +144,13 @@ Each step records its **effort** (how much there is to take in) and its **choice
 
 On a sample of stuck K=2 boards, only the second limit mattered: also allowing blocking and confinement solved all of them.
 
+**Explaining a solution:** the solver always takes the easiest step, which shows what a puzzle needs at least but gives a long route: many steps are small, lead nowhere, or only give what a later piece gives anyway. `explain` in the logic module gives a shorter one, for the steps screen:
+
+1. It weighs all simple steps (confinement, squeezing, blocking) against each other and takes the one that settles the most cells for its effort, counting everything that follows without thought. Steps with more effort than the puzzle needs, and harder techniques, are only used when nothing else works.
+2. It drops redundant steps: going backwards, each one goes if the later ones still hold, without getting harder, and still solve the puzzle.
+
+Together this removes about half of the deductions with one piece per group and 32–42% with two. The choices shown count every simple step of at most the same effort. The score should be based on this route. Grades don't use it yet: 10–13% of Hard 10×10 K=1 puzzles would then be Medium.
+
 Share of random boards with one solution that these techniques finish, and what the finished ones need:
 
 | Board | Finished | Counting | Squares | Linked | What if |
@@ -156,7 +163,7 @@ Every cell is tried, and the what-if with the least effort is used first. Choice
 
 ### Grades
 
-These are placeholders until there is a score based on effort and choices, tuned by playing.
+These are placeholders until there is a score based on effort and choices, tuned by playing. Feedback so far: blocking is usually easier than confinement, especially its simple form with K=1.
 
 | Difficulty | K=1 needs | K=2 needs |
 |---|---|---|

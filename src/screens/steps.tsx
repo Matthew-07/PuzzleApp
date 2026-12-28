@@ -3,7 +3,7 @@ import { loadGame } from '../game/store';
 import type { Game } from '../game/game';
 import type { AnyPuzzleModule, StepPage } from '../puzzles/module';
 import type { LogicStep } from '../puzzles/types';
-import { solve } from '../puzzles/worker-client';
+import { explain } from '../puzzles/worker-client';
 import { BackIcon, ForwardIcon } from '../ui/icons';
 import { Screen } from '../ui/screen';
 
@@ -24,7 +24,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
     void (async () => {
       const game = await loadGame(logic.id);
       if (!game) throw new Error('There is no saved game');
-      const { steps } = await solve(logic.id, game.puzzle);
+      const steps = await explain(logic.id, game.puzzle);
       setSolution({ game, pages: module.createPages(game.puzzle, steps) });
     })().catch((error: unknown) => {
       console.warn('Could not show the steps', error);

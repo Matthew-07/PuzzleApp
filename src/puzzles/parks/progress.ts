@@ -1,6 +1,6 @@
 import type { Spread } from './counting';
 import { createGrid, describeGroup, type Grid } from './grid';
-import type { FoundStep, ParksPuzzle, Technique } from './types';
+import type { FoundStep, Group, ParksPuzzle, Technique } from './types';
 
 export type RuleSet = Pick<ParksPuzzle, 'size' | 'k' | 'regions'>;
 
@@ -163,5 +163,61 @@ export function makeStep(
     placed: [],
     eliminated: [],
     ...rest,
+  };
+}
+
+/** A group whose open cells are exactly as many as the pieces it needs. */
+export interface Placement {
+  group: Group;
+  cells: number[];
+}
+
+/** Rules out what follows directly from the pieces placed. */
+export function tidyUp(progress: Progress): void {
+  for (const piece of progress.pieces) ruleOut(progress, progress.grid.neighbours[piece]!);
+  progress.needed.forEach((count, group) => {
+    if (count === 0) ruleOut(progress, openCells(progress, group));
+  });
+}
+
+/** Every piece that can be placed right now. Each cell is listed under one group only. */
+export function findPlacements(progress: Progress): Placement[] {
+  const { grid, needed } = progress;
+  const placements: Placement[] = [];
+  const covered = new Set<number>();
+  // Regions come last in the numbering but are the easiest to see.
+  for (let group = needed.length - 1; group >= 0; group--) {
+    const cells = openCells(progress, group);
+    if (needed[group]! <= 0 || cells.length !== needed[group]) continue;
+    if (cells.every((cell) => covered.has(cell))) continue;
+    placements.push({ group: describeGroup(grid.size, group), cells });
+    for (const cell of cells) covered.add(cell);
+  }
+  return placements;
+}
+
+export function placeRound(progress: Progress, round: readonly Placement[]): void {
+  // With several pieces per group, two groups can need the same cell.
+  for (const cell of new Set(round.flatMap(({ cells }) => cells))) placePiece(progress, cell);
+  tidyUp(progress);
+}
+
+/** Does everything that needs no thought: tidying up and filling in forced cells. */
+export function settle(progress: Progress): void {
+  tidyUp(progress);
+  for (;;) {
+    const round = findPlacements(progress);
+    if (round.length === 0) return;
+    placeRound(progress, round);
+  }
+}
+
+export function copyProgress(progress: Progress): Progress {
+  return {
+    ...progress,
+    open: [...progress.open],
+    pieces: [...progress.pieces],
+    needed: [...progress.needed],
+    ways: new Map(progress.ways),
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
-import { describePlacements } from '../src/puzzles/parks/ui/describe';
+import { describePlacements, describeStep } from '../src/puzzles/parks/ui/describe';
 import { createPages } from '../src/puzzles/parks/ui/pages';
 import { describePage } from '../src/puzzles/parks/ui/step-view';
 
@@ -11,6 +11,16 @@ const pagesOf = (variantId: string, seed: string) => {
   return createPages(puzzle, parks.solveLogically(puzzle).steps);
 };
 
+describe('explain', () => {
+  it('prefers the step that leads furthest, and leaves out those that are not needed', () => {
+    // Reported by the player: a confinement that ruled out one cell was never needed.
+    const puzzle = parks.generate('easy-6-k1', 'o4i273sm1gvm');
+    expect(parks.explain(puzzle).map((step) => describeStep(step, 6))).toEqual([
+      'All the open cells of row 1 are in the teal region, so the rest of the teal region is empty.',
+    ]);
+  });
+});
+
 describe('createPages', () => {
   it('shows placements with the deduction that allows them, and the ending on one page', () => {
     // The first puzzle played on a phone, whose steps used to stop early.
@@ -19,8 +29,7 @@ describe('createPages', () => {
     expect(pages.slice(0, 9).every((page) => page.step)).toBe(true);
     expect(describePage(pages[2]!, 6)).toBe(
       'All the open cells of the teal region are in column 6, so the rest of column 6 is empty. ' +
-        'This leaves the purple region with only one open cell, so its piece goes there. ' +
-        'The thin crosses follow from the new piece.',
+        'This leaves the purple region with only one open cell, so its piece goes there.',
     );
     const finish = pages[9]!;
     expect(finish).toMatchObject({ title: 'Finishing', step: null });

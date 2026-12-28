@@ -86,6 +86,11 @@ export function edgeNeighbours(size: number, cell: number): number[] {
   return result;
 }
 
+/** The number of a group, the reverse of `describeGroup`. */
+export function groupNumber(size: number, { kind, index }: Group): number {
+  return (kind === 'row' ? 0 : kind === 'column' ? size : size * 2) + index;
+}
+
 export function describeGroup(size: number, group: number): Group {
   const kind = group < size ? 'row' : group < size * 2 ? 'column' : 'region';
   return { kind, index: group % size };

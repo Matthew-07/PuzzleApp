@@ -44,6 +44,8 @@ export interface PuzzleLogic<
   countSolutions(puzzle: Puzzle, limit: number): number;
   /** Solves using only human techniques, easiest first. */
   solveLogically(puzzle: Puzzle): LogicResult<Step>;
+  /** The steps worth showing to a person, without any that turn out not to matter. */
+  explain(puzzle: Puzzle): Step[];
 
   initialState(puzzle: Puzzle): State;
   /** Returns a new state, or the same object if the move changes nothing. */

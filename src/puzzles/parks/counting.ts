@@ -1,4 +1,4 @@
-import { describeGroup } from './grid';
+import { describeGroup, groupNumber } from './grid';
 import {
   blocks,
   commonCells,
@@ -243,6 +243,57 @@ function effectOnGroup(progress: Progress, group: number, ways: readonly Way[]) 
   };
 }
 
+/** The step for a count, or null if it settles no cell. */
+function createCountingStep(
+  progress: Progress,
+  ways: WaysByGroup,
+  result: CountResult,
+): FoundStep | null {
+  const effects = result.concluded.map((bound) =>
+    effectOnGroup(
+      progress,
+      bound.group,
+      waysWithin(progress, ways.get(bound.group)!, result.area, bound),
+    ),
+  );
+  const placed = [...new Set(effects.flatMap((effect) => effect.placed))];
+  const eliminated = [...new Set(effects.flatMap((effect) => effect.eliminated))];
+  if (placed.length + eliminated.length === 0) return null;
+  const contributors = contributorsTo(result).map((bound) => bound.group);
+  return makeStep(progress, 'counting', {
+    effort: effortOf(progress.grid, result),
+    groups: contributors,
+    evidence: contributors.flatMap((group) => openCells(progress, group)),
+    counts: [describeCount(progress, result)],
+    placed,
+    eliminated,
+  });
+}
+
+/** The area that a described count was made in. */
+function areaOf({ within, known }: Count): Area {
+  const kinds = ['row', 'column', 'region'];
+  const counted = kinds.indexOf(known[0]!.group.kind);
+  const inside = kinds.indexOf(within[0]!.kind);
+  return {
+    direction: directions.find((each) => each.counted === counted && each.inside === inside)!,
+    mask: within.reduce((mask, { index }) => mask | (1 << index), 0),
+  };
+}
+
+/** Makes the counts of an earlier counting or linked step again, in another position. */
+export function repeatCounts(progress: Progress, step: FoundStep): FoundStep | null {
+  const ways = startingWays(progress);
+  if (!ways) return null;
+  const chain = step.counts.map(areaOf);
+  if (step.technique === 'counting') {
+    const result = countArea(progress, ways, chain[0]!);
+    return result && createCountingStep(progress, ways, result);
+  }
+  const group = groupNumber(progress.grid.size, step.groups[0]!);
+  return ways.has(group) ? createLinkedStep(progress, ways, chain, group) : null;
+}
+
 /** Every single count that settles a cell. */
 export function findCounting(progress: Progress, maxEffort: number): FoundStep[] {
   const ways = startingWays(progress);
@@ -255,23 +306,8 @@ export function findCounting(progress: Progress, maxEffort: number): FoundStep[]
     if (!result) continue;
     const effort = effortOf(progress.grid, result);
     if (effort > maxEffort) continue;
-    const effects = result.concluded.map((bound) =>
-      effectOnGroup(progress, bound.group, waysWithin(progress, ways.get(bound.group)!, area, bound)),
-    );
-    const placed = [...new Set(effects.flatMap((effect) => effect.placed))];
-    const eliminated = [...new Set(effects.flatMap((effect) => effect.eliminated))];
-    if (placed.length + eliminated.length === 0) continue;
-    const contributors = contributorsTo(result).map((bound) => bound.group);
-    steps.push(
-      makeStep(progress, 'counting', {
-        effort,
-        groups: contributors,
-        evidence: contributors.flatMap((group) => openCells(progress, group)),
-        counts: [describeCount(progress, result)],
-        placed,
-        eliminated,
-      }),
-    );
+    const step = createCountingStep(progress, ways, result);
+    if (step) steps.push(step);
   }
   return steps;
 }
@@ -368,6 +404,15 @@ function shortestChain(
     if (hasEffect(progress, group, ways.get(group)!)) chain = shorter;
   }
 
+  return createLinkedStep(progress, start, chain, group);
+}
+
+function createLinkedStep(
+  progress: Progress,
+  start: WaysByGroup,
+  chain: Area[],
+  group: number,
+): FoundStep {
   const { ways, results } = follow(progress, start, chain);
   return makeStep(progress, 'linked', {
     effort: results.reduce((sum, result) => sum + effortOf(progress.grid, result), 0),

@@ -54,7 +54,7 @@ export function ParksStepView({ puzzle, page }: StepViewProps<ParksPuzzle, Parks
 }
 
 export function describePage(page: ParksPage, size: number): string {
-  const { step, rounds, consequences, pieces, crosses } = page;
+  const { step, rounds, pieces, crosses } = page;
   const sentences: string[] = [];
   if (step) sentences.push(describeStep(step, size));
   if (rounds.length > 1) {
@@ -65,10 +65,6 @@ export function describePage(page: ParksPage, size: number): string {
   } else if (rounds[0]) {
     const isStart = pieces.length + crosses.length === 0;
     sentences.push(describePlacements(rounds[0], step ? 'this' : isStart ? 'start' : 'before'));
-  }
-  if (consequences.length > 0 && rounds.length <= 1) {
-    const added = (step?.placed.length ?? 0) + new Set(rounds.flat().flatMap((p) => p.cells)).size;
-    sentences.push(`The thin crosses follow from the new ${added === 1 ? 'piece' : 'pieces'}.`);
   }
   return sentences.join(' ');
 }

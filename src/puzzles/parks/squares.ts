@@ -23,7 +23,7 @@ export function findSquares(progress: Progress): FoundStep[] {
   return steps;
 }
 
-function findInLines(progress: Progress, first: number, second: number): FoundStep | null {
+export function findInLines(progress: Progress, first: number, second: number): FoundStep | null {
   const { grid, needed } = progress;
   // With one line finished, the other's own ways of taking its pieces say all there is.
   if (needed[first]! <= 0 || needed[second]! <= 0) return null;

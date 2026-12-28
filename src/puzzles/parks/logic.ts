@@ -26,20 +26,22 @@ import {
   type ParksStep,
 } from './types';
 
-/**
- * The order in which steps are looked for, easiest first. Each level lists every step of
- * its kind. A technique can appear more than once with a limit on its effort, so that a
- * simple case of a harder technique comes before a demanding case of an easier one.
- */
-export const levels: readonly ((progress: Progress) => FoundStep[])[] = [
-  findNeighbours,
-  findComplete,
-  findFill,
+type Level = (progress: Progress) => FoundStep[];
+
+/** Steps that need no thought. */
+const automaticLevels: readonly Level[] = [findNeighbours, findComplete, findFill];
+
+/** Steps that come from looking at one group, easiest first. */
+export const simpleLevels: readonly Level[] = [
   findConfinement,
   (progress) => findSqueeze(progress, 1),
   (progress) => findBlocking(progress, 2),
   (progress) => findSqueeze(progress, 2),
   (progress) => findBlocking(progress, 3),
+];
+
+/** Steps that combine several groups or try something out, easiest first. */
+export const harderLevels: readonly Level[] = [
   (progress) => findCounting(progress, 2),
   findSquares,
   (progress) => findCounting(progress, Infinity),
@@ -47,6 +49,13 @@ export const levels: readonly ((progress: Progress) => FoundStep[])[] = [
   findLinked,
   (progress) => findWhatIf(progress, Infinity),
 ];
+
+/**
+ * The order in which steps are looked for, easiest first. Each level lists every step of
+ * its kind. A technique can appear more than once with a limit on its effort, so that a
+ * simple case of a harder technique comes before a demanding case of an easier one.
+ */
+export const levels: readonly Level[] = [...automaticLevels, ...simpleLevels, ...harderLevels];
 
 /**
  * Solves as a person would, always taking the easiest step available. `isAllowed` can
@@ -99,16 +108,20 @@ function findStep(progress: Progress): ParksStep | null {
     const easiest = steps.reduce((best, step) =>
       (step.effort - best.effort || step.evidence.length - best.evidence.length) < 0 ? step : best,
     );
-    // Different reasons for the same conclusion count once.
-    const outcomes = steps.map((step) =>
-      [step.placed, step.eliminated].map((cells) => [...cells].sort((a, b) => a - b)).join('/'),
-    );
-    return { ...easiest, choices: new Set(outcomes).size };
+    return { ...easiest, choices: countOutcomes(steps) };
   }
   return null;
 }
 
-function isSolved({ grid, pieces, needed }: Progress): boolean {
+/** Different reasons for the same conclusion count once. */
+export function countOutcomes(steps: readonly FoundStep[]): number {
+  const outcomes = steps.map((step) =>
+    [step.placed, step.eliminated].map((cells) => [...cells].sort((a, b) => a - b)).join('/'),
+  );
+  return new Set(outcomes).size;
+}
+
+export function isSolved({ grid, pieces, needed }: Progress): boolean {
   return (
     needed.every((count) => count === 0) &&
     pieces.every((a) => pieces.every((b) => !touches(grid.size, a, b)))
@@ -151,56 +164,64 @@ function findFill(progress: Progress): FoundStep[] {
  * of counting, common enough to look for by itself.
  */
 function findConfinement(progress: Progress): FoundStep[] {
-  const { grid, needed } = progress;
+  const { grid } = progress;
   // Regions come last in the numbering but are the easiest to see.
   return unfinishedGroups(progress)
     .reverse()
     .flatMap((group) => {
-      const cells = openCells(progress, group);
-      if (cells.length === 0) return [];
-      return grid.groupsOf[cells[0]!]!.flatMap((other) => {
-        if (other === group || needed[other] !== needed[group]) return [];
-        if (!cells.every((cell) => grid.groupsOf[cell]!.includes(other))) return [];
-        const eliminated = openCells(progress, other).filter((cell) => !cells.includes(cell));
-        if (eliminated.length === 0) return [];
-        const details = { groups: [group], within: [other], evidence: cells, eliminated };
-        return [makeStep(progress, 'confinement', details)];
-      });
+      const first = openCells(progress, group)[0];
+      if (first === undefined) return [];
+      return grid.groupsOf[first]!.flatMap((other) => confine(progress, group, other) ?? []);
     });
+}
+
+export function confine(progress: Progress, group: number, other: number): FoundStep | null {
+  const { grid, needed } = progress;
+  if (other === group || needed[group]! <= 0 || needed[other] !== needed[group]) return null;
+  const cells = openCells(progress, group);
+  if (!cells.every((cell) => grid.groupsOf[cell]!.includes(other))) return null;
+  const eliminated = openCells(progress, other).filter((cell) => !cells.includes(cell));
+  if (eliminated.length === 0) return null;
+  const details = { groups: [group], within: [other], evidence: cells, eliminated };
+  return makeStep(progress, 'confinement', details);
 }
 
 /** Cells that every way of finishing a group needs. With one piece per group, never. */
 function findSqueeze(progress: Progress, maxEffort: number): FoundStep[] {
-  return unfinishedGroups(progress).flatMap((group) => {
-    const placed = commonCells(waysFor(progress, group));
-    if (placed.length === 0) return [];
-    const isObvious = commonCells(obviousWays(progress, group)).length === placed.length;
-    const effort = isObvious ? 1 : 2;
-    if (effort > maxEffort) return [];
-    const evidence = openCells(progress, group);
-    return [makeStep(progress, 'squeeze', { effort, groups: [group], evidence, placed })];
-  });
+  return unfinishedGroups(progress).flatMap((group) => squeeze(progress, group, maxEffort) ?? []);
+}
+
+export function squeeze(progress: Progress, group: number, maxEffort: number): FoundStep | null {
+  const placed = commonCells(waysFor(progress, group));
+  if (placed.length === 0) return null;
+  const isObvious = commonCells(obviousWays(progress, group)).length === placed.length;
+  const effort = isObvious ? 1 : 2;
+  if (effort > maxEffort) return null;
+  const evidence = openCells(progress, group);
+  return makeStep(progress, 'squeeze', { effort, groups: [group], evidence, placed });
 }
 
 /** Cells that would leave a group without room, split up by how easy that is to see. */
 function findBlocking(progress: Progress, maxEffort: 2 | 3): FoundStep[] {
-  return unfinishedGroups(progress).flatMap((group) => {
-    if (waysFor(progress, group).length === 0) return [];
-    const isObvious = maxEffort === 2;
-    const ways = isObvious ? obviousWays(progress, group) : waysFor(progress, group);
-    const limits = isObvious ? obviousLimits(progress, group) : progress.needed;
-    const evidence = openCells(progress, group);
-    const byEffort = new Map<number, number[]>();
-    progress.open.forEach((open, cell) => {
-      if (!open || !blocks(progress, cell, group, ways, limits)) return;
-      const closesGroup = evidence.every(
-        (other) => other === cell || !allows(progress, cell, [other], limits),
-      );
-      const effort = !isObvious ? 3 : closesGroup ? 1 : 2;
-      byEffort.set(effort, [...(byEffort.get(effort) ?? []), cell]);
-    });
-    return [...byEffort].map(([effort, eliminated]) =>
-      makeStep(progress, 'blocking', { effort, groups: [group], evidence, eliminated }),
+  return unfinishedGroups(progress).flatMap((group) => block(progress, group, maxEffort));
+}
+
+export function block(progress: Progress, group: number, maxEffort: 2 | 3): FoundStep[] {
+  if (waysFor(progress, group).length === 0) return [];
+  const isObvious = maxEffort === 2;
+  const ways = isObvious ? obviousWays(progress, group) : waysFor(progress, group);
+  const limits = isObvious ? obviousLimits(progress, group) : progress.needed;
+  const evidence = openCells(progress, group);
+  const byEffort = new Map<number, number[]>();
+  progress.open.forEach((open, cell) => {
+    if (!open || !blocks(progress, cell, group, ways, limits)) return;
+    const closesGroup = evidence.every(
+      (other) => other === cell || !allows(progress, cell, [other], limits),
     );
+    const effort = !isObvious ? 3 : closesGroup ? 1 : 2;
+    byEffort.set(effort, [...(byEffort.get(effort) ?? []), cell]);
   });
+  return [...byEffort].map(([effort, eliminated]) =>
+    makeStep(progress, 'blocking', { effort, groups: [group], evidence, eliminated }),
+  );
 }

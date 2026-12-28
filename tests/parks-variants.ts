@@ -1,7 +1,15 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { nextStep, parks, type Group, type ParksPuzzle, type ParksStep } from '../src/puzzles/parks';
+import {
+  nextStep,
+  parks,
+  type Group,
+  type ParksPuzzle,
+  type ParksStep,
+} from '../src/puzzles/parks';
+import type { Technique } from '../src/puzzles/parks/types';
 import { gradePuzzle } from '../src/puzzles/parks/grade';
 import { edgeNeighbours } from '../src/puzzles/parks/grid';
+import { isDeduction, pruneSteps } from '../src/puzzles/parks/prune';
 import { createPages } from '../src/puzzles/parks/ui/pages';
 
 const requested = Number(process.env.PUZZLES_PER_VARIANT) || 0;
@@ -52,6 +60,42 @@ function checkPages(puzzle: ParksPuzzle, steps: ParksStep[]): void {
   expect(crosses.size).toBe(puzzle.size ** 2 - puzzle.solution.length);
 }
 
+/** Checks that the shorter solution is complete, sound, no harder, and can't be shortened. */
+function checkPruned(puzzle: ParksPuzzle, steps: ParksStep[]): void {
+  const pruned = pruneSteps(puzzle, steps);
+  const deductions = steps.filter(isDeduction);
+  expect(pruned.length).toBeLessThanOrEqual(deductions.length);
+  const hardest = (list: ParksStep[], technique: string) =>
+    Math.max(0, ...list.filter((s) => s.technique === technique).map((s) => s.effort));
+  for (const { technique, placed, eliminated } of pruned) {
+    expect(placed.every((cell) => puzzle.solution.includes(cell))).toBe(true);
+    expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
+    expect(hardest(pruned, technique)).toBeLessThanOrEqual(hardest(deductions, technique));
+  }
+  checkPages(puzzle, pruned);
+  expect(pruneSteps(puzzle, pruned)).toHaveLength(pruned.length);
+}
+
+/** Checks that the explained solution is complete, and needs nothing beyond the usual one. */
+function checkExplained(puzzle: ParksPuzzle, steps: ParksStep[]): void {
+  const explained = parks.explain(puzzle);
+  const uses = (list: ParksStep[], ...techniques: Technique[]) =>
+    list.some(({ technique }) => techniques.includes(technique));
+  for (const harder of [
+    ['whatIf', 'linked'],
+    ['whatIf', 'linked', 'counting', 'squares'],
+  ] as const) {
+    if (!uses(steps, ...harder)) expect(uses(explained, ...harder)).toBe(false);
+  }
+  for (const { placed, eliminated, choices } of explained) {
+    expect(placed.every((cell) => puzzle.solution.includes(cell))).toBe(true);
+    expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
+    expect(choices).toBeGreaterThanOrEqual(1);
+  }
+  checkPages(puzzle, explained);
+  expect(pruneSteps(puzzle, explained)).toHaveLength(explained.length);
+}
+
 /**
  * Tests a share of every variant's puzzles: every `parts`-th one, starting from `part`.
  * Vitest runs test files in parallel, so files with equal shares finish soonest.
@@ -93,6 +137,11 @@ export function testVariants(part: number, parts: number): void {
         }
 
         checkPages(puzzle, result.steps);
+        // Slower than everything else here, so not for every puzzle of a full run.
+        if (index < 50) {
+          checkPruned(puzzle, result.steps);
+          checkExplained(puzzle, result.steps);
+        }
 
         // Everything has to survive postMessage and IndexedDB.
         expect(JSON.parse(JSON.stringify({ puzzle, result }))).toEqual({ puzzle, result });

@@ -28,43 +28,57 @@ interface Forced {
  * contradiction is found, and `effort` says which ideas are natural and quick to settle.
  */
 export function findWhatIf(progress: Progress, maxEffort: number): FoundStep[] {
+  const start = startImagining(progress);
+  if (!start) return [];
+  return progress.open.flatMap((open, cell) => {
+    const step = open ? tryCell(progress, start, cell) : null;
+    return step && step.effort <= maxEffort ? [step] : [];
+  });
+}
+
+/** Tries a piece in one cell. */
+export function whatIf(progress: Progress, cell: number): FoundStep | null {
+  const start = startImagining(progress);
+  return start && progress.open[cell] ? tryCell(progress, start, cell) : null;
+}
+
+/** Nothing imagined yet. Null if the position is already impossible. */
+function startImagining(progress: Progress): Imagined | null {
   const start: Imagined = { pieces: [], ways: new Map(), stuck: null };
   progress.needed.forEach((count, group) => {
     if (count > 0) start.ways.set(group, waysFor(progress, group));
   });
-  if ([...start.ways.values()].some((ways) => ways.length === 0)) return [];
+  return [...start.ways.values()].some((ways) => ways.length === 0) ? null : start;
+}
 
-  return progress.open.flatMap((open, cell) => {
-    if (!open) return [];
-    const { forced: all, isStuck } = follow(progress, imagine(progress, start, cell));
-    if (!isStuck) return [];
-    const { forced, stuck } = dropUnneeded(progress, start, cell, all);
-    const options = naturalOptions(progress, start, cell, forced[0]);
-    const { size } = progress.grid;
-    const isPair = ({ group }: Forced) => start.ways.get(group)!.length <= 2;
-    const length = forced.reduce((sum, piece) => sum + (isPair(piece) ? 0.5 : 1), 0);
-    const payoff = { ifPiece: all.length, ifEmpty: follow(progress, without(start, cell)).forced.length };
-    const effort = length + unnaturalness(options, Math.min(payoff.ifPiece, payoff.ifEmpty));
-    if (effort > maxEffort) return [];
-    return [
-      makeStep(progress, 'whatIf', {
-        effort,
-        groups: [stuck],
-        evidence: [cell],
-        whatIf: {
-          cell,
-          options,
-          forced: forced.map((piece) => ({
-            cell: piece.cell,
-            group: describeGroup(size, piece.group),
-            isPair: isPair(piece),
-          })),
-          payoff,
-          contradiction: describeGroup(size, stuck),
-        },
-        eliminated: [cell],
-      }),
-    ];
+function tryCell(progress: Progress, start: Imagined, cell: number): FoundStep | null {
+  const { forced: all, isStuck } = follow(progress, imagine(progress, start, cell));
+  if (!isStuck) return null;
+  const { forced, stuck } = dropUnneeded(progress, start, cell, all);
+  const options = naturalOptions(progress, start, cell, forced[0]);
+  const { size } = progress.grid;
+  const isPair = ({ group }: Forced) => start.ways.get(group)!.length <= 2;
+  const length = forced.reduce((sum, piece) => sum + (isPair(piece) ? 0.5 : 1), 0);
+  const payoff = {
+    ifPiece: all.length,
+    ifEmpty: follow(progress, without(start, cell)).forced.length,
+  };
+  return makeStep(progress, 'whatIf', {
+    effort: length + unnaturalness(options, Math.min(payoff.ifPiece, payoff.ifEmpty)),
+    groups: [stuck],
+    evidence: [cell],
+    whatIf: {
+      cell,
+      options,
+      forced: forced.map((piece) => ({
+        cell: piece.cell,
+        group: describeGroup(size, piece.group),
+        isPair: isPair(piece),
+      })),
+      payoff,
+      contradiction: describeGroup(size, stuck),
+    },
+    eliminated: [cell],
   });
 }
 
