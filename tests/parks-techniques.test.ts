@@ -105,7 +105,6 @@ describe('blocking', () => {
       .flatMap((find) => find(progress))
       .filter((step) => step.technique === 'blocking' && step.groups[0]!.index === group)
       .filter((step) => step.groups[0]!.kind === 'region')
-      .map(({ effort, eliminated }) => ({ effort, eliminated }));
 
   it('is simplest when it closes the group, and hardest when a row is partly filled', () => {
     const progress = startProgress(two);
@@ -116,13 +115,13 @@ describe('blocking', () => {
     expect(simple.eliminated).toEqual([at(3, 4), at(3, 5)]);
 
     placePiece(progress, at(7, 0)); // Now another piece in row 7 would fill it.
-    const harder = blockingFor(progress, h).find((step) => step.effort === 3)!;
-    expect(harder.eliminated).toEqual(expect.arrayContaining([at(7, 2), at(7, 3)]));
+    const harder = blockingFor(progress, h).filter((step) => step.effort === 3);
+    expect(harder.flatMap((step) => step.eliminated)).toEqual(expect.arrayContaining([at(7, 2), at(7, 3)]));
 
     ruleOut(progress, [at(4, 4)]);
     placePiece(progress, at(7, 6)); // Now region h needs only the cell in row 4.
-    const closing = blockingFor(progress, h).find((step) => step.effort === 1)!;
-    expect(closing.eliminated).toEqual(expect.arrayContaining([at(3, 4), at(3, 5), at(3, 6)]));
+    const closing = blockingFor(progress, h).filter((step) => step.effort === 1);
+    expect(closing.find((step) => step.reach === 'touching')!.eliminated).toEqual(expect.arrayContaining([at(3, 4), at(3, 5), at(3, 6)]));
   });
 });
 

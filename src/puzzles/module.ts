@@ -1,5 +1,5 @@
 import type { ComponentType } from 'preact';
-import type { AnyPuzzleLogic, LogicStep } from './types';
+import type { AnyPuzzleLogic, LogicStep, Rating } from './types';
 
 /** What a board needs from the play screen. It draws the state and reports moves. */
 export interface BoardProps<Puzzle, State, Move> {
@@ -20,8 +20,10 @@ export interface BoardProps<Puzzle, State, Move> {
  */
 export interface StepPage {
   title: string;
-  /** The step to show the effort of, if the page has one. */
-  step: LogicStep | null;
+  /** How hard the page's step is, if it has one. Every step of a route has its own page. */
+  rating: Rating | null;
+  /** What the rating is made up of. */
+  ratingText: string;
 }
 
 export interface StepViewProps<Puzzle, Page> {

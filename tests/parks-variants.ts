@@ -6,7 +6,8 @@ import {
   type ParksPuzzle,
   type ParksStep,
 } from '../src/puzzles/parks';
-import type { Technique } from '../src/puzzles/parks/types';
+import { settle, startProgress } from '../src/puzzles/parks/progress';
+import { advance, rateStep, sum } from '../src/puzzles/parks/score';
 import { gradePuzzle } from '../src/puzzles/parks/grade';
 import { edgeNeighbours } from '../src/puzzles/parks/grid';
 import { isDeduction, pruneSteps } from '../src/puzzles/parks/prune';
@@ -76,24 +77,42 @@ function checkPruned(puzzle: ParksPuzzle, steps: ParksStep[]): void {
   expect(pruneSteps(puzzle, pruned)).toHaveLength(pruned.length);
 }
 
-/** Checks that the explained solution is complete, and needs nothing beyond the usual one. */
+/** The highest difficulty of any step, before taking other options into account. */
+function hardestIn(puzzle: ParksPuzzle, route: readonly ParksStep[]): number {
+  let progress = startProgress(puzzle);
+  settle(progress);
+  let hardest = 0;
+  for (const step of route) {
+    hardest = Math.max(hardest, sum(rateStep(progress, step)));
+    progress = advance(progress, step);
+  }
+  return hardest;
+}
+
+/** Checks both routes that are shown, and the score. */
 function checkExplained(puzzle: ParksPuzzle, steps: ParksStep[]): void {
-  const explained = parks.explain(puzzle);
-  const uses = (list: ParksStep[], ...techniques: Technique[]) =>
-    list.some(({ technique }) => techniques.includes(technique));
-  for (const harder of [
-    ['whatIf', 'linked'],
-    ['whatIf', 'linked', 'counting', 'squares'],
-  ] as const) {
-    if (!uses(steps, ...harder)) expect(uses(explained, ...harder)).toBe(false);
+  const { shortest, easiest, score } = parks.explain(puzzle);
+  const usual = hardestIn(puzzle, steps.filter(isDeduction));
+  // Leaving out steps can make a later one slightly harder to see.
+  expect(hardestIn(puzzle, easiest)).toBeLessThanOrEqual(usual + 0.5);
+  expect(hardestIn(puzzle, shortest)).toBeLessThanOrEqual(hardestIn(puzzle, easiest) + 1);
+
+  for (const route of [shortest, easiest]) {
+    for (const { placed, eliminated, rating } of route) {
+      expect(placed.every((cell) => puzzle.solution.includes(cell))).toBe(true);
+      expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
+      expect(rating.relief).toBeGreaterThanOrEqual(0);
+      expect(rating.relief).toBeLessThan(0.6);
+      expect(rating.total).toBeGreaterThan(0);
+    }
+    checkPages(puzzle, route);
   }
-  for (const { placed, eliminated, choices } of explained) {
-    expect(placed.every((cell) => puzzle.solution.includes(cell))).toBe(true);
-    expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
-    expect(choices).toBeGreaterThanOrEqual(1);
-  }
-  checkPages(puzzle, explained);
-  expect(pruneSteps(puzzle, explained)).toHaveLength(explained.length);
+
+  // The hardest steps decide the score.
+  const hardest = Math.max(...easiest.map(({ rating }) => rating.total));
+  expect(score.total).toBeGreaterThan(hardest);
+  expect(score.total).toBeLessThan(hardest + 1);
+  expect(score.build.map(({ step }) => step).sort((a, b) => a - b)).toEqual(easiest.map((_, i) => i));
 }
 
 /**
@@ -132,7 +151,6 @@ export function testVariants(part: number, parts: number): void {
         expect(placed.sort((a, b) => a - b)).toEqual(puzzle.solution);
         expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
         for (const step of result.steps) {
-          expect(step.choices).toBeGreaterThan(0);
           expect(step.placed.length + step.eliminated.length).toBeGreaterThan(0);
         }
 

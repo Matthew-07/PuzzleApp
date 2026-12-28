@@ -1,3 +1,4 @@
+import type { Rating } from '../../types';
 import type { Bound, Count, Group, ParksStep, Technique } from '../types';
 
 /** Names for `--region-0` onwards in tokens.css. */
@@ -19,6 +20,32 @@ const names: Record<Technique, string> = {
 };
 
 export const nameTechnique = (technique: string) => names[technique as Technique] ?? technique;
+
+const reasons: Record<string, string> = {
+  sharedLine: 'some cells only share a row or column',
+  sharedRegion: 'some cells only share a region',
+  tooClose: 'the cells left are too close together',
+  reducedCapacity: 'another group is partly filled',
+  perPiece: 'counting single pieces of a group',
+  reversed: 'counting what is possible at most',
+  moreGroups: 'more groups',
+  moreSquares: 'more squares',
+  moreCounts: 'more counts',
+  imagined: 'pieces to imagine',
+  unnatural: 'not an obvious idea',
+  fromLine: 'starts from a row or column',
+};
+
+/** For example "1 blocking + 0.5 starts from a row or column − 0.3 other options". */
+export function describeRating({ parts, relief }: Rating): string {
+  const named = parts.map(
+    ({ reason, value }) => `${round(value)} ${reasons[reason] ?? nameTechnique(reason).toLowerCase()}`,
+  );
+  return named.join(' + ') + (relief >= 0.005 ? ` − ${round(relief)} other options` : '');
+}
+
+/** At most two decimals, and none that aren't needed. */
+const round = (value: number) => String(Math.round(value * 100) / 100);
 
 export function nameGroup({ kind, index }: Group): string {
   return kind === 'region' ? `the ${regionColours[index]} region` : `${kind} ${index + 1}`;

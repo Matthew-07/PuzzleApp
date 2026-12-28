@@ -4,16 +4,16 @@ import {
   openCells,
   type Progress,
 } from './progress';
-import type { FoundStep } from './types';
+import type { ParksStep } from './types';
 
 /**
  * A 2×2 square holds at most one piece. So if the open cells of two neighbouring rows fit
  * in as many squares as the rows need pieces, every square has exactly one. Columns work
  * the same way.
  */
-export function findSquares(progress: Progress): FoundStep[] {
+export function findSquares(progress: Progress): ParksStep[] {
   const { size } = progress.grid;
-  const steps: FoundStep[] = [];
+  const steps: ParksStep[] = [];
   for (const firstLine of [0, size]) {
     for (let line = firstLine; line < firstLine + size - 1; line++) {
       const step = findInLines(progress, line, line + 1);
@@ -23,7 +23,7 @@ export function findSquares(progress: Progress): FoundStep[] {
   return steps;
 }
 
-export function findInLines(progress: Progress, first: number, second: number): FoundStep | null {
+export function findInLines(progress: Progress, first: number, second: number): ParksStep | null {
   const { grid, needed } = progress;
   // With one line finished, the other's own ways of taking its pieces say all there is.
   if (needed[first]! <= 0 || needed[second]! <= 0) return null;

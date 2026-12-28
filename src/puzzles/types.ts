@@ -26,6 +26,33 @@ export interface LogicResult<Step extends LogicStep> {
   hardest: Step['technique'] | null;
 }
 
+/** How hard one step is to find, with everything that adds to it. */
+export interface Rating {
+  parts: { reason: string; value: number }[];
+  /** How many other useful steps were about as easy to find. */
+  options: number;
+  /** What the other options take off. */
+  relief: number;
+  total: number;
+}
+
+export type Rated<Step> = Step & { rating: Rating };
+
+/** A puzzle's difficulty, and how the steps of its easiest route add up to it. */
+export interface Score {
+  total: number;
+  /** From the easiest step to the hardest: its place in the route, and the score after it. */
+  build: { step: number; after: number }[];
+}
+
+export interface Explanation<Step> {
+  /** Concise, without being much harder than necessary. For showing to a person. */
+  shortest: Rated<Step>[];
+  /** Never needs a harder step than necessary. What the score is based on. */
+  easiest: Rated<Step>[];
+  score: Score;
+}
+
 export interface PuzzleLogic<
   Puzzle,
   State,
@@ -44,8 +71,8 @@ export interface PuzzleLogic<
   countSolutions(puzzle: Puzzle, limit: number): number;
   /** Solves using only human techniques, easiest first. */
   solveLogically(puzzle: Puzzle): LogicResult<Step>;
-  /** The steps worth showing to a person, without any that turn out not to matter. */
-  explain(puzzle: Puzzle): Step[];
+  /** Routes to the solution worth showing to a person, and how difficult it is. */
+  explain(puzzle: Puzzle): Explanation<Step>;
 
   initialState(puzzle: Puzzle): State;
   /** Returns a new state, or the same object if the move changes nothing. */

@@ -478,6 +478,40 @@ h1 {
   min-height: 2.8em;
 }
 
+.score summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.score table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.score th {
+  font-size: 14px;
+  text-align: left;
+}
+
+.score :is(th, td):not(:first-child) {
+  text-align: right;
+}
+
+.score td button {
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+}
+
 .build {
   margin-top: auto;
   text-align: center;

@@ -1,4 +1,4 @@
-import type { LogicStep } from './types';
+import type { Explanation, LogicStep } from './types';
 import type { WorkerRequest, WorkerResponse } from './worker';
 
 /** Runs the slow parts of puzzle logic away from the page, so it never freezes. */
@@ -45,6 +45,6 @@ export function generate(puzzleId: string, variantId: string, seed: string): Pro
   return ask({ type: 'generate', puzzleId, variantId, seed });
 }
 
-export function explain(puzzleId: string, puzzle: unknown): Promise<LogicStep[]> {
-  return ask({ type: 'explain', puzzleId, puzzle }) as Promise<LogicStep[]>;
+export function explain(puzzleId: string, puzzle: unknown): Promise<Explanation<LogicStep>> {
+  return ask({ type: 'explain', puzzleId, puzzle }) as Promise<Explanation<LogicStep>>;
 }

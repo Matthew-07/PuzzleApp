@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { parks } from '../src/puzzles/parks';
+import { findSimple, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
+import { startProgress } from '../src/puzzles/parks/progress';
+import type { ParksStep, Technique } from '../src/puzzles/parks/types';
+import type { Rated } from '../src/puzzles/types';
+
+const step = (technique: Technique, total: number) =>
+  ({ technique, rating: { parts: [], options: 0, relief: 0, total } }) as unknown as Rated<ParksStep>;
+const score = (...steps: Rated<ParksStep>[]) => scoreRoute(steps).total;
+const repeat = (times: number, technique: Technique, total: number) =>
+  Array.from({ length: times }, () => step(technique, total));
+
+describe('scoreRoute', () => {
+  it('never lets repetition outrank a step that is a point harder', () => {
+    expect(score(...repeat(3, 'blocking', 2))).toBeGreaterThan(score(step('blocking', 2)));
+    expect(score(...repeat(100, 'blocking', 2))).toBeLessThan(score(step('counting', 3)));
+    const varied = (['blocking', 'confinement', 'squeeze', 'counting', 'squares'] as const).flatMap(
+      (technique) => repeat(20, technique, 2),
+    );
+    expect(score(...varied)).toBeLessThan(score(step('counting', 3)));
+  });
+
+  it('adds more for different techniques than for the same one again', () => {
+    expect(score(step('blocking', 2), step('counting', 2))).toBeGreaterThan(
+      score(...repeat(2, 'blocking', 2)),
+    );
+  });
+
+  it('does not depend on the order, and has no jumps', () => {
+    const steps = [step('blocking', 1), step('counting', 2.5), step('confinement', 1.7)];
+    expect(score(...steps)).toBe(score(...steps.toReversed()));
+    const nearly = [step('blocking', 1), step('counting', 2.5), step('confinement', 2.499)];
+    const barely = [step('blocking', 1), step('counting', 2.5), step('confinement', 2.501)];
+    expect(Math.abs(score(...nearly) - score(...barely))).toBeLessThan(0.01);
+  });
+
+  it('is zero without any steps', () => {
+    expect(scoreRoute([])).toEqual({ total: 0, build: [] });
+  });
+});
+
+describe('rateStep', () => {
+  // A 6×6 board with an L-shaped region in the corner; the rest only fills up the board.
+  const regions = Array.from({ length: 36 }, (_, cell) => Math.floor(cell / 6));
+  for (const cell of [6, 12]) regions[cell] = 0;
+  for (const cell of [2, 3, 4, 5]) regions[cell] = 1;
+  const progress = startProgress({ size: 6, k: 1, regions });
+
+  it('counts blocking as harder if cells are only ruled out by a shared line', () => {
+    const steps = findSimple(progress).filter(
+      ({ technique, groups }) =>
+        technique === 'blocking' && groups[0]!.kind === 'region' && groups[0]!.index === 0,
+    );
+    const rate = (cell: number) =>
+      sum(rateStep(progress, steps.find(({ eliminated }) => eliminated.includes(cell))!));
+    // Open cells are 0, 1, 6 and 12. Cell 7 touches all of them.
+    expect(rate(7)).toBe(1);
+    // Cell 18 touches 12, but only shares a column with 0 and 6. It doesn't reach 1.
+    expect(steps.some(({ eliminated }) => eliminated.includes(18))).toBe(false);
+  });
+});
+
+describe('rateRoute', () => {
+  it('takes less off for a step the fewer others there are', () => {
+    const puzzle = parks.generate('medium-8-k1', 'relief');
+    for (const { rating } of rateRoute(puzzle, parks.explain(puzzle).easiest)) {
+      expect(rating.total).toBeCloseTo(sum(rating.parts) - rating.relief);
+      // An option about as easy takes off at least a quarter of the most, and two more.
+      if (rating.options >= 1) expect(rating.relief).toBeGreaterThan(0.17);
+      if (rating.options >= 2) expect(rating.relief).toBeGreaterThan(0.29);
+    }
+  });
+});

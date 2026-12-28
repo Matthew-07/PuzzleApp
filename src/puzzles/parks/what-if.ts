@@ -1,6 +1,6 @@
 import { describeGroup } from './grid';
 import { allows, commonCells, makeStep, waysFor, type Progress, type Way } from './progress';
-import type { FoundStep } from './types';
+import type { ParksStep } from './types';
 
 /**
  * How many rounds of forced pieces to follow. A limit on depth rather than on the number
@@ -27,7 +27,7 @@ interface Forced {
  * pieces that are forced because a group has a single way left to use a cell. Every
  * contradiction is found, and `effort` says which ideas are natural and quick to settle.
  */
-export function findWhatIf(progress: Progress, maxEffort: number): FoundStep[] {
+export function findWhatIf(progress: Progress, maxEffort: number): ParksStep[] {
   const start = startImagining(progress);
   if (!start) return [];
   return progress.open.flatMap((open, cell) => {
@@ -37,7 +37,7 @@ export function findWhatIf(progress: Progress, maxEffort: number): FoundStep[] {
 }
 
 /** Tries a piece in one cell. */
-export function whatIf(progress: Progress, cell: number): FoundStep | null {
+export function whatIf(progress: Progress, cell: number): ParksStep | null {
   const start = startImagining(progress);
   return start && progress.open[cell] ? tryCell(progress, start, cell) : null;
 }
@@ -51,7 +51,7 @@ function startImagining(progress: Progress): Imagined | null {
   return [...start.ways.values()].some((ways) => ways.length === 0) ? null : start;
 }
 
-function tryCell(progress: Progress, start: Imagined, cell: number): FoundStep | null {
+function tryCell(progress: Progress, start: Imagined, cell: number): ParksStep | null {
   const { forced: all, isStuck } = follow(progress, imagine(progress, start, cell));
   if (!isStuck) return null;
   const { forced, stuck } = dropUnneeded(progress, start, cell, all);

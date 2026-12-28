@@ -140,6 +140,12 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
   await expect(page.getByText(/^1 of \d+: /)).toBeVisible();
   await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByText(/^2 of \d+: /)).toBeVisible();
+
+  // Choosing a step of the score goes to its page in the easiest route.
+  await page.getByText('How the difficulty adds up').click();
+  await page.getByRole('button', { name: /^\d+: / }).first().click();
+  await expect(page.getByLabel('Easiest')).toBeChecked();
+  await expect(page.getByText(/^\d+ of \d+: /)).toBeVisible();
   await expect(page.locator('.mark-new').first()).toBeVisible();
 
   // The last step has to end with the whole solution on the board.

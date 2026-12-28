@@ -106,6 +106,11 @@ export interface WhatIf {
   contradiction: Group;
 }
 
+/** From easy to hard to see. */
+export const reaches = ['touching', 'line', 'region'] as const;
+
+export type Reach = (typeof reaches)[number];
+
 export interface ParksStep extends LogicStep<Technique> {
   /**
    * How much there is to take in, for comparing steps of the same technique only.
@@ -120,10 +125,10 @@ export interface ParksStep extends LogicStep<Technique> {
    */
   effort: number;
   /**
-   * How many different steps were available at this level of difficulty, this one
-   * included. The more there are, the sooner a player will come across one.
+   * For blocking: what rules out the group's cells, besides touching them. Sharing a row
+   * or column is harder to see than touching, and sharing a region harder still.
    */
-  choices: number;
+  reach: Reach | null;
   /** The groups the reasoning starts from. For linked steps, the group it ends with. */
   groups: Group[];
   /** For confinement: the group that `groups` lie inside. */
@@ -138,8 +143,5 @@ export interface ParksStep extends LogicStep<Technique> {
   placed: number[];
   eliminated: number[];
 }
-
-/** A step before the others available alongside it have been counted. */
-export type FoundStep = Omit<ParksStep, 'choices'>;
 
 export type ParksLogicResult = LogicResult<ParksStep>;

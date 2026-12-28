@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
-import { describePlacements, describeStep } from '../src/puzzles/parks/ui/describe';
+import { describePlacements, describeRating, describeStep } from '../src/puzzles/parks/ui/describe';
 import { createPages } from '../src/puzzles/parks/ui/pages';
 import { describePage } from '../src/puzzles/parks/ui/step-view';
 
@@ -12,12 +12,25 @@ const pagesOf = (variantId: string, seed: string) => {
 };
 
 describe('explain', () => {
-  it('prefers the step that leads furthest, and leaves out those that are not needed', () => {
+  it('leaves out steps that are not needed, and avoids harder ones', () => {
     // Reported by the player: a confinement that ruled out one cell was never needed.
     const puzzle = parks.generate('easy-6-k1', 'o4i273sm1gvm');
-    expect(parks.explain(puzzle).map((step) => describeStep(step, 6))).toEqual([
-      'All the open cells of row 1 are in the teal region, so the rest of the teal region is empty.',
+    expect(parks.explain(puzzle).shortest.map((step) => describeStep(step, 6))).toEqual([
+      'A piece in a crossed cell would rule out every open cell of the purple region.',
+      'A piece in a crossed cell would rule out every open cell of the brown region.',
     ]);
+  });
+});
+
+describe('describeRating', () => {
+  it('lists everything that counts', () => {
+    const parts = [
+      { reason: 'blocking', value: 1 },
+      { reason: 'fromLine', value: 0.5 },
+    ];
+    expect(describeRating({ parts, options: 1, relief: 0.3, total: 1.2 })).toBe(
+      '1 blocking + 0.5 starts from a row or column − 0.3 other options',
+    );
   });
 });
 

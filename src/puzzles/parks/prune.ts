@@ -4,21 +4,18 @@ import {
   applyStep,
   block,
   confine,
-  countOutcomes,
-  harderLevels,
   isSolved,
-  simpleLevels,
   squeeze,
 } from './logic';
 import { copyProgress, settle, startProgress, type Progress, type RuleSet } from './progress';
 import { findInLines } from './squares';
-import type { FoundStep, ParksStep, Technique } from './types';
+import { reaches, type ParksStep, type Technique } from './types';
 import { whatIf } from './what-if';
 
 /** Steps that need no thought. They are worked out afresh wherever they apply. */
 const automatic = new Set<Technique>(['neighbours', 'complete', 'fill']);
 
-export const isDeduction = ({ technique }: FoundStep) => !automatic.has(technique);
+export const isDeduction = ({ technique }: ParksStep) => !automatic.has(technique);
 
 /**
  * Leaves out the deductions that a solution can do without, and returns the rest.
@@ -73,25 +70,26 @@ function solves(from: Progress, steps: readonly ParksStep[]): boolean {
   return isSolved(progress);
 }
 
-function isAlreadyKnown(progress: Progress, step: FoundStep): boolean {
+function isAlreadyKnown(progress: Progress, step: ParksStep): boolean {
   return [...step.placed, ...step.eliminated].every((cell) => !progress.open[cell]);
 }
 
 /**
  * Makes the same deduction in a position where less may be known. Returns null if it no
- * longer holds, or takes more effort than it did.
+ * longer holds, or is harder to see than it was.
  */
-function repeat(progress: Progress, step: FoundStep): FoundStep | null {
+function repeat(progress: Progress, step: ParksStep): ParksStep | null {
   const { size } = progress.grid;
   const [group, second] = step.groups.map((each) => groupNumber(size, each));
-  const isSame = (found: FoundStep) =>
+  const isSame = (found: ParksStep) =>
     found.effort <= step.effort &&
+    reaches.indexOf(found.reach!) <= reaches.indexOf(step.reach!) &&
     step.placed.every((cell) => !progress.open[cell] || found.placed.includes(cell)) &&
     step.eliminated.every((cell) => !progress.open[cell] || found.eliminated.includes(cell));
   return attempts().find(isSame) ?? null;
 
-  function attempts(): FoundStep[] {
-    const one = (found: FoundStep | null) => (found ? [found] : []);
+  function attempts(): ParksStep[] {
+    const one = (found: ParksStep | null) => (found ? [found] : []);
     switch (step.technique) {
       case 'confinement':
         return one(confine(progress, group!, groupNumber(size, step.within[0]!)));
@@ -113,31 +111,13 @@ function repeat(progress: Progress, step: FoundStep): FoundStep | null {
   }
 }
 
-/** Brings the details of each step up to date with the position it is now made in. */
+/** Makes each step again in the position it now comes in, where it may do more. */
 function refresh(progress: Progress, steps: readonly ParksStep[]): ParksStep[] {
   return steps.flatMap((step) => {
     if (isAlreadyKnown(progress, step)) return [];
     const found = repeat(progress, step)!;
-    const choices = countChoices(progress, found);
     applyStep(progress, found);
     settle(progress);
-    return [{ ...found, choices }];
+    return [found];
   });
-}
-
-/** How many different steps are available that are no harder than this one. */
-function countChoices(progress: Progress, step: FoundStep): number {
-  const isSame = (other: FoundStep) =>
-    other.technique === step.technique &&
-    other.effort === step.effort &&
-    [...other.placed, ...other.eliminated].join() === [...step.placed, ...step.eliminated].join();
-  const simple = simpleLevels.flatMap((find) => find(progress));
-  if (simple.some(isSame)) {
-    return countOutcomes(simple.filter(({ effort }) => effort <= step.effort));
-  }
-  for (const find of harderLevels) {
-    const steps = find(progress);
-    if (steps.some(isSame)) return countOutcomes(steps);
-  }
-  return 1;
 }

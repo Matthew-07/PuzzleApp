@@ -128,7 +128,7 @@ Time per puzzle, from 200 puzzles each in Node on a desktop computer (not yet me
 
 Counting with pairs of groups comes before squares, and larger counts after. Simple what-ifs (effort up to 2) come before linked steps, and the rest after. The full order is in `levels` in `logic.ts`.
 
-Each step records its **effort** (how much there is to take in) and its **choices** (how many different steps were available at that level). More choices make a position easier, because the player finds one sooner. Deductions never undo each other, so every order of steps ends in the same position and following one route is enough.
+Each step records its **effort**, how much there is to take in compared with others of the same technique. The solver uses it to take easy steps first. Deductions never undo each other, so every order of steps ends in the same position.
 
 **Effort of a what-if:** one for each forced piece, or a half if its group already had only two ways left, plus 0 to 4 for how unnatural the idea is. An idea is more natural if:
 
@@ -144,12 +144,12 @@ Each step records its **effort** (how much there is to take in) and its **choice
 
 On a sample of stuck K=2 boards, only the second limit mattered: also allowing blocking and confinement solved all of them.
 
-**Explaining a solution:** the solver always takes the easiest step, which shows what a puzzle needs at least but gives a long route: many steps are small, lead nowhere, or only give what a later piece gives anyway. `explain` in the logic module gives a shorter one, for the steps screen:
+**Explaining a solution:** `explain` in the logic module gives two routes, both without redundant steps, and the difficulty score.
 
-1. It weighs all simple steps (confinement, squeezing, blocking) against each other and takes the one that settles the most cells for its effort, counting everything that follows without thought. Steps with more effort than the puzzle needs, and harder techniques, are only used when nothing else works.
-2. It drops redundant steps: going backwards, each one goes if the later ones still hold, without getting harder, and still solve the puzzle.
+- **Easiest:** always takes the step with the lowest difficulty (see the score below). No other route gets by with easier steps, so the score is based on it.
+- **Shortest:** always takes the step that settles the most cells for its difficulty, counting everything that follows without thought. No step is more than 0.5 harder than the easiest route needs, and steps that combine groups are only used when looking at one group gives nothing. For showing to a person, and later for hints. It isn't always the shortest possible.
 
-Together this removes about half of the deductions with one piece per group and 32–42% with two. The choices shown count every simple step of at most the same effort. The score should be based on this route. Grades don't use it yet: 10–13% of Hard 10×10 K=1 puzzles would then be Medium.
+To drop redundant steps, go backwards and leave each one out if the later ones still hold, without getting harder, and still solve the puzzle.
 
 Share of random boards with one solution that these techniques finish, and what the finished ones need:
 
@@ -159,11 +159,11 @@ Share of random boards with one solution that these techniques finish, and what 
 | 9×9, K=2 | 90% | 72% | 56% | 27% | 37% |
 | 10×10, K=2 | 88% | 90% | 57% | 44% | 52% |
 
-Every cell is tried, and the what-if with the least effort is used first. Choices for what-ifs count every cell that could be ruled out this way.
+Every cell is tried, and the what-if with the least effort is used first.
 
 ### Grades
 
-These are placeholders until there is a score based on effort and choices, tuned by playing. Feedback so far: blocking is usually easier than confinement, especially its simple form with K=1.
+These are placeholders until the score below is tuned. They don't use it yet.
 
 | Difficulty | K=1 needs | K=2 needs |
 |---|---|---|
@@ -171,6 +171,20 @@ These are placeholders until there is a score based on effort and choices, tuned
 | Medium | Counting once or twice with pairs of groups | Blocking |
 | Hard | Counting three times or more, or with three or more groups, or squares | Counting or squares |
 | Expert | A what-if (not offered) | A linked step or a what-if |
+
+### Difficulty score
+
+How hard a puzzle is to carry out for someone who knows every technique. Tuned for K=1 first. All the numbers are first guesses, to be tuned by playing, and are together at the top of `score.ts`.
+
+1. **Each step has a difficulty,** from its technique plus whatever makes that one harder to see. For example, blocking is 1, plus 0.25 or 0.5 if some cells don't touch but only share a line or a region, plus 0.5 if it leaves cells too close together or 1.5 if it relies on a partly filled group, plus 0.5 if the group is a row or column.
+2. **Other options make a step easier,** by at most 0.6. One that is just as easy takes off 0.3, and it counts half as much for every 0.5 it is harder. Options only count if they lead to different positions and give a piece or a deduction that wasn't there before.
+3. **The hardest steps decide the score.** From the easiest to the hardest, each step raises the score to at least its own difficulty, and then 30% of the way to one point above that. The 30% halves each time the same technique is used again. So repetition can outrank a slightly harder step, but never one a point harder.
+
+Knowing a technique at all is left out of the score. Counting, for example, is easy to carry out but hard to think of. That may instead decide the order in which puzzle sets introduce techniques.
+
+Fill always has a difficulty of 0. It takes slightly longer to spot in a row or column than in a region, but too little to affect the score.
+
+Still to look into: for K=2, splitting a region into 2×2 squares that hold at most one piece each makes many steps easier to see. The solver finds the same deductions, but doesn't rate or explain them that way.
 
 Puzzles that need less than the lowest grade are rejected as too simple.
 
@@ -248,7 +262,7 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - **New game:** size, difficulty and variant. Remembers the last choice.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
-- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. Shown with each step's effort and choices. For tuning difficulty, and a basis for hints.
+- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the difficulty of each step and how they add up to the puzzle's score. For tuning difficulty, and a basis for hints.
 - **Settings:** theme, auto-✕ per puzzle, timer, backup.
 - **How to play:** a short illustrated page per puzzle.
 

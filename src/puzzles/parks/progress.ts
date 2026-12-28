@@ -1,6 +1,6 @@
 import type { Spread } from './counting';
 import { createGrid, describeGroup, type Grid } from './grid';
-import type { FoundStep, Group, ParksPuzzle, Technique } from './types';
+import type { ParksStep, Group, ParksPuzzle, Technique } from './types';
 
 export type RuleSet = Pick<ParksPuzzle, 'size' | 'k' | 'regions'>;
 
@@ -147,9 +147,9 @@ export function makeStep(
   { grid }: Progress,
   technique: Technique,
   details: { groups?: number[]; within?: number[] } & Partial<
-    Omit<FoundStep, 'technique' | 'groups' | 'within'>
+    Omit<ParksStep, 'technique' | 'groups' | 'within'>
   >,
-): FoundStep {
+): ParksStep {
   const { groups = [], within = [], ...rest } = details;
   return {
     technique,
@@ -160,6 +160,7 @@ export function makeStep(
     counts: [],
     squares: [],
     whatIf: null,
+    reach: null,
     placed: [],
     eliminated: [],
     ...rest,

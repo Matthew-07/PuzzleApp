@@ -2,8 +2,9 @@ import type { StepPage } from '../../module';
 import { applyStep } from '../logic';
 import { findPlacements, placeRound, startProgress, tidyUp, type Placement } from '../progress';
 import { isDeduction } from '../prune';
+import type { Rating } from '../../types';
 import type { ParksPuzzle, ParksStep } from '../types';
-import { nameTechnique } from './describe';
+import { describeRating, nameTechnique } from './describe';
 
 /** One picture of the solution: a deduction, some placements, or both. */
 export interface ParksPage extends StepPage {
@@ -25,12 +26,19 @@ export interface ParksPage extends StepPage {
  * reader can take in every piece that a deduction makes possible along with it, and once
  * only placements are left, all of those together.
  */
-export function createPages(puzzle: ParksPuzzle, steps: readonly ParksStep[]): ParksPage[] {
+export function createPages(
+  puzzle: ParksPuzzle,
+  steps: readonly (ParksStep & { rating?: Rating })[],
+): ParksPage[] {
   const progress = startProgress(puzzle);
   const pages: ParksPage[] = [];
 
   /** Applies the changes and adds a page that shows them. */
-  function addPage(title: string, step: ParksStep | null, maxRounds: number): void {
+  function addPage(
+    title: string,
+    step: (ParksStep & { rating?: Rating }) | null,
+    maxRounds: number,
+  ): void {
     const pieces = [...progress.pieces];
     const wasOpen = [...progress.open];
     if (step) {
@@ -47,6 +55,8 @@ export function createPages(puzzle: ParksPuzzle, steps: readonly ParksStep[]): P
     const shown = new Set([...progress.pieces, ...(step?.eliminated ?? [])]);
     pages.push({
       title,
+      rating: step?.rating ?? null,
+      ratingText: step?.rating ? describeRating(step.rating) : '',
       step,
       pieces,
       crosses: wasOpen.flatMap((open, cell) => (open || pieces.includes(cell) ? [] : [cell])),

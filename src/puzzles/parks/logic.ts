@@ -20,13 +20,13 @@ import { findSquares } from './squares';
 import { findWhatIf } from './what-if';
 import {
   techniques,
-  type FoundStep,
   type ParksLogicResult,
   type ParksState,
+  type Reach,
   type ParksStep,
 } from './types';
 
-type Level = (progress: Progress) => FoundStep[];
+type Level = (progress: Progress) => ParksStep[];
 
 /** Steps that need no thought. */
 const automaticLevels: readonly Level[] = [findNeighbours, findComplete, findFill];
@@ -77,7 +77,7 @@ export function solveLogically(
   return { solved: isSolved(progress), steps, hardest: techniques[hardest] ?? null };
 }
 
-export function applyStep(progress: Progress, step: FoundStep): void {
+export function applyStep(progress: Progress, step: ParksStep): void {
   ruleOut(progress, step.eliminated);
   for (const cell of step.placed) placePiece(progress, cell);
 }
@@ -97,8 +97,7 @@ export function nextStep(puzzle: RuleSet, state: ParksState): ParksStep | null {
 
 /**
  * The least demanding step at the easiest level that has any. Deductions never undo each
- * other, so the order they are made in can't lead to a dead end, and one route is enough
- * to see how much choice a player has along the way.
+ * other, so the order they are made in can't lead to a dead end.
  */
 function findStep(progress: Progress): ParksStep | null {
   for (const find of levels) {
@@ -108,17 +107,9 @@ function findStep(progress: Progress): ParksStep | null {
     const easiest = steps.reduce((best, step) =>
       (step.effort - best.effort || step.evidence.length - best.evidence.length) < 0 ? step : best,
     );
-    return { ...easiest, choices: countOutcomes(steps) };
+    return easiest;
   }
   return null;
-}
-
-/** Different reasons for the same conclusion count once. */
-export function countOutcomes(steps: readonly FoundStep[]): number {
-  const outcomes = steps.map((step) =>
-    [step.placed, step.eliminated].map((cells) => [...cells].sort((a, b) => a - b)).join('/'),
-  );
-  return new Set(outcomes).size;
 }
 
 export function isSolved({ grid, pieces, needed }: Progress): boolean {
@@ -128,7 +119,7 @@ export function isSolved({ grid, pieces, needed }: Progress): boolean {
   );
 }
 
-function findNeighbours(progress: Progress): FoundStep[] {
+function findNeighbours(progress: Progress): ParksStep[] {
   return progress.pieces.flatMap((piece) => {
     const eliminated = progress.grid.neighbours[piece]!.filter((cell) => progress.open[cell]);
     if (eliminated.length === 0) return [];
@@ -136,7 +127,7 @@ function findNeighbours(progress: Progress): FoundStep[] {
   });
 }
 
-function findComplete(progress: Progress): FoundStep[] {
+function findComplete(progress: Progress): ParksStep[] {
   return progress.needed.flatMap((count, group) => {
     const eliminated = count === 0 ? openCells(progress, group) : [];
     if (eliminated.length === 0) return [];
@@ -147,7 +138,7 @@ function findComplete(progress: Progress): FoundStep[] {
   });
 }
 
-function findFill(progress: Progress): FoundStep[] {
+function findFill(progress: Progress): ParksStep[] {
   // Regions come last in the numbering but are the easiest to see.
   return unfinishedGroups(progress)
     .reverse()
@@ -163,7 +154,7 @@ function findFill(progress: Progress): FoundStep[] {
  * pieces, then all the other's pieces are in the shared cells. This is the simplest case
  * of counting, common enough to look for by itself.
  */
-function findConfinement(progress: Progress): FoundStep[] {
+function findConfinement(progress: Progress): ParksStep[] {
   const { grid } = progress;
   // Regions come last in the numbering but are the easiest to see.
   return unfinishedGroups(progress)
@@ -175,7 +166,7 @@ function findConfinement(progress: Progress): FoundStep[] {
     });
 }
 
-export function confine(progress: Progress, group: number, other: number): FoundStep | null {
+export function confine(progress: Progress, group: number, other: number): ParksStep | null {
   const { grid, needed } = progress;
   if (other === group || needed[group]! <= 0 || needed[other] !== needed[group]) return null;
   const cells = openCells(progress, group);
@@ -187,11 +178,11 @@ export function confine(progress: Progress, group: number, other: number): Found
 }
 
 /** Cells that every way of finishing a group needs. With one piece per group, never. */
-function findSqueeze(progress: Progress, maxEffort: number): FoundStep[] {
+function findSqueeze(progress: Progress, maxEffort: number): ParksStep[] {
   return unfinishedGroups(progress).flatMap((group) => squeeze(progress, group, maxEffort) ?? []);
 }
 
-export function squeeze(progress: Progress, group: number, maxEffort: number): FoundStep | null {
+export function squeeze(progress: Progress, group: number, maxEffort: number): ParksStep | null {
   const placed = commonCells(waysFor(progress, group));
   if (placed.length === 0) return null;
   const isObvious = commonCells(obviousWays(progress, group)).length === placed.length;
@@ -202,26 +193,49 @@ export function squeeze(progress: Progress, group: number, maxEffort: number): F
 }
 
 /** Cells that would leave a group without room, split up by how easy that is to see. */
-function findBlocking(progress: Progress, maxEffort: 2 | 3): FoundStep[] {
+function findBlocking(progress: Progress, maxEffort: 2 | 3): ParksStep[] {
   return unfinishedGroups(progress).flatMap((group) => block(progress, group, maxEffort));
 }
 
-export function block(progress: Progress, group: number, maxEffort: 2 | 3): FoundStep[] {
+export function block(progress: Progress, group: number, maxEffort: 2 | 3): ParksStep[] {
   if (waysFor(progress, group).length === 0) return [];
   const isObvious = maxEffort === 2;
   const ways = isObvious ? obviousWays(progress, group) : waysFor(progress, group);
   const limits = isObvious ? obviousLimits(progress, group) : progress.needed;
   const evidence = openCells(progress, group);
-  const byEffort = new Map<number, number[]>();
+  const byKind = new Map<string, { effort: number; reach: Reach; eliminated: number[] }>();
   progress.open.forEach((open, cell) => {
     if (!open || !blocks(progress, cell, group, ways, limits)) return;
     const closesGroup = evidence.every(
       (other) => other === cell || !allows(progress, cell, [other], limits),
     );
     const effort = !isObvious ? 3 : closesGroup ? 1 : 2;
-    byEffort.set(effort, [...(byEffort.get(effort) ?? []), cell]);
+    const reach = reachOf(progress, cell, evidence, limits);
+    const kind = byKind.get(`${effort} ${reach}`);
+    if (kind) kind.eliminated.push(cell);
+    else byKind.set(`${effort} ${reach}`, { effort, reach, eliminated: [cell] });
   });
-  return [...byEffort].map(([effort, eliminated]) =>
-    makeStep(progress, 'blocking', { effort, groups: [group], evidence, eliminated }),
+  return [...byKind.values()].map((kind) =>
+    makeStep(progress, 'blocking', { ...kind, groups: [group], evidence }),
   );
+}
+
+/** What a player has to look at to see which of these cells a piece would rule out. */
+function reachOf(
+  progress: Progress,
+  cell: number,
+  others: readonly number[],
+  limits: readonly number[],
+): Reach {
+  const { size } = progress.grid;
+  const isInLine = (other: number) =>
+    cell % size === other % size || Math.floor(cell / size) === Math.floor(other / size);
+  const apart = others.filter(
+    (other) =>
+      other !== cell &&
+      !touches(size, cell, other) &&
+      !allows(progress, cell, [other], limits),
+  );
+  if (apart.length === 0) return 'touching';
+  return apart.every(isInLine) ? 'line' : 'region';
 }

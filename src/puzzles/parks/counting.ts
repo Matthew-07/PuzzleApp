@@ -8,7 +8,7 @@ import {
   type Progress,
   type Way,
 } from './progress';
-import type { Bound, Count, FoundStep } from './types';
+import type { Bound, Count, ParksStep } from './types';
 
 /**
  * The counting rule. Take some rows that need `total` pieces between them. Each region
@@ -248,7 +248,7 @@ function createCountingStep(
   progress: Progress,
   ways: WaysByGroup,
   result: CountResult,
-): FoundStep | null {
+): ParksStep | null {
   const effects = result.concluded.map((bound) =>
     effectOnGroup(
       progress,
@@ -282,7 +282,7 @@ function areaOf({ within, known }: Count): Area {
 }
 
 /** Makes the counts of an earlier counting or linked step again, in another position. */
-export function repeatCounts(progress: Progress, step: FoundStep): FoundStep | null {
+export function repeatCounts(progress: Progress, step: ParksStep): ParksStep | null {
   const ways = startingWays(progress);
   if (!ways) return null;
   const chain = step.counts.map(areaOf);
@@ -295,10 +295,10 @@ export function repeatCounts(progress: Progress, step: FoundStep): FoundStep | n
 }
 
 /** Every single count that settles a cell. */
-export function findCounting(progress: Progress, maxEffort: number): FoundStep[] {
+export function findCounting(progress: Progress, maxEffort: number): ParksStep[] {
   const ways = startingWays(progress);
   if (!ways) return [];
-  const steps: FoundStep[] = [];
+  const steps: ParksStep[] = [];
   for (const area of areas(progress)) {
     // Effort is never below the size of the area.
     if (area.groupCount > maxEffort) break;
@@ -327,7 +327,7 @@ interface Link {
  * This looks for the shallowest chain that settles something for each group, then drops
  * every count it doesn't need.
  */
-export function findLinked(progress: Progress): FoundStep[] {
+export function findLinked(progress: Progress): ParksStep[] {
   const start = startingWays(progress);
   if (!start) return [];
   const links: Link[] = [];
@@ -360,7 +360,7 @@ export function findLinked(progress: Progress): FoundStep[] {
     }
     ways = next;
 
-    const steps: FoundStep[] = [];
+    const steps: ParksStep[] = [];
     for (const group of newLinks.keys()) {
       if (!hasEffect(progress, group, ways.get(group)!)) continue;
       steps.push(shortestChain(progress, start, links, limitedBy.get(group)!, group));
@@ -391,7 +391,7 @@ function shortestChain(
   links: Link[],
   last: number[],
   group: number,
-): FoundStep {
+): ParksStep {
   // Collect what the conclusion relies on. Links only ever rely on earlier ones.
   const relevant = new Set(last);
   for (const link of relevant) for (const earlier of links[link]!.reliesOn) relevant.add(earlier);
@@ -412,7 +412,7 @@ function createLinkedStep(
   start: WaysByGroup,
   chain: Area[],
   group: number,
-): FoundStep {
+): ParksStep {
   const { ways, results } = follow(progress, start, chain);
   return makeStep(progress, 'linked', {
     effort: results.reduce((sum, result) => sum + effortOf(progress.grid, result), 0),
