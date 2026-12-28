@@ -11,9 +11,21 @@ test('loads, then reopens offline', async ({ page, context }) => {
   await expect(page.getByRole('button', { name: /Parks/ })).toBeVisible();
 });
 
+function storedTheme(): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const open = indexedDB.open('puzzles');
+    open.onsuccess = () => {
+      const request = open.result.transaction('kv').objectStore('kv').get('settings');
+      request.onsuccess = () => resolve((request.result as { theme?: string } | undefined)?.theme);
+    };
+  });
+}
+
 test('remembers the theme', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByText('Dark', { exact: true }).click();
+  // The save is asynchronous; reloading before it commits would lose it.
+  await expect.poll(() => page.evaluate(storedTheme)).toBe('dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
