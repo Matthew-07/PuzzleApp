@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { BoardSurface } from '../board/board-surface';
 import { emptyBoard, TestBoard, type Mark } from '../board/test-board';
 import type { PuzzleInfo } from '../puzzles/registry';
 import { EraserIcon, HintIcon, UndoIcon } from '../ui/icons';
@@ -28,7 +29,9 @@ export function Play({ puzzle }: { puzzle: PuzzleInfo }) {
       }
     >
       <p class="muted centred">Test board: tap to cycle, drag to mark or clear.</p>
-      <TestBoard marks={marks} onChange={setMarks} />
+      <BoardSurface>
+        <TestBoard marks={marks} onChange={setMarks} />
+      </BoardSurface>
     </Screen>
   );
 }

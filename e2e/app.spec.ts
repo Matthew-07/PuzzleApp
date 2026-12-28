@@ -33,3 +33,22 @@ test('drag marks cells and tap cycles them', async ({ page }) => {
   await page.mouse.click(centre(0), y);
   await expect(page.locator('.mark-piece')).toHaveCount(1);
 });
+
+test('touch taps work and cannot zoom the page', async ({ page }) => {
+  await page.goto('/#/play/parks');
+  const board = page.locator('.board-input');
+  const box = (await board.boundingBox())!;
+  const x = box.x + box.width / 20;
+  const y = box.y + box.height / 20;
+
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+  await expect(page.locator('.mark-piece')).toHaveCount(1);
+
+  await expect(page.locator('.board-surface')).toHaveCSS('touch-action', 'none');
+  await expect(page.locator('.header')).toHaveCSS('touch-action', 'pan-x pan-y');
+  const pinchCancelled = await page.evaluate(
+    () => !document.body.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true })),
+  );
+  expect(pinchCancelled).toBe(true);
+});

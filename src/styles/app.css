@@ -2,6 +2,11 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  /*
+   * Scrolling only: no pinch or double-tap zoom. Set on every element because a
+   * scrolling container does not inherit the restriction from its ancestors.
+   */
+  touch-action: pan-x pan-y;
 }
 
 html,
@@ -16,7 +21,6 @@ body {
   font: 16px/1.4 var(--font-body);
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -181,12 +185,19 @@ h1 {
   background: var(--surface-strong);
 }
 
+.board-surface {
+  flex: none;
+  margin: auto 0;
+}
+
+.board-surface,
+.board-surface * {
+  touch-action: none;
+}
+
 .board {
   display: block;
   width: 100%;
-  flex: none;
-  margin: auto 0;
-  touch-action: none;
 }
 
 .board-grid {
