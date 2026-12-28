@@ -78,8 +78,16 @@ test('a drag is one move, which undo and redo treat as a whole', async ({ page }
   await expect(crosses).toHaveCount(0);
   await page.getByRole('button', { name: 'Redo' }).click();
   await expect(crosses).toHaveCount(5);
-  await page.getByRole('button', { name: 'Clear' }).click();
+
+  const clear = page.getByRole('button', { name: 'Clear' });
+  await clear.click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(crosses).toHaveCount(5);
+  await clear.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
   await expect(crosses).toHaveCount(0);
+  await expect(clear).toBeDisabled();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(crosses).toHaveCount(5);
 });
@@ -133,6 +141,12 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
   await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByText(/^2 of \d+: /)).toBeVisible();
   await expect(page.locator('.mark-new').first()).toBeVisible();
+
+  // The last step has to end with the whole solution on the board.
+  const next = page.getByRole('button', { name: 'Next step' });
+  while (await next.isEnabled()) await next.click();
+  await expect(page.getByText('That completes the puzzle.')).toBeVisible();
+  await expect(page.locator('.mark-piece')).toHaveCount(puzzle.solution.length);
 
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Next puzzle' }).click();

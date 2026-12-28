@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { nextStep, parks, type ParksPuzzle } from '../src/puzzles/parks';
+import { nextStep, parks, type Group, type ParksPuzzle, type ParksStep } from '../src/puzzles/parks';
 import { gradePuzzle } from '../src/puzzles/parks/grade';
 import { edgeNeighbours } from '../src/puzzles/parks/grid';
+import { createPages } from '../src/puzzles/parks/ui/pages';
 
 const requested = Number(process.env.PUZZLES_PER_VARIANT) || 0;
 const perVariant = requested || 10;
@@ -14,6 +15,41 @@ export function regionSize({ size, regions }: ParksPuzzle, region: number): numb
   }
   expect(reached.size, 'the region is connected').toBe(cells.length);
   return cells.length;
+}
+
+function isIn({ size, regions }: ParksPuzzle, cell: number, { kind, index }: Group): boolean {
+  if (kind === 'row') return Math.floor(cell / size) === index;
+  return (kind === 'column' ? cell % size : regions[cell]) === index;
+}
+
+/** Checks that the pages explain every mark exactly once, up to the solved board. */
+function checkPages(puzzle: ParksPuzzle, steps: ParksStep[]): void {
+  const pages = createPages(puzzle, steps);
+  const pieces = new Set<number>();
+  const crosses = new Set<number>();
+  const add = (marks: Set<number>, cell: number) => {
+    expect(pieces.has(cell) || crosses.has(cell), 'a cell is only marked once').toBe(false);
+    marks.add(cell);
+  };
+
+  pages.forEach((page, index) => {
+    expect(new Set(page.pieces)).toEqual(pieces);
+    expect(new Set(page.crosses)).toEqual(crosses);
+    expect(page.rounds.length).toBeLessThanOrEqual(index === pages.length - 1 ? Infinity : 1);
+    page.step?.eliminated.forEach((cell) => add(crosses, cell));
+    page.step?.placed.forEach((cell) => add(pieces, cell));
+    for (const round of page.rounds) {
+      for (const cell of new Set(round.flatMap(({ cells }) => cells))) add(pieces, cell);
+    }
+    page.consequences.forEach((cell) => add(crosses, cell));
+
+    // Whatever the reason given for a piece, its group has to end up complete.
+    for (const { group } of page.rounds.flat()) {
+      expect([...pieces].filter((cell) => isIn(puzzle, cell, group))).toHaveLength(puzzle.k);
+    }
+  });
+  expect([...pieces].sort((a, b) => a - b)).toEqual(puzzle.solution);
+  expect(crosses.size).toBe(puzzle.size ** 2 - puzzle.solution.length);
 }
 
 /**
@@ -55,6 +91,8 @@ export function testVariants(part: number, parts: number): void {
           expect(step.choices).toBeGreaterThan(0);
           expect(step.placed.length + step.eliminated.length).toBeGreaterThan(0);
         }
+
+        checkPages(puzzle, result.steps);
 
         // Everything has to survive postMessage and IndexedDB.
         expect(JSON.parse(JSON.stringify({ puzzle, result }))).toEqual({ puzzle, result });

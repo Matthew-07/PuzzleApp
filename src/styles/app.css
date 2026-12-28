@@ -279,8 +279,30 @@ h1 {
   stroke-width: 0.13;
 }
 
+.mark-cross.mark-follows {
+  stroke: var(--mark-new);
+}
+
 .mark-piece.mark-new {
   fill: var(--mark-new);
+}
+
+/* What the step makes possible. The ring means that colour isn't the only difference. */
+.mark-piece.mark-next {
+  fill: var(--mark-next);
+}
+
+.mark-ring {
+  fill: none;
+  stroke: var(--mark-next);
+  stroke-width: 0.06;
+}
+
+.mark-number {
+  fill: #ffffff;
+  font: 700 0.34px var(--font-body);
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 .mark-piece.mark-imagined {
@@ -424,11 +446,36 @@ h1 {
   text-align: center;
 }
 
+.confirm {
+  width: min(340px, calc(100% - 2 * var(--space-4)));
+  margin: auto;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.confirm::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.confirm-body {
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.confirm-question {
+  margin-bottom: var(--space-1);
+  font: 600 20px var(--font-title);
+}
+
+.confirm .controls {
+  margin-top: var(--space-4);
+}
+
 .step-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--space-3);
+  /* Always two lines, so that the board stays put from page to page. */
+  min-height: 2.8em;
 }
 
 .build {

@@ -5,6 +5,7 @@ import { useGame } from '../game/use-game';
 import type { AnyPuzzleModule } from '../puzzles/module';
 import { navigate, redirect } from '../router';
 import type { Settings } from '../settings/settings';
+import { Confirm } from '../ui/confirm';
 import { CheckIcon, EraserIcon, RedoIcon, UndoIcon } from '../ui/icons';
 import { Screen } from '../ui/screen';
 
@@ -19,6 +20,7 @@ export function Play({ name, module, settings }: Props) {
   const { game, status, update, restart } = useGame(logic);
   /** The result of the last check, until something changes. */
   const [mistakes, setMistakes] = useState<number[] | null>(null);
+  const [isClearing, setIsClearing] = useState(false);
   const state = useMemo(
     () => game && currentState(logic, game),
     [logic, game?.puzzle, game?.moves, game?.position],
@@ -40,6 +42,8 @@ export function Play({ name, module, settings }: Props) {
   }
 
   const move = (next: unknown) => update((current) => play(logic, current, next));
+  const clearMove = module.clearMove(game.puzzle);
+  const isEmpty = logic.applyMove(game.puzzle, state, clearMove) === state;
 
   const footer = game.completed ? (
     <div class="finish">
@@ -57,7 +61,12 @@ export function Play({ name, module, settings }: Props) {
     </div>
   ) : (
     <div class="controls">
-      <button class="control" aria-label="Clear" onClick={() => move(module.clearMove(game.puzzle))}>
+      <button
+        class="control"
+        aria-label="Clear"
+        disabled={isEmpty}
+        onClick={() => setIsClearing(true)}
+      >
         <EraserIcon />
       </button>
       <button class="control" aria-label="Undo" disabled={!canUndo(game)} onClick={() => update(undo)}>
@@ -98,6 +107,15 @@ export function Play({ name, module, settings }: Props) {
         <button class="text-button" onClick={() => navigate(`steps/${logic.id}`)}>
           Show solving steps
         </button>
+      )}
+      {isClearing && (
+        <Confirm
+          question="Clear the board?"
+          detail="This removes every mark. You can still undo it."
+          action="Clear"
+          onConfirm={() => move(clearMove)}
+          onClose={() => setIsClearing(false)}
+        />
       )}
     </Screen>
   );

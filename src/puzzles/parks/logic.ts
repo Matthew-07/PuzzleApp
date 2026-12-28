@@ -135,11 +135,14 @@ function findComplete(progress: Progress): FoundStep[] {
 }
 
 function findFill(progress: Progress): FoundStep[] {
-  return unfinishedGroups(progress).flatMap((group) => {
-    const cells = openCells(progress, group);
-    if (cells.length !== progress.needed[group]) return [];
-    return [makeStep(progress, 'fill', { groups: [group], evidence: cells, placed: cells })];
-  });
+  // Regions come last in the numbering but are the easiest to see.
+  return unfinishedGroups(progress)
+    .reverse()
+    .flatMap((group) => {
+      const cells = openCells(progress, group);
+      if (cells.length !== progress.needed[group]) return [];
+      return [makeStep(progress, 'fill', { groups: [group], evidence: cells, placed: cells })];
+    });
 }
 
 /**

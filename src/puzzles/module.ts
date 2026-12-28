@@ -14,15 +14,23 @@ export interface BoardProps<Puzzle, State, Move> {
   onMove: (move: Move) => void;
 }
 
-/** One step of the solution, drawn on the position it applies to. */
-export interface StepViewProps<Puzzle, Step> {
+/**
+ * One picture of the solution. Puzzles add what they need to draw it, and can combine
+ * several steps of the solver into one.
+ */
+export interface StepPage {
+  title: string;
+  /** The step to show the effort of, if the page has one. */
+  step: LogicStep | null;
+}
+
+export interface StepViewProps<Puzzle, Page> {
   puzzle: Puzzle;
-  /** Every step up to and including the one to explain. */
-  steps: readonly Step[];
+  page: Page;
 }
 
 /** Everything the shared screens need to know about a playable puzzle. */
-export interface PuzzleModule<Puzzle, State, Move, Step extends LogicStep, V> {
+export interface PuzzleModule<Puzzle, State, Move, Step extends LogicStep, V, Page extends StepPage> {
   logic: AnyPuzzleLogic;
   /** Short, to tell apart variants of the same difficulty. */
   describeVariant(variant: V): string;
@@ -31,11 +39,10 @@ export interface PuzzleModule<Puzzle, State, Move, Step extends LogicStep, V> {
   /** The move that empties the board. */
   clearMove(puzzle: Puzzle): Move;
   Board: ComponentType<BoardProps<Puzzle, State, Move>>;
-  /** Whether a step is worth showing by itself, not just routine tidying up. */
-  isNotable(step: Step): boolean;
-  nameTechnique(technique: string): string;
-  StepView: ComponentType<StepViewProps<Puzzle, Step>>;
+  /** Arranges a logical solution for reading, ending with the puzzle solved. */
+  createPages(puzzle: Puzzle, steps: readonly Step[]): Page[];
+  StepView: ComponentType<StepViewProps<Puzzle, Page>>;
 }
 
 /** For shared code, which passes these values around without looking inside. */
-export type AnyPuzzleModule = PuzzleModule<any, any, any, any, any>;
+export type AnyPuzzleModule = PuzzleModule<any, any, any, any, any, any>;

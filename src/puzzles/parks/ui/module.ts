@@ -2,17 +2,16 @@ import type { PuzzleModule } from '../../module';
 import { parks } from '..';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep, ParksVariant } from '../types';
 import { ParksBoard } from './board';
-import { nameTechnique } from './describe';
+import { createPages, type ParksPage } from './pages';
 import { ParksStepView } from './step-view';
-
-const routine = new Set(['neighbours', 'complete', 'fill']);
 
 export const parksModule: PuzzleModule<
   ParksPuzzle,
   ParksState,
   ParksMove,
   ParksStep,
-  ParksVariant
+  ParksVariant,
+  ParksPage
 > = {
   logic: parks,
   describeVariant: ({ size, k }) => `${size}×${size}${k > 1 ? `, ${k} each` : ''}`,
@@ -22,7 +21,6 @@ export const parksModule: PuzzleModule<
     mark: 'empty',
   }),
   Board: ParksBoard,
-  isNotable: ({ technique }) => !routine.has(technique),
-  nameTechnique,
+  createPages,
   StepView: ParksStepView,
 };

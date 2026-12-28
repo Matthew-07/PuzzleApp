@@ -241,7 +241,7 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - **New game:** size, difficulty and variant. Remembers the last choice.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
-- **Steps:** the logical solution, one step at a time, with each step's effort and choices. For tuning difficulty, and a basis for hints.
+- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. Shown with each step's effort and choices. For tuning difficulty, and a basis for hints.
 - **Settings:** theme, auto-✕ per puzzle, timer, backup.
 - **How to play:** a short illustrated page per puzzle.
 
@@ -252,7 +252,7 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - One game in progress per puzzle type. Confirm before replacing it.
 - **Check** marks mistakes on request. Mistakes are never flagged automatically.
 - **Hints** come in two stages: first highlight where to look and name the technique, then explain and offer to apply the step. If the board contains a mistake, point that out first.
-- Timer hidden by default. Clear is a move like any other, so it can be undone and doesn't ask for confirmation.
+- Timer hidden by default. Clear asks for confirmation, and can be undone like any other move.
 
 ### Look and accessibility
 

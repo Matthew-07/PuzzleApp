@@ -68,6 +68,31 @@ function describeCount({ within, total, known, concluded }: Count): string {
   );
 }
 
+/**
+ * Explains why some pieces can be placed. `when` says what made them possible: the
+ * deduction on the same page, the page before, or nothing at all.
+ */
+export function describePlacements(
+  placements: { group: Group; cells: number[] }[],
+  when: 'this' | 'before' | 'start',
+): string {
+  const single = placements.filter(({ cells }) => cells.length === 1).map(({ group }) => group);
+  const several = placements.filter(({ cells }) => cells.length > 1);
+  const verb = (count: number) => (when !== 'start' ? 'with' : count === 1 ? 'has' : 'have');
+  const reasons = several.map(
+    ({ group, cells: { length } }) =>
+      `${nameGroup(group)} ${verb(1)} only ${length} open cells for ${length} pieces`,
+  );
+  if (single.length > 0) {
+    const each = single.length > 1 ? ' each' : '';
+    reasons.unshift(`${nameGroups(single)} ${verb(single.length)} only one open cell${each}`);
+  }
+  const lead = { this: 'This leaves', before: 'That leaves', start: 'At the start,' }[when];
+  const cells = new Set(placements.flatMap((placement) => placement.cells));
+  const owner = placements.length === 1 ? 'its' : 'their';
+  return `${lead} ${list(reasons)}, so ${owner} ${cells.size === 1 ? 'piece goes' : 'pieces go'} there.`;
+}
+
 /** Explains a step in plain words, to read beside a board that shows its cells. */
 export function describeStep(step: ParksStep, size: number): string {
   const group = step.groups[0] ? nameGroup(step.groups[0]) : '';
@@ -79,7 +104,9 @@ export function describeStep(step: ParksStep, size: number): string {
     case 'complete':
       return `${capital(group)} has all its pieces, so the rest of it is empty.`;
     case 'fill':
-      return `${capital(group)} has only as many open cells as it needs.`;
+      return step.placed.length === 1
+        ? `${capital(group)} has only one open cell left, so it has a piece.`
+        : `${capital(group)} needs ${step.placed.length} pieces and has only that many open cells left.`;
     case 'confinement': {
       const within = nameGroup(step.within[0]!);
       return `All the open cells of ${group} are in ${within}, so the rest of ${within} is empty.`;
