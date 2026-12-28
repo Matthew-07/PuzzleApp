@@ -113,27 +113,41 @@ Time per puzzle for K=1, from 200 puzzles each in Node on a desktop computer (no
 3. **Fill:** a group whose remaining cells equal its remaining pieces is filled.
 4. **Confinement:** if one group's remaining cells all lie in another, and both need the same number of pieces, rule out the rest of the other.
 5. **Squeeze:** a cell that a group can't do without holds a piece. For K=2, this is when the group's other cells fit in a 2×2 square.
-6. **Blocking:** rule out a cell that would leave some group without room for its remaining pieces. Squeeze and blocking are harder when they rely on another group being partly filled, which only happens for K=2. The number of cells involved doesn't matter.
+6. **Blocking:** rule out a cell that would leave some group without room for its remaining pieces. It is easiest when every open cell of the group is ruled out, harder when some stay open but are too close together, and hardest when it relies on another group being partly filled. The last two only happen for K=2. The number of cells involved doesn't matter.
 7. **Counting:** choose some rows or columns and count the pieces they still need. Each region must have at least a certain number there, if the rest of it has no room, and can have at most a certain number. If the least that all regions must have adds up to the total, each has exactly its least. If the most they can have adds up to the total, each has exactly its most. Otherwise the total can still narrow the range for one region. The same works for lines inside regions, and for rows inside columns.
 8. **Squares:** if the open cells of two neighbouring rows or columns split into as many 2×2 squares as the lines need pieces, each square has exactly one.
 9. **Linked:** a count that settles no cell by itself, such as "exactly one of this region's pieces is in these columns", followed by blocking or by more counts that build on it.
-10. **What if:** try a piece and follow the pieces it forces, for at most three rounds, until some group has no room. Its effort is the number of forced pieces, plus up to 3 if the idea isn't natural to try. An idea is natural if the cell is one of few possibilities for some group, or if it leaves an already tight group with only one.
+10. **What if:** try a piece and follow the pieces it forces until some group has no room.
 
 "Room" always means a way to place the remaining pieces without any touching and without giving any row, column or region too many.
 
-Counting with pairs of groups comes before squares, and larger counts after. The full order is in `levels` in `logic.ts`.
+Counting with pairs of groups comes before squares, and larger counts after. Simple what-ifs (effort up to 2) come before linked steps, and the rest after. The full order is in `levels` in `logic.ts`.
 
 Each step records its **effort** (how much there is to take in) and its **choices** (how many different steps were available at that level). More choices make a position easier, because the player finds one sooner. Deductions never undo each other, so every order of steps ends in the same position and following one route is enough.
+
+**Effort of a what-if:** one for each forced piece, or a half if its group already had only two ways left, plus 0 to 4 for how unnatural the idea is. An idea is more natural if:
+
+- the cell is one of few possibilities for some group, or it leaves an already tight group with only one;
+- pieces follow whether the cell turns out to hold a piece or to be empty, so that trying it is bound to pay off.
+
+**Limits of a what-if:** unlike a backtracking search, it can't solve every board.
+
+- It makes one assumption at a time, never one inside another.
+- It follows forced pieces only (neighbours, complete, fill and squeeze), not blocking, confinement or counting.
+- It follows at most three rounds of them.
+- It learns only from contradictions.
+
+On a sample of stuck K=2 boards, only the second limit mattered: also allowing blocking and confinement solved all of them.
 
 Share of random boards with one solution that these techniques finish, and what the finished ones need:
 
 | Board | Finished | Counting | Squares | Linked | What if |
 |---|---|---|---|---|---|
 | 10×10, K=1 | 100% | 56% | 2% | none | 5% |
-| 9×9, K=2 | 90% | 72% | 56% | 29% | 35% |
-| 10×10, K=2 | 88% | 90% | 57% | 46% | 50% |
+| 9×9, K=2 | 90% | 72% | 56% | 27% | 37% |
+| 10×10, K=2 | 88% | 90% | 57% | 44% | 52% |
 
-Every what-if is searched for, so nothing is missed, and one with less effort is always used first. Choices for what-ifs count every cell that could be ruled out this way.
+Every cell is tried, and the what-if with the least effort is used first. Choices for what-ifs count every cell that could be ruled out this way.
 
 ### Grades for K=1
 

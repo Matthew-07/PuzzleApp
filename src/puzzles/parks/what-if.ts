@@ -27,7 +27,7 @@ interface Forced {
  * pieces that are forced because a group has a single way left to use a cell. Every
  * contradiction is found, and `effort` says which ideas are natural and quick to settle.
  */
-export function findWhatIf(progress: Progress): FoundStep[] {
+export function findWhatIf(progress: Progress, maxEffort: number): FoundStep[] {
   const start: Imagined = { pieces: [], ways: new Map(), stuck: null };
   progress.needed.forEach((count, group) => {
     if (count > 0) start.ways.set(group, waysFor(progress, group));
@@ -36,14 +36,19 @@ export function findWhatIf(progress: Progress): FoundStep[] {
 
   return progress.open.flatMap((open, cell) => {
     if (!open) return [];
-    const all = findContradiction(progress, start, cell);
-    if (!all) return [];
+    const { forced: all, isStuck } = follow(progress, imagine(progress, start, cell));
+    if (!isStuck) return [];
     const { forced, stuck } = dropUnneeded(progress, start, cell, all);
     const options = naturalOptions(progress, start, cell, forced[0]);
     const { size } = progress.grid;
+    const isPair = ({ group }: Forced) => start.ways.get(group)!.length <= 2;
+    const length = forced.reduce((sum, piece) => sum + (isPair(piece) ? 0.5 : 1), 0);
+    const payoff = { ifPiece: all.length, ifEmpty: follow(progress, without(start, cell)).forced.length };
+    const effort = length + unnaturalness(options, Math.min(payoff.ifPiece, payoff.ifEmpty));
+    if (effort > maxEffort) return [];
     return [
       makeStep(progress, 'whatIf', {
-        effort: forced.length + unnaturalness(options),
+        effort,
         groups: [stuck],
         evidence: [cell],
         whatIf: {
@@ -52,7 +57,9 @@ export function findWhatIf(progress: Progress): FoundStep[] {
           forced: forced.map((piece) => ({
             cell: piece.cell,
             group: describeGroup(size, piece.group),
+            isPair: isPair(piece),
           })),
+          payoff,
           contradiction: describeGroup(size, stuck),
         },
         eliminated: [cell],
@@ -61,11 +68,15 @@ export function findWhatIf(progress: Progress): FoundStep[] {
   });
 }
 
-/** First guesses, to be tuned against how puzzles feel to play. */
-function unnaturalness(options: number): number {
-  if (options <= 2) return 0;
-  if (options <= 4) return 1;
-  return options <= 8 ? 2 : 3;
+/**
+ * From 0 for an obvious idea to 4. `progress` is how many pieces follow whichever way it
+ * turns out. In a pair one follows anyway, so only more than that makes it tempting.
+ * These are first guesses, to be tuned against how puzzles feel to play.
+ */
+function unnaturalness(options: number, progress: number): number {
+  const obscurity = options <= 2 ? 1 : options <= 4 ? 2 : options <= 8 ? 3 : 4;
+  const temptation = progress >= 4 ? 2 : progress >= 2 ? 1 : 0;
+  return Math.max(0, obscurity - temptation);
 }
 
 /**
@@ -100,19 +111,33 @@ function imagine(progress: Progress, before: Imagined, cell: number): Imagined {
   return { pieces: [...before.pieces, cell], ways, stuck };
 }
 
+/** The position if this cell is ruled out. */
+function without(before: Imagined, cell: number): Imagined {
+  const ways: Imagined['ways'] = new Map();
+  let stuck: number | null = null;
+  for (const [group, current] of before.ways) {
+    const left = current.some((way) => way.includes(cell))
+      ? current.filter((way) => !way.includes(cell))
+      : current;
+    ways.set(group, left);
+    if (left.length === 0) stuck ??= group;
+  }
+  return { ...before, ways, stuck };
+}
+
 function forcedPieces({ ways, pieces }: Imagined): Forced[] {
   return [...ways].flatMap(([group, left]) =>
     commonCells(left).flatMap((cell) => (pieces.includes(cell) ? [] : [{ cell, group }])),
   );
 }
 
-/** All the pieces forced before some group runs out of room, or null if none does. */
-function findContradiction(progress: Progress, start: Imagined, cell: number): Forced[] | null {
-  let current = imagine(progress, start, cell);
+/** Places forced pieces until there are no more, a group is stuck, or it gets too long. */
+function follow(progress: Progress, start: Imagined): { forced: Forced[]; isStuck: boolean } {
+  let current = start;
   const forced: Forced[] = [];
   for (let round = 0; round < maxRounds && current.stuck === null; round++) {
     const next = forcedPieces(current);
-    if (next.length === 0) return null;
+    if (next.length === 0) break;
     for (const piece of next) {
       if (current.pieces.includes(piece.cell)) continue;
       current = imagine(progress, current, piece.cell);
@@ -120,7 +145,7 @@ function findContradiction(progress: Progress, start: Imagined, cell: number): F
       if (current.stuck !== null) break;
     }
   }
-  return current.stuck === null ? null : forced;
+  return { forced, isStuck: current.stuck !== null };
 }
 
 /** Leaves out every forced piece that the contradiction doesn't depend on. */

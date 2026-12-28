@@ -1,6 +1,7 @@
 import { findCounting, findLinked } from './counting';
 import { touches } from './grid';
 import {
+  allows,
   blocks,
   commonCells,
   makeStep,
@@ -36,14 +37,15 @@ export const levels: readonly ((progress: Progress) => FoundStep[])[] = [
   findFill,
   findConfinement,
   (progress) => findSqueeze(progress, 1),
-  (progress) => findBlocking(progress, 1),
-  (progress) => findSqueeze(progress, 2),
   (progress) => findBlocking(progress, 2),
+  (progress) => findSqueeze(progress, 2),
+  (progress) => findBlocking(progress, 3),
   (progress) => findCounting(progress, 2),
   findSquares,
   (progress) => findCounting(progress, Infinity),
+  (progress) => findWhatIf(progress, 2),
   findLinked,
-  findWhatIf,
+  (progress) => findWhatIf(progress, Infinity),
 ];
 
 /** Solves as a person would, always taking the easiest step available. */
@@ -170,20 +172,25 @@ function findSqueeze(progress: Progress, maxEffort: number): FoundStep[] {
   });
 }
 
-/** Cells that would leave a group without room. */
-function findBlocking(progress: Progress, maxEffort: number): FoundStep[] {
+/** Cells that would leave a group without room, split up by how easy that is to see. */
+function findBlocking(progress: Progress, maxEffort: 2 | 3): FoundStep[] {
   return unfinishedGroups(progress).flatMap((group) => {
     if (waysFor(progress, group).length === 0) return [];
-    const isObvious = maxEffort === 1;
+    const isObvious = maxEffort === 2;
     const ways = isObvious ? obviousWays(progress, group) : waysFor(progress, group);
     const limits = isObvious ? obviousLimits(progress, group) : progress.needed;
-    const eliminated = progress.open.flatMap((open, cell) =>
-      open && blocks(progress, cell, group, ways, limits) ? [cell] : [],
-    );
-    if (eliminated.length === 0) return [];
     const evidence = openCells(progress, group);
-    return [
-      makeStep(progress, 'blocking', { effort: maxEffort, groups: [group], evidence, eliminated }),
-    ];
+    const byEffort = new Map<number, number[]>();
+    progress.open.forEach((open, cell) => {
+      if (!open || !blocks(progress, cell, group, ways, limits)) return;
+      const closesGroup = evidence.every(
+        (other) => other === cell || !allows(progress, cell, [other], limits),
+      );
+      const effort = !isObvious ? 3 : closesGroup ? 1 : 2;
+      byEffort.set(effort, [...(byEffort.get(effort) ?? []), cell]);
+    });
+    return [...byEffort].map(([effort, eliminated]) =>
+      makeStep(progress, 'blocking', { effort, groups: [group], evidence, eliminated }),
+    );
   });
 }

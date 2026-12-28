@@ -91,8 +91,17 @@ export interface WhatIf {
    * for the first group it forces. Two means it is a choice between this and one other.
    */
   options: number;
-  /** The pieces this would force, in order, and the group that needs each of them. */
-  forced: { cell: number; group: Group }[];
+  /**
+   * The pieces this would force, in order, and the group that needs each of them.
+   * `isPair` means that the group already had only two ways left, so the player may well
+   * have noticed that one settles the other.
+   */
+  forced: { cell: number; group: Group; isPair: boolean }[];
+  /**
+   * How many pieces follow at once if the cell has a piece, and if it is empty. When both
+   * are large, trying it is bound to lead somewhere, which makes it natural to try.
+   */
+  payoff: { ifPiece: number; ifEmpty: number };
   /** The group left without room. */
   contradiction: Group;
 }
@@ -100,10 +109,13 @@ export interface WhatIf {
 export interface ParksStep extends LogicStep<Technique> {
   /**
    * How much there is to take in, for comparing steps of the same technique only.
-   * - Squeeze and blocking: 2 if it relies on another group being partly filled, else 1.
+   * - Blocking: 1 if it rules out every open cell of the group, 2 if some stay open but
+   *   are too close together, 3 if it relies on another group being partly filled.
+   * - Squeeze: 2 if it relies on another group being partly filled, else 1.
    * - Counting: groups involved, on whichever side has more. Linked: total of its counts.
    * - Squares: how many there are.
-   * - What if: pieces forced, plus up to 3 for an idea that isn't natural to try.
+   * - What if: pieces forced, with pairs counting half, plus up to 4 for an idea that
+   *   isn't natural to try.
    * - Others: 1.
    */
   effort: number;
