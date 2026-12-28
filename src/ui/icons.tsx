@@ -1,0 +1,77 @@
+import type { ComponentChildren } from 'preact';
+
+function Icon({ children }: { children: ComponentChildren }) {
+  return (
+    <svg
+      class="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export const BackIcon = () => (
+  <Icon>
+    <path d="M20 12H5m6-6-6 6 6 6" />
+  </Icon>
+);
+
+export const SettingsIcon = () => (
+  <Icon>
+    <path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </Icon>
+);
+
+export const UndoIcon = () => (
+  <Icon>
+    <path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3" />
+  </Icon>
+);
+
+export const EraserIcon = () => (
+  <Icon>
+    <path d="m8 19-4-4a1.5 1.5 0 0 1 0-2l9-9a1.5 1.5 0 0 1 2 0l5 5a1.5 1.5 0 0 1 0 2l-8 8H8Zm0-11 8 8M12 19h9" />
+  </Icon>
+);
+
+export const HintIcon = () => (
+  <Icon>
+    <path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 11c.5.4.5 1 .5 1.5h6c0-.5 0-1.1.5-1.5A6 6 0 0 0 12 3Z" />
+  </Icon>
+);
+
+const tileArt: Record<string, ComponentChildren> = {
+  parks: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M11 3v7H3m8 0h4v11" />
+      <circle cx="17.5" cy="7" r="1.3" fill="currentColor" />
+    </>
+  ),
+  bridges: (
+    <>
+      <circle cx="6" cy="6" r="3" />
+      <circle cx="18" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M9 5h6M9 7h6M6 9v6" />
+    </>
+  ),
+  nonograms: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M9 3v18m6-18v18M3 9h18M3 15h18" />
+      <path d="M10 10h4v4h-4zM4 4h4v4H4zM16 16h4v4h-4z" fill="currentColor" />
+    </>
+  ),
+};
+
+export const PuzzleIcon = ({ id }: { id: string }) => <Icon>{tileArt[id]}</Icon>;

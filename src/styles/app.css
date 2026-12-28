@@ -1,0 +1,287 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 var(--font-body);
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: var(--touch) 1fr var(--touch);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  min-height: 64px;
+}
+
+h1 {
+  font: 600 24px/1.2 var(--font-title);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--radius);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.footer {
+  padding: var(--space-3) var(--space-3) var(--space-4);
+}
+
+.muted {
+  display: block;
+  color: var(--text-muted);
+}
+
+.centred {
+  text-align: center;
+}
+
+.tiles {
+  list-style: none;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4) var(--space-3);
+  background: var(--surface);
+  border-radius: 20px;
+  text-align: left;
+}
+
+.tile-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: var(--radius);
+  color: var(--board-ink);
+}
+
+.tile-art .icon {
+  width: 40px;
+  height: 40px;
+}
+
+[data-puzzle='parks'] .tile-art {
+  background: var(--region-6);
+}
+
+[data-puzzle='bridges'] .tile-art {
+  background: var(--region-1);
+}
+
+[data-puzzle='nonograms'] .tile-art {
+  background: var(--region-4);
+}
+
+.tile-name {
+  display: block;
+  font: 600 22px/1.3 var(--font-title);
+}
+
+.button {
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+}
+
+.button-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.button-wide {
+  width: 100%;
+}
+
+.controls {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.control {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 60px;
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+}
+
+.board {
+  display: block;
+  width: 100%;
+  flex: none;
+  margin: auto 0;
+  touch-action: none;
+}
+
+.board-grid {
+  stroke: var(--board-grid);
+  stroke-width: 0.035;
+  fill: none;
+}
+
+.board-borders,
+.board-outline {
+  stroke: var(--board-line);
+  stroke-width: 0.085;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.mark-cross {
+  stroke: var(--board-ink);
+  stroke-width: 0.07;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+.mark-piece {
+  fill: var(--board-ink);
+}
+
+.board-input {
+  fill: transparent;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.segmented legend {
+  float: left;
+  width: 100%;
+  padding: var(--space-2);
+  font: 600 18px var(--font-title);
+}
+
+.segmented label {
+  flex: 1;
+  cursor: pointer;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segmented span {
+  display: grid;
+  place-items: center;
+  min-height: var(--touch);
+  border-radius: var(--radius);
+}
+
+.segmented input:checked + span {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.build {
+  margin-top: auto;
+  text-align: center;
+  font-size: 13px;
+}
+
+.toast {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
+  max-width: 488px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 30%);
+}

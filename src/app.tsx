@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'preact/hooks';
+import { UpdatePrompt } from './pwa/update-prompt';
+import { useRoute, type Route } from './router';
+import { findPuzzle } from './puzzles/registry';
+import { Home } from './screens/home';
+import { NewGame } from './screens/new-game';
+import { Play } from './screens/play';
+import { SettingsScreen } from './screens/settings';
+import { defaultSettings, loadSettings, saveSettings, type Settings } from './settings/settings';
+import { applyTheme, cachedTheme, updateThemeColor } from './settings/theme';
+
+export function App() {
+  const route = useRoute();
+  const [settings, setSettings] = useState<Settings>(() => ({
+    ...defaultSettings,
+    theme: cachedTheme(),
+  }));
+
+  useEffect(() => {
+    loadSettings()
+      .then((stored) => {
+        setSettings(stored);
+        applyTheme(stored.theme);
+      })
+      .catch((error: unknown) => console.warn('Could not load settings', error));
+
+    const scheme = matchMedia('(prefers-color-scheme: dark)');
+    scheme.addEventListener('change', updateThemeColor);
+    // Ask the browser not to clear saves. It may refuse.
+    void navigator.storage?.persist?.();
+    return () => scheme.removeEventListener('change', updateThemeColor);
+  }, []);
+
+  const changeSettings = (next: Settings) => {
+    setSettings(next);
+    applyTheme(next.theme);
+    saveSettings(next).catch((error: unknown) => console.warn('Could not save settings', error));
+  };
+
+  return (
+    <>
+      {screenFor(route, settings, changeSettings)}
+      <UpdatePrompt />
+    </>
+  );
+}
+
+function screenFor(route: Route, settings: Settings, onChange: (next: Settings) => void) {
+  if (route.screen === 'settings') {
+    return <SettingsScreen settings={settings} onChange={onChange} />;
+  }
+  if (route.screen === 'home') return <Home />;
+  const puzzle = findPuzzle(route.puzzleId);
+  if (!puzzle) return <Home />;
+  return route.screen === 'new' ? <NewGame puzzle={puzzle} /> : <Play puzzle={puzzle} />;
+}

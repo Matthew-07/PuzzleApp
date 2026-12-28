@@ -1,0 +1,65 @@
+/* Colours, type, spacing and shape. Restyle the app from here. */
+:root {
+  color-scheme: light;
+
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface-strong: #e6e3dd;
+  --text: #22262d;
+  --text-muted: #5c6169;
+  --accent: #3f5f73;
+  --on-accent: #ffffff;
+
+  --board-line: #23262b;
+  --board-grid: rgb(0 0 0 / 22%);
+  --board-ink: #23262b;
+
+  --region-0: #a89d93;
+  --region-1: #a9cdd1;
+  --region-2: #d5e4eb;
+  --region-3: #dac5b1;
+  --region-4: #bdb5d8;
+  --region-5: #deb2b3;
+  --region-6: #b5cbaa;
+  --region-7: #e3d8a6;
+  --region-8: #cda8c2;
+  --region-9: #9fb0cc;
+  --region-10: #dcdcd6;
+
+  --font-title: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  --font-body: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+
+  --radius: 14px;
+  --touch: 48px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171b21;
+  --surface: #262b33;
+  --surface-strong: #333842;
+  --text: #eef0f3;
+  --text-muted: #a3a9b4;
+  --accent: #a9cdd1;
+  --on-accent: #14222a;
+  --board-line: #05070a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #171b21;
+    --surface: #262b33;
+    --surface-strong: #333842;
+    --text: #eef0f3;
+    --text-muted: #a3a9b4;
+    --accent: #a9cdd1;
+    --on-accent: #14222a;
+    --board-line: #05070a;
+  }
+}
