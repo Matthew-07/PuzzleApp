@@ -513,3 +513,12 @@ export function addUp(route: readonly Taken[]): Score {
 export function scoreRoute(route: readonly Rated<ParksStep>[]): Score {
   return addUp(route.map((step) => ({ kind: kindOf(step), difficulty: step.rating.total })));
 }
+
+/**
+ * Turns points into the difficulty that players see. Most puzzles with one piece per group
+ * have between 1 and 3 points, and the hardest with two have 9. This spreads the first over
+ * 0 to 5 and has the others go on to 10, without changing the order.
+ */
+export function toDifficulty(points: number): number {
+  return 4.5 * Math.log(Math.max(1, points));
+}

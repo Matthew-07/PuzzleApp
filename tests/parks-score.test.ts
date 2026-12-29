@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
 import { findCounting } from '../src/puzzles/parks/counting';
-import { findOptions, findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
+import { findOptions, findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum, toDifficulty } from '../src/puzzles/parks/score';
 import { scoreRoutes } from '../src/puzzles/parks/routes';
 import { placePiece, ruleOut, startProgress, tidyUp } from '../src/puzzles/parks/progress';
 import { findWhatIf } from '../src/puzzles/parks/what-if';
@@ -275,5 +275,16 @@ describe('scoreRoutes', () => {
     // Every region is a row, so no step says anything.
     const regions = Array.from({ length: 36 }, (_, cell) => Math.floor(cell / 6));
     expect(scoreRoutes({ size: 6, k: 1, regions })).toBe(0);
+  });
+});
+
+describe('toDifficulty', () => {
+  it('starts at 0 and keeps the order, up to about 10 for the hardest', () => {
+    const points = [0, 1, 1.4, 2, 3.2, 5.5, 9.3];
+    const difficulties = points.map(toDifficulty);
+    expect(difficulties.slice(0, 2)).toEqual([0, 0]);
+    expect(difficulties).toEqual(difficulties.toSorted((a, b) => a - b));
+    expect(toDifficulty(3.2)).toBeCloseTo(5.2, 1);
+    expect(toDifficulty(9.3)).toBeCloseTo(10, 1);
   });
 });

@@ -131,7 +131,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
       }
     >
       <p class="muted centred footnote">
-        Difficulty {average?.toFixed(2) ?? '…'}
+        Difficulty {average?.toFixed(1) ?? '…'}
         <br />
         {[...counts].map(([title, count]) => `${title} ${count}`).join(' · ')}
       </p>
@@ -143,7 +143,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
             </strong>
             {page.rating && (
               <span class="muted">
-                Difficulty {page.rating.total.toFixed(2)}, {nameOptions(page.rating.options)}
+                {page.rating.total.toFixed(2)} points, {nameOptions(page.rating.options)}
               </span>
             )}
           </p>
@@ -203,16 +203,16 @@ function ScoreTable({ pages, score, onSelect }: ScoreTableProps) {
     <details class="score">
       <summary>How the easiest route adds up</summary>
       <p class="muted footnote">
-        Its steps, from the easiest to the hardest. Each raises the score to at least its own
-        difficulty, and then a little further. The puzzle’s own difficulty is the average over
-        many routes that people could take.
+        Its steps, from the easiest to the hardest. Each raises the total to at least its own
+        points, and then a little further. The puzzle’s difficulty is the average total over many
+        routes that people could take, on a scale from 0 to about 10.
       </p>
       <table>
         <thead>
           <tr>
             <th>Step</th>
-            <th>Its difficulty</th>
-            <th>Score</th>
+            <th>Points</th>
+            <th>Total</th>
           </tr>
         </thead>
         <tbody>

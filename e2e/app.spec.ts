@@ -142,7 +142,7 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
   await expect(page.getByText(/^2 of \d+: /)).toBeVisible();
 
   // The puzzle's own difficulty follows once it has been worked out.
-  await expect(page.locator('.footnote').first()).toHaveText(/^Difficulty \d\.\d\d/);
+  await expect(page.locator('.footnote').first()).toHaveText(/^Difficulty \d\.\d/);
 
   // Choosing a step of the score goes to its page in the easiest route.
   await page.getByText('How the easiest route adds up').click();

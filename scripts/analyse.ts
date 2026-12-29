@@ -21,7 +21,7 @@ import {
   startProgress,
   type Progress,
 } from '../src/puzzles/parks/progress';
-import { countOpen, findOptions, keyOf, rateStep, type Option } from '../src/puzzles/parks/score';
+import { countOpen, findOptions, keyOf, rateStep, toDifficulty, type Option } from '../src/puzzles/parks/score';
 import type { ParksMove, ParksPuzzle, ParksState } from '../src/puzzles/parks/types';
 import { nameStep } from '../src/puzzles/parks/ui/describe';
 import { activeTimes, findAnswer, stateBefore } from '../src/solves/review';
@@ -93,7 +93,7 @@ function analyse(solve: Solve): Result {
     time: activeTimes(solve.events)[solved]!,
     longest: Math.max(0, ...pauses.map(({ ms }) => ms)),
     average: parks.score(puzzle),
-    easiest: score.total,
+    easiest: toDifficulty(score.total),
     steps: easiest.length,
     pauses,
   };

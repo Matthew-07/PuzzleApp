@@ -21,7 +21,7 @@ interface Place {
 }
 
 /**
- * How difficult a puzzle is, as the average over routes that people could take.
+ * How difficult a puzzle is in points, as the average over routes that people could take.
  *
  * At every position the players split up over the steps they could take, with fewer for
  * the harder ones. Those who get to the same position in a different order go on together,

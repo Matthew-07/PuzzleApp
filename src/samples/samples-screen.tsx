@@ -10,12 +10,10 @@ import type { Sample } from './samples';
 
 const any = '';
 const ranges = [
-  { label: 'Under 1.5', from: 0, to: 1.5 },
-  { label: '1.5 to 2', from: 1.5, to: 2 },
-  { label: '2 to 2.5', from: 2, to: 2.5 },
-  { label: '2.5 to 3', from: 2.5, to: 3 },
-  { label: '3 to 4', from: 3, to: 4 },
-  { label: 'Over 4', from: 4, to: Infinity },
+  { label: 'Under 1', from: 0, to: 1 },
+  ...[1, 2, 3, 4].map((from) => ({ label: `${from} to ${from + 1}`, from, to: from + 1 })),
+  { label: '5 to 7', from: 5, to: 7 },
+  { label: 'Over 7', from: 7, to: Infinity },
 ];
 
 const playedKey = 'samples:played';
@@ -123,7 +121,7 @@ export function SamplesScreen({ module }: { module: AnyPuzzleModule }) {
                   {played.includes(nameOf(sample)) && (isBlind ? 'Played' : ' · played')}
                 </span>
               </span>
-              {!isBlind && <span>{sample.score.toFixed(2)}</span>}
+              {!isBlind && <span>{sample.score.toFixed(1)}</span>}
             </button>
           </li>
         ))}
