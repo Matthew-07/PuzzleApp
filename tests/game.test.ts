@@ -7,6 +7,7 @@ import {
   formatTime,
   play,
   redo,
+  restartGame,
   undo,
   type Game,
 } from '../src/game/game';
@@ -52,6 +53,23 @@ describe('a game', () => {
     expect(done.completed).toBe(true);
     expect(play(parks, done, cross(other))).toBe(done);
     expect(undo(done)).toBe(done);
+  });
+
+  it('can start again, also from a position that undo never goes behind', () => {
+    const { solution } = puzzle as ParksPuzzle;
+    const done = play(parks, start, { cells: solution, mark: 'piece' });
+    const again = restartGame(parks, done);
+    expect(again).toMatchObject({ completed: false, elapsedMs: 0, seed: 'game' });
+    expect(marksOf(again)).toEqual(marksOf(start));
+
+    const partway = restartGame(parks, done, [cross(other), { cells: [solution[0]!], mark: 'piece' }]);
+    expect(marksOf(partway)[other]).toBe('cross');
+    expect(marksOf(partway)[solution[0]!]).toBe('piece');
+    expect(canUndo(partway)).toBe(false);
+    const played = play(parks, partway, { cells: solution.slice(1), mark: 'piece' });
+    expect(played.completed).toBe(true);
+    const cleared = play(parks, partway, { cells: solution, mark: 'empty' });
+    expect(marksOf(undo(cleared))).toEqual(marksOf(partway));
   });
 
   it('survives being stored', () => {

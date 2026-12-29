@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { loadGame } from '../game/store';
-import type { Game } from '../game/game';
+import { restartGame, type Game } from '../game/game';
+import { loadGame, saveGame } from '../game/store';
 import type { AnyPuzzleModule, StepPage } from '../puzzles/module';
 import type { Score } from '../puzzles/types';
 import { explain } from '../puzzles/worker-client';
+import { goBack } from '../router';
 import { Choice } from '../ui/choice';
+import { Confirm } from '../ui/confirm';
 import { BackIcon, ForwardIcon } from '../ui/icons';
 import { Screen } from '../ui/screen';
 
@@ -15,6 +17,9 @@ interface Solution {
   pages: Record<Route, StepPage[]>;
   score: Score;
 }
+
+/** To return to the same page after trying something on the board. */
+let lastShown: { seed: string; route: Route; index: number } | null = null;
 
 const routes = [
   { value: 'shortest', label: 'Shortest' },
@@ -31,6 +36,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
   const [failed, setFailed] = useState(false);
   const [route, setRoute] = useState<Route>('shortest');
   const [index, setIndex] = useState(0);
+  const [isAsking, setIsAsking] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -41,6 +47,10 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
         shortest: module.createPages(game.puzzle, shortest),
         easiest: module.createPages(game.puzzle, easiest),
       };
+      if (lastShown?.seed === game.seed && lastShown.index < pages[lastShown.route].length) {
+        setRoute(lastShown.route);
+        setIndex(lastShown.index);
+      }
       setSolution({ game, pages, score });
     })().catch((error: unknown) => {
       console.warn('Could not show the steps', error);
@@ -67,9 +77,20 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
   }
 
   const show = (newRoute: Route, newIndex: number) => {
+    lastShown = { seed: game.seed, route: newRoute, index: newIndex };
     setRoute(newRoute);
     setIndex(newIndex);
   };
+
+  /** Puts the position before this step on the board, to look for other ways to go on. */
+  async function playFromHere(): Promise<void> {
+    try {
+      await saveGame(restartGame(logic, game, module.movesBefore(page!)));
+      goBack();
+    } catch (error) {
+      console.warn('Could not save the game', error);
+    }
+  }
 
   return (
     <Screen
@@ -81,7 +102,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
             class="control"
             aria-label="Previous step"
             disabled={index === 0}
-            onClick={() => setIndex(index - 1)}
+            onClick={() => show(route, index - 1)}
           >
             <BackIcon />
           </button>
@@ -89,7 +110,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
             class="control"
             aria-label="Next step"
             disabled={index >= pages.length - 1}
-            onClick={() => setIndex(index + 1)}
+            onClick={() => show(route, index + 1)}
           >
             <ForwardIcon />
           </button>
@@ -116,6 +137,15 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
           <StepView puzzle={game.puzzle} page={page} />
           {page.rating && <p class="muted footnote">{page.ratingText}</p>}
           {index === pages.length - 1 && <p>That completes the puzzle.</p>}
+          <button
+            class="button"
+            onClick={() => {
+              if (!game.completed && game.position > 0) setIsAsking(true);
+              else void playFromHere();
+            }}
+          >
+            Play from before this step
+          </button>
         </>
       )}
       <Choice
@@ -133,6 +163,15 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
       <p class="muted build">
         {game.variantId} · seed {game.seed} · v{game.generatorVersion}
       </p>
+      {isAsking && (
+        <Confirm
+          question="Play from here?"
+          detail="This replaces the marks on your board."
+          action="Play"
+          onConfirm={() => void playFromHere()}
+          onClose={() => setIsAsking(false)}
+        />
+      )}
     </Screen>
   );
 }

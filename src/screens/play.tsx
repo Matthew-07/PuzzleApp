@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { BoardSurface } from '../board/board-surface';
-import { canRedo, canUndo, currentState, formatTime, play, redo, undo } from '../game/game';
+import {
+  canRedo,
+  canUndo,
+  currentState,
+  formatTime,
+  play,
+  redo,
+  restartGame,
+  undo,
+} from '../game/game';
 import { useGame } from '../game/use-game';
 import type { AnyPuzzleModule } from '../puzzles/module';
 import { navigate, redirect } from '../router';
@@ -23,7 +32,7 @@ export function Play({ name, module, settings }: Props) {
   const [isClearing, setIsClearing] = useState(false);
   const state = useMemo(
     () => game && currentState(logic, game),
-    [logic, game?.puzzle, game?.moves, game?.position],
+    [logic, game?.puzzle, game?.setup, game?.moves, game?.position],
   );
 
   useEffect(() => {
@@ -103,7 +112,14 @@ export function Play({ name, module, settings }: Props) {
           {mistakes && describeCheck(mistakes.length)}
         </p>
       </div>
-      {!game.completed && (
+      {game.completed ? (
+        <button
+          class="text-button"
+          onClick={() => update((current) => restartGame(logic, current))}
+        >
+          Play it again
+        </button>
+      ) : (
         <button class="text-button" onClick={() => navigate(`steps/${logic.id}`)}>
           Show solving steps
         </button>

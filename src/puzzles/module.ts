@@ -44,6 +44,8 @@ export interface PuzzleModule<Puzzle, State, Move, Step extends LogicStep, V, Pa
   /** Arranges a logical solution for reading, ending with the puzzle solved. */
   createPages(puzzle: Puzzle, steps: readonly Step[]): Page[];
   StepView: ComponentType<StepViewProps<Puzzle, Page>>;
+  /** The moves that set up the position before a page's step on an empty board. */
+  movesBefore(page: Page): Move[];
 }
 
 /** For shared code, which passes these values around without looking inside. */

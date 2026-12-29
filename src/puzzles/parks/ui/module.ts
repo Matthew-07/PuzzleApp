@@ -23,4 +23,8 @@ export const parksModule: PuzzleModule<
   Board: ParksBoard,
   createPages,
   StepView: ParksStepView,
+  movesBefore: ({ crosses, pieces }) => [
+    { cells: crosses, mark: 'cross' },
+    { cells: pieces, mark: 'piece' },
+  ],
 };

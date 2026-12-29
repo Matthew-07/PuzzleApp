@@ -12,6 +12,8 @@ export interface Game {
   seed: string;
   generatorVersion: number;
   puzzle: unknown;
+  /** Moves that were made for the player, to start partway. They can't be undone. */
+  setup?: unknown[];
   moves: unknown[];
   /** How many of `moves` are applied. Those after it can be redone. */
   position: number;
@@ -40,13 +42,17 @@ export function createGame(
   };
 }
 
+/** The same puzzle from the start, or from the position after the `setup` moves. */
+export function restartGame(logic: AnyPuzzleLogic, game: Game, setup: unknown[] = []): Game {
+  const { variantId, seed, puzzle, generatorVersion } = game;
+  return { ...createGame(logic, variantId, seed, puzzle), generatorVersion, setup };
+}
+
 export function currentState(logic: AnyPuzzleLogic, game: Game): unknown {
-  return game.moves
-    .slice(0, game.position)
-    .reduce<unknown>(
-      (state, move) => logic.applyMove(game.puzzle, state, move),
-      logic.initialState(game.puzzle),
-    );
+  return [...(game.setup ?? []), ...game.moves.slice(0, game.position)].reduce<unknown>(
+    (state, move) => logic.applyMove(game.puzzle, state, move),
+    logic.initialState(game.puzzle),
+  );
 }
 
 /** Makes a move, dropping any that were undone. A finished game no longer changes. */

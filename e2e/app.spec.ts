@@ -154,7 +154,35 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
   await expect(page.getByText('That completes the puzzle.')).toBeVisible();
   await expect(page.locator('.mark-piece')).toHaveCount(puzzle.solution.length);
 
+  // Putting the position before the last step on the board, and coming back to that step.
+  const heading = (await page.getByText(/^\d+ of \d+: /).textContent())!;
+  const given = await page.locator('.mark-piece:not(.mark-next):not(.mark-new)').count();
+  await page.getByRole('button', { name: 'Play from before this step' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  await expect(page.locator('.mark-piece')).toHaveCount(given);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await page.getByText('Show solving steps').click();
+  await expect(page.getByText(heading)).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
+
+  // Finishing it from there, and then starting the same puzzle from an empty board.
+  const { puzzle: same, setup } = (await stored<{
+    puzzle: { solution: number[] };
+    setup: { cells: number[]; mark: string }[];
+  }>(page, 'game:parks'))!;
+  expect(same).toEqual(puzzle);
+  const placed = setup.filter(({ mark }) => mark === 'piece').flatMap(({ cells }) => cells);
+  for (const cell of puzzle.solution.filter((cell) => !placed.includes(cell))) {
+    await tap(cell);
+    await tap(cell);
+  }
+  await page.getByText('Play it again').click();
+  await expect(page.locator('.mark-piece')).toHaveCount(0);
+  for (const cell of puzzle.solution) {
+    await tap(cell);
+    await tap(cell);
+  }
+
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
   await expect(page.locator('.mark-piece')).toHaveCount(0);

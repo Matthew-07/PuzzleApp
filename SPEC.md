@@ -277,7 +277,8 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - **New game:** size, difficulty and variant. Remembers the last choice.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
-- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the difficulty of each step and how they add up to the puzzle's score. For tuning difficulty, and a basis for hints.
+- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the difficulty of each step and how they add up to the puzzle's score. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
+- **Play it again:** a solved puzzle can be started again from an empty board.
 - **Settings:** theme, auto-✕ per puzzle, timer, backup.
 - **How to play:** a short illustrated page per puzzle.
 
