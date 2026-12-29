@@ -164,6 +164,7 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
   await page.getByText('Show solving steps').click();
   await expect(page.getByText(heading)).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
 
   // Finishing it from there, and then starting the same puzzle from an empty board.
   const { puzzle: same, setup } = (await stored<{
