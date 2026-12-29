@@ -189,6 +189,8 @@ How hard a puzzle is to carry out for someone who knows every technique. Tuned f
 
    For counting, everything there is to check adds less and less together, and never more than 2: a total of 0.5 counts as 0.44, 1 as 0.79 and 2 as 1.26. The position of the lines (away from the edge, or interrupted) always adds in full, because it decides whether the count can be found by going through the lines at all.
 
+   A what-if is 3, plus 0.75 for each piece to imagine, or half that if its group had only two ways left. How unnatural the idea is adds up to 3, but nothing if it is one of only two options. So the simplest one is 3.4. In recorded solves, these forcing ideas came more naturally than others. One that forces nothing is the same as blocking, so it isn't counted.
+
    Rows against columns start at 2.5. Counting per piece (K=2) starts at 3.5 and adds 0.5 for each group beyond two.
 2. **Other options make a step easier,** by at most 0.6. One that is just as easy takes off 0.3, and it counts half as much for every 0.5 it is harder. Options only count if they lead to different positions and give a piece or a deduction that wasn't there before.
    **So does a smaller area to search.** Halving the number of open cells counts as much as a quarter of an equally easy option, starting from 100 cells. It shares the limit of 0.6 with the options: what comes off is 0.6 × (1 − 2^−options × (open cells / 100)^¼). It goes by the number of cells and not the share of the board, so that sizes compare.

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
 import { findCounting } from '../src/puzzles/parks/counting';
-import { findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
+import { findOptions, findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
 import { scoreRoutes } from '../src/puzzles/parks/routes';
 import { placePiece, ruleOut, startProgress, tidyUp } from '../src/puzzles/parks/progress';
+import { findWhatIf } from '../src/puzzles/parks/what-if';
 import type { ParksStep, Technique } from '../src/puzzles/parks/types';
 import type { Rated } from '../src/puzzles/types';
 
@@ -198,6 +199,28 @@ describe('regions in lines', () => {
     expect(twoMixed).toBeGreaterThan(oneMixed);
     // The other region now lies between them.
     expect(rate('000211', '000211')).toBeGreaterThan(twoMixed);
+  });
+});
+
+describe('what-ifs', () => {
+  const start = startProgress(parks.generate('hard-9-k1', 'ideas'));
+  tidyUp(start);
+  const ideas = findWhatIf(start, Infinity);
+  const reasons = (idea: ParksStep) => rateStep(start, idea).map(({ reason }) => reason);
+
+  it('only count as unnatural if there are more than two options', () => {
+    const natural = ideas.filter(({ whatIf }) => whatIf!.options <= 2);
+    const others = ideas.filter(({ whatIf }) => whatIf!.options > 2);
+    expect(natural.length).toBeGreaterThan(0);
+    expect(others.some((idea) => reasons(idea).includes('unnatural'))).toBe(true);
+    for (const idea of natural) expect(reasons(idea)).not.toContain('unnatural');
+  });
+
+  it('are left to blocking if they force nothing', () => {
+    expect(ideas.some(({ whatIf }) => whatIf!.forced.length === 0)).toBe(true);
+    for (const { step } of findOptions(start, Infinity)) {
+      expect(step.whatIf?.forced).not.toEqual([]);
+    }
   });
 });
 

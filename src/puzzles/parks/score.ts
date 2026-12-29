@@ -102,7 +102,7 @@ const extra = {
   moreCounts: 0.5,
   /** Each piece to imagine. Pairs count half. */
   imagined: 0.75,
-  /** Times 0 to 4 for how unnatural the idea is. */
+  /** Times 0 to 4 for how unnatural the idea is, unless it is one of only two options. */
   unnatural: 0.75,
 };
 
@@ -201,7 +201,7 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
     case 'whatIf': {
       const imagined = step.whatIf!.forced.reduce((all, { isPair }) => all + (isPair ? 0.5 : 1), 0);
       add('imagined', imagined);
-      add('unnatural', effort - imagined);
+      if (step.whatIf!.options > 2) add('unnatural', effort - imagined);
       break;
     }
   }
@@ -360,8 +360,13 @@ export interface Option {
 const tiers: { from: number; find: (progress: Progress) => ParksStep[] }[] = [
   { from: 0, find: findSimple },
   { from: 1.25, find: (progress) => [...findCounts(progress), ...findSquares(progress)] },
-  { from: 3, find: (progress) => [...findWhatIf(progress, Infinity), ...findLinked(progress)] },
+  { from: 3, find: (progress) => [...findIdeas(progress), ...findLinked(progress)] },
 ];
+
+/** Without those that force nothing, which are the same as blocking. */
+function findIdeas(progress: Progress): ParksStep[] {
+  return findWhatIf(progress, Infinity).filter(({ whatIf }) => whatIf!.forced.length > 0);
+}
 
 /** Without those of one group in one other, which are confinements. */
 function findCounts(progress: Progress): ParksStep[] {
