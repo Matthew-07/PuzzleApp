@@ -56,7 +56,7 @@ describe('describeRating', () => {
       { reason: 'blocking', value: 1 },
       { reason: 'fromLine', value: 0.5 },
     ];
-    expect(describeRating({ parts, options: 1, relief: 0.3, total: 1.2 })).toBe(
+    expect(describeRating({ parts, options: 1, relief: 0.3, area: 0, total: 1.2 })).toBe(
       '1 blocking + 0.5 starts from a row or column − 0.3 other options',
     );
   });

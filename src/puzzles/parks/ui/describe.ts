@@ -27,6 +27,8 @@ export const nameStep = (step: ParksStep) => names[kindOf(step)];
 
 const reasons: Record<string, string> = {
   sharedLine: 'some cells only share a row or column',
+  sharedLines: 'some cells only share a row, others a column',
+  pastCrosses: 'relies on crossed-out cells',
   sharedRegion: 'some cells only share a region',
   tooClose: 'the cells left are too close together',
   reducedCapacity: 'another group is partly filled',
@@ -43,6 +45,7 @@ const reasons: Record<string, string> = {
   finishedLines: 'finished lines in between',
   diminishing: 'for checking these together',
   options: 'other options',
+  area: 'smaller area to search',
   awayFromEdge: 'not at the edge of the board',
   linesOnly: 'rows against columns',
   moreSquares: 'more squares',
@@ -53,8 +56,12 @@ const reasons: Record<string, string> = {
 };
 
 /** For example "1 blocking + 0.5 starts from a row or column − 0.3 other options". */
-export function describeRating({ parts, relief }: Rating): string {
-  const all = [...parts, { reason: 'options', value: -relief }];
+export function describeRating({ parts, relief, area }: Rating): string {
+  const all = [
+    ...parts,
+    { reason: 'options', value: -relief },
+    { reason: 'area', value: -area },
+  ];
   return all
     .filter(({ value }) => Math.abs(value) >= 0.005)
     .map(({ reason, value }, index) => {

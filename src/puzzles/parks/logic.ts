@@ -204,7 +204,11 @@ export function block(progress: Progress, group: number, maxEffort: 2 | 3): Park
   const ways = isObvious ? obviousWays(progress, group) : waysFor(progress, group);
   const limits = isObvious ? obviousLimits(progress, group) : progress.needed;
   const evidence = openCells(progress, group);
-  const byKind = new Map<string, { effort: number; reach: Reach; eliminated: number[] }>();
+  const crossed = progress.grid.groupCells[group]!.filter(
+    (cell) => !progress.open[cell] && !progress.pieces.includes(cell),
+  );
+  type Kind = Pick<ParksStep, 'effort' | 'reach' | 'isWhole' | 'eliminated'>;
+  const byKind = new Map<string, Kind>();
   progress.open.forEach((open, cell) => {
     if (!open || !blocks(progress, cell, group, ways, limits)) return;
     const closesGroup = evidence.every(
@@ -212,9 +216,11 @@ export function block(progress: Progress, group: number, maxEffort: 2 | 3): Park
     );
     const effort = !isObvious ? 3 : closesGroup ? 1 : 2;
     const reach = reachOf(progress, cell, evidence, limits);
-    const kind = byKind.get(`${effort} ${reach}`);
+    const isWhole = !crossed.some((other) => allows(progress, cell, [other], limits));
+    const key = `${effort} ${reach} ${isWhole}`;
+    const kind = byKind.get(key);
     if (kind) kind.eliminated.push(cell);
-    else byKind.set(`${effort} ${reach}`, { effort, reach, eliminated: [cell] });
+    else byKind.set(key, { effort, reach, isWhole, eliminated: [cell] });
   });
   return [...byKind.values()].map((kind) =>
     makeStep(progress, 'blocking', { ...kind, groups: [group], evidence }),
@@ -229,8 +235,8 @@ function reachOf(
   limits: readonly number[],
 ): Reach {
   const { size } = progress.grid;
-  const isInLine = (other: number) =>
-    cell % size === other % size || Math.floor(cell / size) === Math.floor(other / size);
+  const isInRow = (other: number) => Math.floor(cell / size) === Math.floor(other / size);
+  const isInColumn = (other: number) => cell % size === other % size;
   const apart = others.filter(
     (other) =>
       other !== cell &&
@@ -238,5 +244,6 @@ function reachOf(
       !allows(progress, cell, [other], limits),
   );
   if (apart.length === 0) return 'touching';
-  return apart.every(isInLine) ? 'line' : 'region';
+  if (!apart.every((other) => isInRow(other) || isInColumn(other))) return 'region';
+  return apart.every(isInRow) || apart.every(isInColumn) ? 'line' : 'lines';
 }

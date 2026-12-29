@@ -54,6 +54,8 @@ const fromLine: Partial<Record<Kind, number>> = {
 const extra = {
   /** Blocking cells that don't touch, but share a row or column. */
   sharedLine: 0.25,
+  /** The same, but with a row for some of the cells and a column for others. */
+  sharedLines: 0.4,
   sharedRegion: 0.5,
   /** The group keeps open cells, but they are too close together. */
   tooClose: 0.5,
@@ -86,6 +88,8 @@ const extra = {
   finishedLines: 0.1,
   /** Each region that would be in the way, if its cells weren't crossed out. At most three. */
   crossedOut: 0.25,
+  /** Blocking a region only works because some of its cells are crossed out. */
+  pastCrosses: 0.25,
   /** Counting rows in columns or the other way round, without any borders to go by. */
   linesOnly: 0.5,
   /** Each square beyond two. */
@@ -104,8 +108,15 @@ const extra = {
  */
 const maxChecks = 2;
 
-/** Other options make a step easier to find, by at most this. */
+/**
+ * Steps are easier to find if there are more of them, or if there is less to search. Both
+ * together take off at most this.
+ */
 const maxRelief = 0.6;
+/** With this many open cells or more, the area to search takes nothing off. */
+const largeArea = 100;
+/** How much the area matters: halving it does as much as this many equally easy options. */
+const areaWeight = 0.25;
 /** An option counts half as much for every bit that it is harder than the easiest one. */
 const halfGap = 0.5;
 /** Options harder than this no longer matter, so the slow ones needn't be looked for. */
@@ -137,7 +148,10 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
   switch (technique) {
     case 'blocking':
       if (step.reach === 'line') add('sharedLine');
+      if (step.reach === 'lines') add('sharedLines');
       if (step.reach === 'region') add('sharedRegion');
+      // Rows and columns always need crosses for this, so `fromLine` already includes it.
+      if (!step.isWhole && step.groups[0]!.kind === 'region') add('pastCrosses');
       if (effort === 2) add('tooClose');
       if (effort === 3) add('reducedCapacity');
       break;
@@ -387,9 +401,13 @@ export function rateRoute(puzzle: RuleSet, route: readonly ParksStep[]): Rated<P
     const gaps = others.map((option) => Math.max(0, option.difficulty - difficulty));
     const weight = gaps.reduce((all, gap) => all + 2 ** (-gap / halfGap), 0);
     const relief = maxRelief * (1 - 2 ** -weight);
+    // Goes by the number of cells and not by the share of the board, so that sizes compare.
+    const openCells = progress.open.filter(Boolean).length;
+    const searched = Math.min(1, openCells / largeArea) ** areaWeight;
+    const area = (maxRelief - relief) * (1 - searched);
     progress = after;
     const options = gaps.filter((gap) => gap <= halfGap).length;
-    return { ...step, rating: { parts, options, relief, total: difficulty - relief } };
+    return { ...step, rating: { parts, options, relief, area, total: difficulty - relief - area } };
   });
 }
 

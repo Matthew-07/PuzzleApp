@@ -121,7 +121,8 @@ function checkExplained(puzzle: ParksPuzzle, steps: ParksStep[]): void {
       expect(placed.every((cell) => puzzle.solution.includes(cell))).toBe(true);
       expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
       expect(rating.relief).toBeGreaterThanOrEqual(0);
-      expect(rating.relief).toBeLessThan(0.6);
+      expect(rating.area).toBeGreaterThanOrEqual(0);
+      expect(rating.relief + rating.area).toBeLessThan(0.6);
       expect(rating.total).toBeGreaterThan(0);
     }
     checkPages(puzzle, route);

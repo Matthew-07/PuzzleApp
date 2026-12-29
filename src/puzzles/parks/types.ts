@@ -118,7 +118,7 @@ export interface WhatIf {
 }
 
 /** From easy to hard to see. */
-export const reaches = ['touching', 'line', 'region'] as const;
+export const reaches = ['touching', 'line', 'lines', 'region'] as const;
 
 export type Reach = (typeof reaches)[number];
 
@@ -137,14 +137,18 @@ export interface ParksStep extends LogicStep<Technique> {
   effort: number;
   /**
    * For blocking: what rules out the group's cells, besides touching them. Sharing a row
-   * or column is harder to see than touching, and sharing a region harder still.
+   * or column is harder to see than touching, needing a row for some cells and a column for
+   * others is harder than that, and sharing a region harder still.
    */
   reach: Reach | null;
   /** The groups the reasoning starts from. For linked steps, the group it ends with. */
   groups: Group[];
   /** For confinement: the group that `groups` lie inside. */
   within: Group[];
-  /** For confinement: whether all cells lie inside, so that crosses don't come into it. */
+  /**
+   * Whether it holds for all cells of the group, so that crosses don't come into it. For
+   * confinement, whether they all lie inside; for blocking, whether they are all ruled out.
+   */
   isWhole: boolean;
   /** The pieces behind `neighbours` and `complete`; otherwise the open cells of `groups`. */
   evidence: number[];

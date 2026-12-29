@@ -33,6 +33,8 @@ export interface Rating {
   options: number;
   /** What the other options take off. */
   relief: number;
+  /** What having less of the puzzle left to search takes off. */
+  area: number;
   total: number;
 }
 

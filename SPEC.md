@@ -178,7 +178,7 @@ These are placeholders until the score below is tuned. They don't use it yet.
 
 How hard a puzzle is to carry out for someone who knows every technique. Tuned for K=1 first. All the numbers are first guesses, to be tuned by playing, and are together at the top of `score.ts`.
 
-1. **Each step has a difficulty,** from its technique plus whatever makes that one harder to see. For example, a region that lies in one row or column is 1. Blocking is 1, plus 0.25 or 0.5 if some cells don't touch but only share a line or a region, plus 0.5 if it leaves cells too close together or 1.5 if it relies on a partly filled group, plus 0.5 if the group is a row or column. A row or column inside one region is 1.25.
+1. **Each step has a difficulty,** from its technique plus whatever makes that one harder to see. For example, a region that lies in one row or column is 1. Blocking is 1, plus 0.25 if some cells don't touch but only share a row or column, 0.4 if that takes a row for some and a column for others, or 0.5 if they only share a region, plus 0.25 if a region is only blocked because some of its cells are crossed out, plus 0.5 if it leaves cells too close together or 1.5 if it relies on a partly filled group, plus 0.5 if the group is a row or column. A row or column inside one region is 1.25.
    Counting whole groups depends on what there is to check by eye. The easiest way to find one is to go through the lines from an edge of the board until there have been as many regions as lines.
    - **Counting regions:** the lines contain only as many regions as they need. Starts at 1.25.
    - **Regions in lines:** the regions fit in as many lines as they need, but others can be there too. Starts at 1.75, plus 0.1 for each other region.
@@ -191,13 +191,14 @@ How hard a puzzle is to carry out for someone who knows every technique. Tuned f
 
    Rows against columns start at 2.5. Counting per piece (K=2) starts at 3.5 and adds 0.5 for each group beyond two.
 2. **Other options make a step easier,** by at most 0.6. One that is just as easy takes off 0.3, and it counts half as much for every 0.5 it is harder. Options only count if they lead to different positions and give a piece or a deduction that wasn't there before.
+   **So does a smaller area to search.** Halving the number of open cells counts as much as a quarter of an equally easy option, starting from 100 cells. It shares the limit of 0.6 with the options: what comes off is 0.6 × (1 − 2^−options × (open cells / 100)^¼). It goes by the number of cells and not the share of the board, so that sizes compare.
 3. **The hardest steps decide the score.** From the easiest to the hardest, each step raises the score to at least its own difficulty, and then 30% of the way to one point above that. The 30% halves each time the same kind of step is used again. So repetition can outrank a slightly harder step, but never one a point harder.
 
 Knowing a technique at all is left out of the score. Counting, for example, is easy to carry out but hard to think of. That may instead decide the order in which puzzle sets introduce techniques.
 
 Fill always has a difficulty of 0. It takes slightly longer to spot in a row or column than in a region, but too little to affect the score.
 
-**Test puzzles (temporary):** `npm run samples` looks through thousands of puzzles and lists some for each variant, score and kind of hardest step. A screen reached from the new game screen filters them, and can hide the scores for judging puzzles without knowing them. Run it again after changing the scores; a test fails if the list is out of date. Remove `src/samples/` and `scripts/samples.ts` once the scores are settled.
+**Test puzzles (temporary):** `npm run samples` looks through thousands of puzzles and lists some for each variant, score and kind of hardest step. A screen reached from the new game screen filters them, and can hide the scores for judging puzzles without knowing them. After changing the scores, `npm run samples -- 0` scores the same list again; a test fails if it is out of date. Remove `src/samples/` and `scripts/samples.ts` once the scores are settled.
 
 Still to look into: for K=2, splitting a region into 2×2 squares that hold at most one piece each makes many steps easier to see. The solver finds the same deductions, but doesn't rate or explain them that way.
 

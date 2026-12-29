@@ -2,7 +2,8 @@
  * Makes the list of test puzzles, `src/samples/samples.json`: for each variant some spread
  * over the scores, and some for each kind of step. Run it after changing the scores:
  *
- *     npm run samples        # about two minutes
+ *     npm run samples -- 0   # only scores the puzzles in the list again
+ *     npm run samples        # also looks for others, in about two minutes
  *     npm run samples -- 4   # looks at four times as many puzzles, for rare steps
  *
  * Puzzles already in the list are looked at again, so that rare ones don't get lost.
@@ -43,10 +44,12 @@ if (process.send) {
     process.send!(describeSample(variant, seed));
   });
 } else {
-  const found = await lookAt(listTasks(Number(process.argv[2] ?? 1)));
-  const chosen = parks.variants.flatMap(({ id }) =>
-    choose(found.filter(({ variant }) => variant === id)),
-  );
+  const times = Number(process.argv[2] ?? 1);
+  const found = await lookAt(listTasks(times));
+  const chosen = parks.variants.flatMap(({ id }) => {
+    const own = found.filter(({ variant }) => variant === id).sort(byScore);
+    return times > 0 ? choose(own) : own;
+  });
   writeFileSync(file, `[\n${chosen.map((sample) => `  ${JSON.stringify(sample)}`).join(',\n')}\n]\n`);
   console.log(`Looked at ${found.length} puzzles and chose ${chosen.length}.`);
 }
@@ -86,9 +89,12 @@ function lookAt(tasks: Task[]): Promise<Sample[]> {
   return Promise.all(processes).then(() => samples);
 }
 
-/** Prefers puzzles in which a kind of step decides the score, as they say most about it. */
+function byScore(a: Sample, b: Sample): number {
+  return a.score - b.score || a.seed.localeCompare(b.seed);
+}
+
+/** From a sorted list. Prefers puzzles in which a kind of step decides the score. */
 function choose(samples: Sample[]): Sample[] {
-  samples.sort((a, b) => a.score - b.score || a.seed.localeCompare(b.seed));
   const chosen = new Set(spread(samples, perVariant));
   for (const kind of new Set(samples.flatMap(({ steps }) => Object.keys(steps)))) {
     const deciding = spread(samples.filter(({ hardest }) => hardest === kind), perKind);

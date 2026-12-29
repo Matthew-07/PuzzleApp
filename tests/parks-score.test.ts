@@ -7,7 +7,7 @@ import type { ParksStep, Technique } from '../src/puzzles/parks/types';
 import type { Rated } from '../src/puzzles/types';
 
 const step = (technique: Technique, total: number) =>
-  ({ technique, groups: [{ kind: 'row', index: 0 }], rating: { parts: [], options: 0, relief: 0, total } }) as unknown as Rated<ParksStep>;
+  ({ technique, groups: [{ kind: 'row', index: 0 }], rating: { parts: [], options: 0, relief: 0, area: 0, total } }) as unknown as Rated<ParksStep>;
 const score = (...steps: Rated<ParksStep>[]) => scoreRoute(steps).total;
 const repeat = (times: number, technique: Technique, total: number) =>
   Array.from({ length: times }, () => step(technique, total));
@@ -59,6 +59,32 @@ describe('rateStep', () => {
     expect(rate(7)).toBe(1);
     // Cell 18 touches 12, but only shares a column with 0 and 6. It doesn't reach 1.
     expect(steps.some(({ eliminated }) => eliminated.includes(18))).toBe(false);
+  });
+
+  it('counts blocking a region as harder if it relies on crosses, or on a row and a column', () => {
+    // Region 0 is made larger: cells 0, 1, 2, 6 and 12.
+    const larger = regions.with(2, 0);
+    /** Why blocking region 0 from this cell is hard, once these cells are crossed out. */
+    const block = (cell: number, crossed: number[]) => {
+      const from = startProgress({ size: 6, k: 1, regions: larger });
+      ruleOut(from, crossed);
+      const step = findSimple(from).find(
+        ({ technique, groups, eliminated }) =>
+          technique === 'blocking' &&
+          groups[0]!.kind === 'region' &&
+          groups[0]!.index === 0 &&
+          eliminated.includes(cell),
+      )!;
+      return rateStep(from, step).map(({ reason }) => reason);
+    };
+    // Cell 7 touches the whole region, so it doesn't matter that some of it is crossed out.
+    expect(block(7, [1])).toEqual(['blocking']);
+    // Cell 13 touches 6 and 12, but not 0.
+    expect(block(13, [0, 1, 2])).toEqual(['blocking', 'pastCrosses']);
+    // Cell 18 touches 12, and shares a column with 6.
+    expect(block(18, [0, 1, 2])).toEqual(['blocking', 'sharedLine', 'pastCrosses']);
+    // Cell 14 shares a column with 2 and a row with 12.
+    expect(block(14, [0, 1, 6])).toEqual(['blocking', 'sharedLines', 'pastCrosses']);
   });
 
   it('counts a region in one line as easily as simple blocking, unless it takes crosses', () => {
@@ -151,10 +177,24 @@ describe('rateRoute', () => {
   it('takes less off for a step the fewer others there are', () => {
     const puzzle = parks.generate('medium-8-k1', 'relief');
     for (const { rating } of rateRoute(puzzle, parks.explain(puzzle).easiest)) {
-      expect(rating.total).toBeCloseTo(sum(rating.parts) - rating.relief);
+      expect(rating.total).toBeCloseTo(sum(rating.parts) - rating.relief - rating.area);
       // An option about as easy takes off at least a quarter of the most, and two more.
       if (rating.options >= 1) expect(rating.relief).toBeGreaterThan(0.17);
       if (rating.options >= 2) expect(rating.relief).toBeGreaterThan(0.29);
     }
+  });
+
+  it('takes more off the fewer open cells there are, whatever the size of the board', () => {
+    // Without the effect of other options, which take up part of what can come off.
+    const rate = (id: string, seed: string) => {
+      const puzzle = parks.generate(id, seed);
+      return rateRoute(puzzle, parks.explain(puzzle).easiest).map(
+        ({ rating: { area, relief } }) => area / (0.6 - relief),
+      );
+    };
+    const large = rate('hard-10-k1', 'area');
+    expect(large.length).toBeGreaterThan(2);
+    expect(large).toEqual(large.toSorted((a, b) => a - b));
+    expect(rate('easy-6-k1', 'area')[0]).toBeGreaterThan(large[0]!);
   });
 });
