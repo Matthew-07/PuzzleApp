@@ -46,7 +46,8 @@ const base: Partial<Record<Kind, number>> = {
 
 /** Added when the reasoning starts from a row or column rather than a region. */
 const fromLine: Partial<Record<Kind, number>> = {
-  blocking: 0.5,
+  // In recorded solves these took by far the longest to find of all the simple steps.
+  blocking: 1.5,
   squeeze: 0.5,
   counting: 0.5,
 };
