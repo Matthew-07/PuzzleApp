@@ -49,7 +49,10 @@ export function SamplesScreen({ module }: { module: AnyPuzzleModule }) {
   async function start(sample: Sample): Promise<void> {
     setStatus('making');
     try {
-      await startGame(logic, sample.variant, sample.seed);
+      await startGame(logic, sample.variant, sample.seed, {
+        source: 'test',
+        scoreShown: !filters.isBlind,
+      });
       await setValue(playedKey, [...new Set([...played, nameOf(sample)])]);
       redirect(`play/${logic.id}`);
     } catch (error) {

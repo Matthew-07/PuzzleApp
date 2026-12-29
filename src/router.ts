@@ -3,15 +3,16 @@ import { useEffect, useState } from 'preact/hooks';
 export type Route =
   | { screen: 'home' }
   | { screen: 'settings' }
+  | { screen: 'recordings' }
   | { screen: PuzzleScreen; puzzleId: string };
 
 /** Screens that belong to one type of puzzle, with addresses such as `#/play/parks`. */
-const puzzleScreens = ['new', 'play', 'steps', 'samples'] as const;
+const puzzleScreens = ['new', 'play', 'steps', 'samples', 'review'] as const;
 type PuzzleScreen = (typeof puzzleScreens)[number];
 
 export function parseRoute(hash: string): Route {
   const [screen, puzzleId] = hash.replace(/^#\/?/, '').split('/');
-  if (screen === 'settings') return { screen };
+  if (screen === 'settings' || screen === 'recordings') return { screen };
   const puzzleScreen = puzzleScreens.find((name) => name === screen);
   if (puzzleScreen && puzzleId) return { screen: puzzleScreen, puzzleId };
   return { screen: 'home' };

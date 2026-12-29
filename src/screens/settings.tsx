@@ -1,4 +1,5 @@
 import type { Settings, ThemeChoice } from '../settings/settings';
+import { navigate } from '../router';
 import { Choice } from '../ui/choice';
 import { Screen } from '../ui/screen';
 
@@ -36,6 +37,25 @@ export function SettingsScreen({ settings, onChange }: Props) {
           }
         />
       </label>
+      <label class="switch">
+        <span>
+          <strong>Record my solves</strong>
+          <span class="muted">
+            Keep every move with its time, to help make the difficulty right. Stays on this device
+            unless you send it.
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          checked={settings.recordSolves}
+          onChange={(event) =>
+            onChange({ ...settings, recordSolves: event.currentTarget.checked })
+          }
+        />
+      </label>
+      <button class="text-button" onClick={() => navigate('recordings')}>
+        Recorded solves
+      </button>
       <p class="muted build">Version {__BUILD__}</p>
     </Screen>
   );

@@ -5,6 +5,7 @@ import type { AnyPuzzleModule, StepPage } from '../puzzles/module';
 import type { Score } from '../puzzles/types';
 import { explain } from '../puzzles/worker-client';
 import { goBack } from '../router';
+import { startRecording } from '../solves/recorder';
 import { Choice } from '../ui/choice';
 import { Confirm } from '../ui/confirm';
 import { BackIcon, ForwardIcon } from '../ui/icons';
@@ -85,7 +86,8 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
   /** Puts the position before this step on the board, to look for other ways to go on. */
   async function playFromHere(): Promise<void> {
     try {
-      await saveGame(restartGame(logic, game, module.movesBefore(page!)));
+      const next = restartGame(logic, game, module.movesBefore(page!));
+      await saveGame(await startRecording(next, { source: 'step', scoreShown: true }));
       goBack();
     } catch (error) {
       console.warn('Could not save the game', error);

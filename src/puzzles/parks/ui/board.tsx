@@ -21,6 +21,7 @@ interface Stroke {
 export function ParksBoard({
   puzzle,
   state,
+  since,
   mistakes,
   autoCross,
   locked,
@@ -131,7 +132,8 @@ export function ParksBoard({
       <Drawing puzzle={puzzle} label={`Parks board, ${size} by ${size}`}>
         {marks.map((mark, cell) => {
           const shared = { key: cell, cell, size };
-          const look = wrong.has(cell) ? 'mark-wrong' : '';
+          const isNew = since && since.marks[cell] !== mark;
+          const look = wrong.has(cell) ? 'mark-wrong' : isNew ? 'mark-new' : '';
           if (mark !== 'empty') return <MarkShape {...shared} kind={mark} look={look} />;
           return automatic.has(cell) ? (
             <MarkShape {...shared} kind="cross" look="mark-automatic" />

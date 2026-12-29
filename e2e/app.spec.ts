@@ -239,3 +239,52 @@ test('a test puzzle can be found by its hardest step', async ({ page }) => {
   const game = (await stored<{ seed: string; variantId: string }>(page, 'game:parks'))!;
   expect(game).toMatchObject({ seed, variantId: 'hard-9-k1' });
 });
+
+test('a solve is recorded only when asked, with answers, and can be sent', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByLabel(/Record my solves/).check();
+  await expect
+    .poll(() => stored<{ recordSolves: boolean }>(page, 'settings'))
+    .toMatchObject({ recordSolves: true });
+  const { puzzle, tap } = await startParks(page);
+
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.locator('.board-input')).toBeHidden();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  for (const cell of puzzle.solution) {
+    await tap(cell);
+    await tap(cell);
+  }
+  await expect(page.getByText(/Solved in/)).toBeVisible();
+  await page.locator('.finish').getByText('4', { exact: true }).click();
+  await page.getByRole('button', { name: 'Add details' }).click();
+  await page.getByText('A little').click();
+  await expect(page.locator('.mark-new').first()).toBeVisible();
+  await page.getByLabel('What did you spot?').fill('A small region');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByLabel('4', { exact: true })).toBeChecked();
+
+  await page.goto('/#/recordings');
+  await expect(page.getByText('1 solve on this device, 1 finished.')).toBeVisible();
+  let sent: { solves: { events: { type: string; [key: string]: unknown }[] }[] } | undefined;
+  await page.route('https://laptop.example/solves', async (route) => {
+    if (sent) return route.abort();
+    sent = route.request().postDataJSON();
+    await route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  await page.getByLabel('Send to your computer').fill('laptop.example');
+  await page.getByRole('button', { name: 'Send 1 solve not sent yet' }).click();
+  await expect(page.getByText('Sent 1 solve.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send 0 solves not sent yet' })).toBeDisabled();
+
+  const { events } = sent!.solves[0]!;
+  const types = events.map(({ type }) => type);
+  const taps = puzzle.solution.length * 2;
+  expect(types.slice(0, 4)).toEqual(['open', 'settings', 'pause', 'resume']);
+  expect(types.slice(4, 4 + taps * 3)).toEqual(
+    Array.from({ length: taps }, () => ['down', 'up', 'move']).flat(),
+  );
+  expect(types[4 + taps * 3]).toBe('solved');
+  const answers = events.filter(({ type }) => type === 'answer').map(({ answer }) => answer);
+  expect(answers).toEqual([4, 'some', 'A small region']);
+});

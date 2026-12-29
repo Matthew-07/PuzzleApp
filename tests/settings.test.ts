@@ -10,8 +10,9 @@ import {
 describe('settings', () => {
   it('starts with the defaults, then returns what was saved', async () => {
     expect(await loadSettings()).toEqual(defaultSettings);
-    await saveSettings({ version: 1, theme: 'dark', autoCross: true });
-    expect(await loadSettings()).toEqual({ version: 1, theme: 'dark', autoCross: true });
+    const changed = { version: 1, theme: 'dark', autoCross: true, recordSolves: true } as const;
+    await saveSettings(changed);
+    expect(await loadSettings()).toEqual(changed);
   });
 
   it('falls back to defaults for unreadable data', () => {

@@ -6,6 +6,8 @@ import { SamplesScreen } from './samples/samples-screen';
 import { Home } from './screens/home';
 import { NewGame } from './screens/new-game';
 import { Play } from './screens/play';
+import { Recordings } from './screens/recordings';
+import { Review } from './screens/review';
 import { SettingsScreen } from './screens/settings';
 import { Steps } from './screens/steps';
 import { defaultSettings, loadSettings, saveSettings, type Settings } from './settings/settings';
@@ -51,11 +53,13 @@ function screenFor(route: Route, settings: Settings, onChange: (next: Settings) 
   if (route.screen === 'settings') {
     return <SettingsScreen settings={settings} onChange={onChange} />;
   }
+  if (route.screen === 'recordings') return <Recordings />;
   if (route.screen === 'home') return <Home />;
   const { name, module } = findPuzzle(route.puzzleId) ?? {};
   if (!name || !module) return <Home />;
   if (route.screen === 'new') return <NewGame name={name} module={module} />;
   if (route.screen === 'samples') return <SamplesScreen module={module} />;
+  if (route.screen === 'review') return <Review module={module} />;
   if (route.screen === 'steps') return <Steps name={name} module={module} />;
   return <Play name={name} module={module} settings={settings} />;
 }

@@ -7,16 +7,19 @@ import {
   formatTime,
   play,
   redo,
-  restartGame,
   undo,
 } from '../game/game';
 import { useGame } from '../game/use-game';
 import type { AnyPuzzleModule } from '../puzzles/module';
 import { navigate, redirect } from '../router';
 import type { Settings } from '../settings/settings';
+import { findAnswer } from '../solves/review';
+import { Choice } from '../ui/choice';
 import { Confirm } from '../ui/confirm';
 import { CheckIcon, EraserIcon, RedoIcon, UndoIcon } from '../ui/icons';
 import { Screen } from '../ui/screen';
+
+const feelings = ['1', '2', '3', '4', '5'].map((value) => ({ value, label: value }));
 
 interface Props {
   name: string;
@@ -26,7 +29,9 @@ interface Props {
 
 export function Play({ name, module, settings }: Props) {
   const { logic, Board } = module;
-  const { game, status, update, restart } = useGame(logic);
+  const { game, status, update, restart, playAgain, isPaused, setPaused, recorder } =
+    useGame(logic);
+  const [felt, setFelt] = useState<number | null>(null);
   /** The result of the last check, until something changes. */
   const [mistakes, setMistakes] = useState<number[] | null>(null);
   const [isClearing, setIsClearing] = useState(false);
@@ -39,6 +44,12 @@ export function Play({ name, module, settings }: Props) {
     if (status === 'none') redirect(`new/${logic.id}`);
   }, [status]);
   useEffect(() => setMistakes(null), [state]);
+  useEffect(() => {
+    setFelt(recorder ? (findAnswer(recorder.solve.events, 'felt') ?? null) : null);
+  }, [recorder]);
+  useEffect(() => {
+    recorder?.add({ type: 'settings', autoCross: settings.autoCross });
+  }, [recorder, settings.autoCross]);
 
   if (!game || status !== 'ready') {
     return (
@@ -50,7 +61,12 @@ export function Play({ name, module, settings }: Props) {
     );
   }
 
-  const move = (next: unknown) => update((current) => play(logic, current, next));
+  const move = (next: unknown) =>
+    update((current) => play(logic, current, next), { type: 'move', move: next });
+  const showSteps = () => {
+    recorder?.add({ type: 'steps' });
+    navigate(`steps/${logic.id}`);
+  };
   const clearMove = module.clearMove(game.puzzle);
   const isEmpty = logic.applyMove(game.puzzle, state, clearMove) === state;
 
@@ -59,8 +75,30 @@ export function Play({ name, module, settings }: Props) {
       <p class="finish-title" role="status">
         Solved in {formatTime(game.elapsedMs)}
       </p>
+      {recorder && (
+        <Choice
+          legend="How hard did it feel?"
+          name="felt"
+          options={feelings}
+          value={felt === null ? null : String(felt)}
+          onChange={(value) => {
+            setFelt(Number(value));
+            recorder.add({ type: 'answer', question: 'felt', answer: Number(value) });
+          }}
+        />
+      )}
+      <div class="text-buttons">
+        {recorder && (
+          <button class="text-button" onClick={() => navigate(`review/${logic.id}`)}>
+            Add details
+          </button>
+        )}
+        <button class="text-button" onClick={() => void playAgain()}>
+          Play it again
+        </button>
+      </div>
       <div class="controls">
-        <button class="button" onClick={() => navigate(`steps/${logic.id}`)}>
+        <button class="button" onClick={showSteps}>
           See the steps
         </button>
         <button class="button button-primary" onClick={() => void restart(game.variantId)}>
@@ -68,6 +106,10 @@ export function Play({ name, module, settings }: Props) {
         </button>
       </div>
     </div>
+  ) : isPaused ? (
+    <button class="button button-primary button-wide" onClick={() => setPaused(false)}>
+      Continue
+    </button>
   ) : (
     <div class="controls">
       <button
@@ -78,16 +120,20 @@ export function Play({ name, module, settings }: Props) {
       >
         <EraserIcon />
       </button>
-      <button class="control" aria-label="Undo" disabled={!canUndo(game)} onClick={() => update(undo)}>
+      <button class="control" aria-label="Undo" disabled={!canUndo(game)} onClick={() => update(undo, { type: 'undo' })}>
         <UndoIcon />
       </button>
-      <button class="control" aria-label="Redo" disabled={!canRedo(game)} onClick={() => update(redo)}>
+      <button class="control" aria-label="Redo" disabled={!canRedo(game)} onClick={() => update(redo, { type: 'redo' })}>
         <RedoIcon />
       </button>
       <button
         class="control"
         aria-label="Check"
-        onClick={() => setMistakes(logic.findMistakes(game.puzzle, state))}
+        onClick={() => {
+          const found = logic.findMistakes(game.puzzle, state);
+          setMistakes(found);
+          recorder?.add({ type: 'check', mistakes: found.length });
+        }}
       >
         <CheckIcon />
       </button>
@@ -97,8 +143,11 @@ export function Play({ name, module, settings }: Props) {
   return (
     <Screen title={name} back settings footer={footer}>
       <p class="muted centred">{module.describeRule(game.puzzle)}</p>
-      <div class="board-area">
-        <BoardSurface>
+      {/* Hidden while paused, as looking at it would be playing. */}
+      <div class={`board-area ${isPaused ? 'board-hidden' : ''}`}>
+        <BoardSurface
+          onTouch={recorder ? (type, x, y) => recorder.add({ type, x, y }) : undefined}
+        >
           <Board
             puzzle={game.puzzle}
             state={state}
@@ -112,17 +161,17 @@ export function Play({ name, module, settings }: Props) {
           {mistakes && describeCheck(mistakes.length)}
         </p>
       </div>
-      {game.completed ? (
-        <button
-          class="text-button"
-          onClick={() => update((current) => restartGame(logic, current))}
-        >
-          Play it again
-        </button>
-      ) : (
-        <button class="text-button" onClick={() => navigate(`steps/${logic.id}`)}>
-          Show solving steps
-        </button>
+      {!game.completed && !isPaused && (
+        <div class="text-buttons">
+          <button class="text-button" onClick={showSteps}>
+            Show solving steps
+          </button>
+          {recorder && (
+            <button class="text-button" onClick={() => setPaused(true)}>
+              Pause
+            </button>
+          )}
+        </div>
       )}
       {isClearing && (
         <Confirm

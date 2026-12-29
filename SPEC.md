@@ -8,7 +8,7 @@ Launch puzzles: **Parks** (also called Queens), **Bridges** (also called Atoms o
 
 1. Every puzzle has exactly one solution.
 2. Every puzzle can be solved by logic alone, using the techniques in this spec. The player never has to guess.
-3. No ads, accounts, tracking or network requests during play.
+3. No ads, accounts, tracking or network requests during play. Recording solves is off until the player turns it on, and recordings are only sent when the player asks.
 4. The app works fully offline after the first load.
 5. Adding a puzzle type must not require changes to existing puzzle types.
 
@@ -18,7 +18,7 @@ Launch puzzles: **Parks** (also called Queens), **Bridges** (also called Atoms o
 - TypeScript in strict mode, built with Vite. Vitest for unit tests, Playwright for a few end-to-end tests.
 - Boards drawn in SVG.
 - Puzzle generation runs in a Web Worker so the interface never freezes.
-- Saves in IndexedDB. No backend.
+- Saves in IndexedDB. No backend. Recorded solves can be sent to a program on the player's own computer.
 - Static hosting over HTTPS. Use relative asset paths so it works from a subfolder, such as on GitHub Pages.
 - Keep runtime dependencies few, and justify each one.
 
@@ -279,6 +279,8 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
 - **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the difficulty of each step and how they add up to the puzzle's score. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
+- **Your solve:** questions about a recorded solve.
+- **Recorded solves:** how many there are, with saving, sending and deleting.
 - **Play it again:** a solved puzzle can be started again from an empty board.
 - **Settings:** theme, auto-✕ per puzzle, timer, backup.
 - **How to play:** a short illustrated page per puzzle.
@@ -305,6 +307,17 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - Request persistent storage where supported, but assume the browser could still clear it.
 - Export and import saves, settings and statistics as a JSON file.
 - Version the save format and migrate old saves.
+
+### Recorded solves
+
+For checking the difficulty score against real play. The format is in `src/solves/types.ts`.
+
+- **Keep what happened, not what it might mean.** Every touch, move, undo and check is kept with its real time, along with the times that the player left the app, came back or paused. Time away, slips and which step a move belongs to are worked out afterwards, so that can be improved and done again for old recordings.
+- **Questions after solving,** all optional: how hard it felt from 1 to 5, whether the player was distracted, and what they spotted after their longest pause. The last one is needed because different techniques can lead to the same marks.
+- **Context:** the full puzzle, the version of the app, whether crosses are automatic, whether the puzzle is played again and whether its score was visible.
+- **Players:** each device makes up a random ID. That tells players apart without knowing who they are. One person with two devices, or who deletes the app, counts as several players.
+- **Collecting:** save to a file, or send to `npm run solves`, which keeps each solve in `data/solves/`. That folder is personal and not in git. The app is on HTTPS, so a phone can only send to an address that has it too.
+- **Before asking others to share theirs:** say what is recorded and why, let them have it deleted, and find somewhere to send it that is always on.
 
 ## 8. Testing
 

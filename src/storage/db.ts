@@ -37,3 +37,26 @@ export async function setValue(key: string, value: unknown): Promise<void> {
     transaction.onabort = () => reject(transaction.error);
   });
 }
+
+/** All keys that start with this. */
+const startingWith = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+
+export async function getValues(prefix: string): Promise<unknown[]> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE).objectStore(STORE).getAll(startingWith(prefix));
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function deleteValues(prefix: string): Promise<void> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE, 'readwrite');
+    transaction.objectStore(STORE).delete(startingWith(prefix));
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}

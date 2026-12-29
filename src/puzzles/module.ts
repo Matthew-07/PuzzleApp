@@ -5,6 +5,8 @@ import type { AnyPuzzleLogic, LogicStep, Rating } from './types';
 export interface BoardProps<Puzzle, State, Move> {
   puzzle: Puzzle;
   state: State;
+  /** An earlier state. If given, marks made since then are pointed out. */
+  since?: State;
   /** Cells to point out as wrong, after the player asks. */
   mistakes: readonly number[];
   /** Draw crosses that follow from the pieces placed. */

@@ -1,4 +1,6 @@
 import { randomSeed } from './seed';
+import { startRecording } from '../solves/recorder';
+import type { SolveStart } from '../solves/types';
 import type { AnyPuzzleLogic } from '../puzzles/types';
 import { generate } from '../puzzles/worker-client';
 import { getValue, setValue } from '../storage/db';
@@ -33,9 +35,10 @@ export async function startGame(
   logic: AnyPuzzleLogic,
   variantId: string,
   seed = randomSeed(),
+  start: SolveStart = { source: 'new', scoreShown: false },
 ): Promise<Game> {
   const puzzle = await generate(logic.id, variantId, seed);
-  const game = createGame(logic, variantId, seed, puzzle);
+  const game = await startRecording(createGame(logic, variantId, seed, puzzle), start);
   await Promise.all([saveGame(game), setValue(variantKey(logic.id), variantId)]);
   return game;
 }

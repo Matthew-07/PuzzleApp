@@ -20,6 +20,8 @@ export interface Game {
   /** Time spent with the puzzle on screen. */
   elapsedMs: number;
   completed: boolean;
+  /** Its recording, if the player wants those. */
+  solveId?: string;
 }
 
 export function createGame(

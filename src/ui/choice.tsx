@@ -3,11 +3,12 @@ interface Props<Value extends string> {
   /** Groups the radio buttons, so it must be unique on the page. */
   name: string;
   options: readonly { value: Value; label: string }[];
-  value: Value;
+  /** Null before anything is chosen. */
+  value: Value | null;
   onChange: (value: Value) => void;
 }
 
-/** A row of options of which one is always chosen. */
+/** A row of options, to choose one of. */
 export function Choice<Value extends string>(props: Props<Value>) {
   const { legend, name, options, value, onChange } = props;
   return (
