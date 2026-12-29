@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { UpdatePrompt } from './pwa/update-prompt';
 import { useRoute, type Route } from './router';
 import { findPuzzle } from './puzzles/registry';
+import { SamplesScreen } from './samples/samples-screen';
 import { Home } from './screens/home';
 import { NewGame } from './screens/new-game';
 import { Play } from './screens/play';
@@ -54,6 +55,7 @@ function screenFor(route: Route, settings: Settings, onChange: (next: Settings) 
   const { name, module } = findPuzzle(route.puzzleId) ?? {};
   if (!name || !module) return <Home />;
   if (route.screen === 'new') return <NewGame name={name} module={module} />;
+  if (route.screen === 'samples') return <SamplesScreen module={module} />;
   if (route.screen === 'steps') return <Steps name={name} module={module} />;
   return <Play name={name} module={module} settings={settings} />;
 }

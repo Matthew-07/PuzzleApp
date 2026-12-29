@@ -191,3 +191,22 @@ test('nothing zooms, and the board does not scroll', async ({ page }) => {
   );
   expect(pinchCancelled).toBe(true);
 });
+
+test('a test puzzle can be found by its hardest step', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Parks/ }).click();
+  await page.getByRole('button', { name: 'Test puzzles' }).click();
+  await page.getByLabel('Board').selectOption('hard-9-k1');
+  await page.getByLabel('Hardest step').selectOption('Squares');
+  const samples = page.locator('.samples button');
+  await expect(samples.first()).toContainText('Hardest: squares');
+
+  const seed = await samples.first().locator('strong').textContent();
+  await page.getByLabel(/Hide scores/).check();
+  await expect(page.getByText(/Hardest: /)).toHaveCount(0);
+  await samples.filter({ hasText: seed! }).click();
+
+  await expect(page.locator('.board-input')).toBeVisible();
+  const game = (await stored<{ seed: string; variantId: string }>(page, 'game:parks'))!;
+  expect(game).toMatchObject({ seed, variantId: 'hard-9-k1' });
+});

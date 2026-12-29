@@ -29,8 +29,11 @@ export async function loadVariant(puzzleId: string): Promise<string | null> {
 }
 
 /** Makes a puzzle and saves it, replacing the game in progress. */
-export async function startGame(logic: AnyPuzzleLogic, variantId: string): Promise<Game> {
-  const seed = randomSeed();
+export async function startGame(
+  logic: AnyPuzzleLogic,
+  variantId: string,
+  seed = randomSeed(),
+): Promise<Game> {
   const puzzle = await generate(logic.id, variantId, seed);
   const game = createGame(logic, variantId, seed, puzzle);
   await Promise.all([saveGame(game), setValue(variantKey(logic.id), variantId)]);

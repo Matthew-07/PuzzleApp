@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { loadGame, loadVariant, startGame } from '../game/store';
 import type { AnyPuzzleModule } from '../puzzles/module';
 import type { Difficulty, Variant } from '../puzzles/types';
-import { redirect } from '../router';
+import { navigate, redirect } from '../router';
 import { Choice } from '../ui/choice';
 import { Screen } from '../ui/screen';
 
@@ -80,6 +80,9 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
         value={selected.id}
         onChange={(id) => setSelected(variants.find((v) => v.id === id)!)}
       />
+      <button class="button" onClick={() => navigate(`samples/${logic.id}`)}>
+        Test puzzles
+      </button>
     </Screen>
   );
 }

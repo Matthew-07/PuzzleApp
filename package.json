@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:full": "PUZZLES_PER_VARIANT=200 vitest run --reporter=default",
     "test:e2e": "playwright test",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "samples": "rolldown scripts/samples.ts --format esm --platform node -o node_modules/.cache/samples.mjs --log-level warn && node node_modules/.cache/samples.mjs"
   },
   "dependencies": {
     "preact": "^11.3.0"

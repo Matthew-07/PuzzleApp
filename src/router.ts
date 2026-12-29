@@ -6,7 +6,7 @@ export type Route =
   | { screen: PuzzleScreen; puzzleId: string };
 
 /** Screens that belong to one type of puzzle, with addresses such as `#/play/parks`. */
-const puzzleScreens = ['new', 'play', 'steps'] as const;
+const puzzleScreens = ['new', 'play', 'steps', 'samples'] as const;
 type PuzzleScreen = (typeof puzzleScreens)[number];
 
 export function parseRoute(hash: string): Route {
