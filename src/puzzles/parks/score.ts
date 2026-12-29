@@ -4,7 +4,7 @@ import { groupNumber } from './grid';
 import { applyStep, simpleLevels } from './logic';
 import { copyProgress, settle, startProgress, type Progress, type RuleSet } from './progress';
 import { findSquares } from './squares';
-import type { ParksStep, Technique } from './types';
+import type { Containment, Group, ParksStep, Technique } from './types';
 import { findWhatIf } from './what-if';
 
 /**
@@ -19,18 +19,26 @@ import { findWhatIf } from './what-if';
  * What the score tells apart. A region that lies in one row or column is a confinement to
  * the solver, but much easier to see than a row whose open cells are all in one region.
  */
-export type Kind = Technique | 'regionInLine';
+export type Kind = Technique | 'regionInLine' | 'linesInRegions' | 'regionsInLines';
 
-export const kindOf = ({ technique, groups }: ParksStep): Kind =>
-  technique === 'confinement' && groups[0]!.kind === 'region' ? 'regionInLine' : technique;
+export function kindOf({ technique, groups, containment }: ParksStep): Kind {
+  if (technique === 'confinement' && groups[0]!.kind === 'region') return 'regionInLine';
+  if (!containment) return technique;
+  const [inner, outer] = [containment.inner[0]!.kind, containment.outer[0]!.kind];
+  // Regions that fit in lines can share them with others, which have to be looked past.
+  if (inner === 'region') return 'regionsInLines';
+  return outer === 'region' ? 'linesInRegions' : technique;
+}
 
 /** Where each kind of step starts. Those that aren't listed need no thought. */
 const base: Partial<Record<Kind, number>> = {
   blocking: 1,
   regionInLine: 1,
-  confinement: 1.5,
+  confinement: 1.25,
   squeeze: 1.5,
   counting: 2,
+  linesInRegions: 1.25,
+  regionsInLines: 1.75,
   squares: 3,
   linked: 5.5,
   whatIf: 3,
@@ -39,14 +47,11 @@ const base: Partial<Record<Kind, number>> = {
 /** Added when the reasoning starts from a row or column rather than a region. */
 const fromLine: Partial<Record<Kind, number>> = {
   blocking: 0.5,
-  confinement: 0.5,
   squeeze: 0.5,
   counting: 0.5,
 };
 
 const extra = {
-  /** A region in one line, but only because of the crosses in the rest of it. */
-  afterCrosses: 0.25,
   /** Blocking cells that don't touch, but share a row or column. */
   sharedLine: 0.25,
   sharedRegion: 0.5,
@@ -58,8 +63,29 @@ const extra = {
   perPiece: 1.5,
   /** Counting what groups can have at most, to see what another must have at least. */
   reversed: 0.5,
-  /** Each group beyond two. */
+  /** Each group beyond two, when counting per piece. */
   moreGroups: 0.5,
+  // Counting whole groups is easiest by going through the lines one by one from an edge of
+  // the board, until there have been as many regions as lines. These are what makes that
+  // take longer, or makes it impossible.
+  /** Each line beyond two. */
+  moreLines: 0.2,
+  /** Each time that one of the regions starts or stops from one line to the next. */
+  changes: 0.15,
+  /** How much the borders shift from line to line: times the share of cells that differ. */
+  jagged: 1,
+  /** Each time that a region comes back within a line, after another one. */
+  returning: 0.1,
+  /** Each other region in the lines, which has to be looked past. */
+  strangers: 0.1,
+  /** The lines are next to each other, but don't start from an edge. */
+  awayFromEdge: 0.4,
+  /** Each interruption between the lines. */
+  apart: 0.6,
+  /** Each region that would be in the way, if its cells weren't crossed out. At most three. */
+  crossedOut: 0.25,
+  /** Counting rows in columns or the other way round, without any borders to go by. */
+  linesOnly: 0.5,
   /** Each square beyond two. */
   moreSquares: 0.25,
   /** Each linked count beyond two. */
@@ -97,7 +123,9 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
     if (times > 0) parts.push({ reason, value: extra[reason] * times });
   };
 
-  if (kind === 'regionInLine' && !step.isWhole) add('afterCrosses');
+  if (technique === 'confinement') {
+    add('crossedOut', countInTheWay(progress, { inner: step.groups, outer: step.within }));
+  }
   switch (technique) {
     case 'blocking':
       if (step.reach === 'line') add('sharedLine');
@@ -109,6 +137,19 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
       if (effort === 2) add('reducedCapacity');
       break;
     case 'counting': {
+      if (step.containment) {
+        const look = lookAt(progress, step.containment);
+        add('moreLines', look.lines - 2);
+        add('changes', look.changes);
+        add('jagged', look.jagged);
+        add('returning', look.returning);
+        add('strangers', look.strangers);
+        if (look.breaks > 0 || !look.startsAtEdge) add('awayFromEdge');
+        add('apart', look.breaks);
+        add('crossedOut', countInTheWay(progress, step.containment));
+        if (kind === 'counting') add('linesOnly');
+        return parts;
+      }
       const { isReversed, isPerPiece } = describeCounting(progress, step);
       if (isPerPiece) add('perPiece');
       if (isReversed) add('reversed');
@@ -131,6 +172,91 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
   const line = fromLine[kind];
   if (line && step.groups[0]!.kind !== 'region') parts.push({ reason: 'fromLine', value: line });
   return parts;
+}
+
+/** What there is to take in when going through the lines of a count one by one. */
+function lookAt({ grid, open, needed }: Progress, { inner, outer, isWhole }: Containment) {
+  const { size } = grid;
+  const numberOf = (group: Group) => groupNumber(size, group);
+  const [areInner, areOuter] = [inner, outer].map((groups) => new Set(groups.map(numberOf)));
+  const isLines = inner[0]!.kind !== 'region';
+  const lines = (isLines ? inner : outer).map(numberOf).sort((a, b) => a - b);
+  const counted = isLines ? areOuter! : areInner!;
+
+  // Lines that have all their pieces are no interruption.
+  const first = lines[0]! - (lines[0]! % size);
+  const isBetween = (from: number, to: number) =>
+    needed.some((count, line) => line >= from && line < to && count > 0 && !lines.includes(line));
+  const breaks = lines.filter((line, at) => at > 0 && isBetween(lines[at - 1]!, line)).length;
+  const startsAtEdge = !isBetween(first, lines[0]!) || !isBetween(lines.at(-1)!, first + size);
+
+  // Crosses can simplify the picture, but the borders under them are still there to go by.
+  const isOpen = (cell: number) => open[cell]!;
+  const shape = isWhole
+    ? simplest(shapeOf(grid, lines, counted, isOpen), shapeOf(grid, lines, counted, () => true))
+    : shapeOf(grid, lines, counted, isOpen);
+  return { ...shape, lines: lines.length, breaks, startsAtEdge };
+}
+
+type Shape = Record<'changes' | 'jagged' | 'returning' | 'strangers', number>;
+
+function simplest(a: Shape, b: Shape): Shape {
+  const weigh = (shape: Shape) =>
+    (Object.keys(shape) as (keyof Shape)[]).reduce((all, key) => all + shape[key] * extra[key], 0);
+  return weigh(a) <= weigh(b) ? a : b;
+}
+
+/** How the regions run through the lines, going by the visible cells only. */
+function shapeOf(
+  { size, groupCells, groupsOf }: Progress['grid'],
+  lines: readonly number[],
+  counted: ReadonlySet<number>,
+  isVisible: (cell: number) => boolean,
+): Shape {
+  // The region of each visible cell, line by line.
+  const rows = lines.map((line) =>
+    groupCells[line]!.map((cell) => (isVisible(cell) ? groupsOf[cell]![2] : null)),
+  );
+  let [changes, shifted, returning] = [0, 0, 0];
+  rows.forEach((row, at) => {
+    const known = row.filter((region) => region !== null);
+    const parts = known.filter((region, x) => region !== known[x - 1]);
+    returning += parts.filter((region, x) => counted.has(region) && parts.indexOf(region) < x).length;
+    const before = rows[at - 1];
+    if (!before) return;
+    for (const region of counted) if (row.includes(region) !== before.includes(region)) changes++;
+    shifted += row.filter((region, x) => {
+      const other = before[x]!;
+      const areKnown = region !== null && other !== null;
+      return areKnown && region !== other && (counted.has(region) || counted.has(other));
+    }).length;
+  });
+  const others = rows.flat().filter((region) => region !== null && !counted.has(region));
+  return {
+    changes,
+    jagged: lines.length > 1 ? shifted / (size * (lines.length - 1)) : 0,
+    returning,
+    strangers: new Set(others).size,
+  };
+}
+
+/** How many regions would break the rule if their cells weren't crossed out, up to three. */
+function countInTheWay(
+  { grid, needed }: Progress,
+  { inner, outer }: Pick<Containment, 'inner' | 'outer'>,
+): number {
+  const areOuter = new Set(outer.map((group) => groupNumber(grid.size, group)));
+  const regions = new Set<number>();
+  for (const group of inner) {
+    for (const cell of grid.groupCells[groupNumber(grid.size, group)]!) {
+      const groups = grid.groupsOf[cell]!;
+      // A finished region is seen to be out of the way by its pieces.
+      if (!groups.some((other) => areOuter.has(other)) && needed[groups[2]]! > 0) {
+        regions.add(groups[2]);
+      }
+    }
+  }
+  return Math.min(3, regions.size);
 }
 
 function describeCounting({ grid, needed }: Progress, { counts, groups }: ParksStep) {
@@ -156,9 +282,16 @@ export interface Option {
 /** Kinds of step with the least difficulty any of them can have, so later ones can wait. */
 const tiers: { from: number; find: (progress: Progress) => ParksStep[] }[] = [
   { from: 0, find: findSimple },
-  { from: 2, find: (progress) => [...findCounting(progress, Infinity), ...findSquares(progress)] },
+  { from: 1.25, find: (progress) => [...findCounts(progress), ...findSquares(progress)] },
   { from: 3, find: (progress) => [...findWhatIf(progress, Infinity), ...findLinked(progress)] },
 ];
+
+/** Without those of one group in one other, which are confinements. */
+function findCounts(progress: Progress): ParksStep[] {
+  return findCounting(progress, Infinity).filter(
+    ({ containment }) => !containment || containment.inner.length + containment.outer.length > 2,
+  );
+}
 
 export function findSimple(progress: Progress): ParksStep[] {
   return simpleLevels.flatMap((find) => find(progress));

@@ -8,7 +8,7 @@ import {
   type Progress,
   type Way,
 } from './progress';
-import type { Bound, Count, ParksStep } from './types';
+import type { Bound, Containment, Count, ParksStep } from './types';
 
 /**
  * The counting rule. Take some rows that need `total` pieces between them. Each region
@@ -265,9 +265,38 @@ function createCountingStep(
     groups: contributors,
     evidence: contributors.flatMap((group) => openCells(progress, group)),
     counts: [describeCount(progress, result)],
+    containment: findContainment(progress, result),
     placed,
     eliminated,
   });
+}
+
+/**
+ * Two ways to see a count at a glance: the counted groups that must be in the area need
+ * all its pieces, or the area's open cells are all in groups that need no more than that.
+ */
+function findContainment(progress: Progress, { area, total, known }: CountResult) {
+  const { grid, needed } = progress;
+  const numbersIn = Array.from({ length: grid.size }, (_, index) => index)
+    .filter((index) => (area.mask >> index) & 1)
+    .map((index) => area.direction.inside * grid.size + index);
+  const needs = (groups: number[]) => groups.reduce((sum, group) => sum + needed[group]!, 0);
+
+  const whole = known.filter(({ group, min }) => min === needed[group]).map(({ group }) => group);
+  const all = known.map(({ group }) => group);
+  if (needs(whole) === total) return contain(progress, whole, numbersIn);
+  if (needs(all) === total) return contain(progress, numbersIn, all);
+  return null;
+}
+
+function contain({ grid }: Progress, inner: number[], outer: number[]): Containment {
+  const isInside = (cell: number) => grid.groupsOf[cell]!.some((group) => outer.includes(group));
+  const describe = (group: number) => describeGroup(grid.size, group);
+  return {
+    inner: inner.map(describe),
+    outer: outer.map(describe),
+    isWhole: inner.every((group) => grid.groupCells[group]!.every(isInside)),
+  };
 }
 
 /** The area that a described count was made in. */

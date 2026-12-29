@@ -12,12 +12,11 @@ const pagesOf = (variantId: string, seed: string) => {
 };
 
 describe('explain', () => {
-  it('leaves out steps that are not needed, and avoids harder ones', () => {
+  it('leaves out steps that are not needed', () => {
     // Reported by the player: a confinement that ruled out one cell was never needed.
     const puzzle = parks.generate('easy-6-k1', 'o4i273sm1gvm');
     expect(parks.explain(puzzle).shortest.map((step) => describeStep(step, 6))).toEqual([
-      'The purple region lies entirely in row 6, so the rest of row 6 is empty.',
-      'All the open cells of the brown region are in row 5, so the rest of row 5 is empty.',
+      'Row 1 lies entirely in the teal region, so the rest of the teal region is empty.',
     ]);
   });
 });
@@ -28,6 +27,24 @@ describe('a region in one line', () => {
     const puzzle = parks.generate('easy-6-k1', '41pnxn1s002dd');
     expect(parks.explain(puzzle).easiest.map((step) => describeStep(step, 6))).toEqual([
       'The teal region lies entirely in column 1, so the rest of column 1 is empty.',
+    ]);
+  });
+});
+
+describe('counting regions', () => {
+  // Reported by the player: easy to see, but it was rated as harder than other counting.
+  const puzzle = parks.generate('hard-10-k1', 'j43-ccx');
+  const step = parks.explain(puzzle).easiest.find(({ containment }) => containment)!;
+
+  it('comes first if a few regions fill whole rows from the edge', () => {
+    expect(describeStep(step, 10)).toBe(
+      'Rows 1, 2 and 3 contain only the teal, tan and mauve regions. Both still need 3 pieces, ' +
+        'so the rest of the teal, tan and mauve regions is empty.',
+    );
+    expect(step.rating.parts.map(({ reason }) => reason)).toEqual([
+      'linesInRegions',
+      'moreLines',
+      'jagged',
     ]);
   });
 });

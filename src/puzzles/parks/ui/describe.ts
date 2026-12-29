@@ -1,6 +1,6 @@
 import type { Rating } from '../../types';
 import { kindOf, type Kind } from '../score';
-import type { Bound, Count, Group, ParksStep } from '../types';
+import type { Bound, Containment, Count, Group, ParksStep } from '../types';
 
 /** Names for `--region-0` onwards in tokens.css. */
 const regionColours = [
@@ -16,6 +16,8 @@ const names: Record<Kind, string> = {
   squeeze: 'Squeeze',
   blocking: 'Blocking',
   counting: 'Counting',
+  linesInRegions: 'Counting regions',
+  regionsInLines: 'Regions in lines',
   squares: 'Squares',
   linked: 'Linked counts',
   whatIf: 'What if',
@@ -24,7 +26,6 @@ const names: Record<Kind, string> = {
 export const nameStep = (step: ParksStep) => names[kindOf(step)];
 
 const reasons: Record<string, string> = {
-  afterCrosses: 'only because of crosses',
   sharedLine: 'some cells only share a row or column',
   sharedRegion: 'some cells only share a region',
   tooClose: 'the cells left are too close together',
@@ -32,6 +33,15 @@ const reasons: Record<string, string> = {
   perPiece: 'counting single pieces of a group',
   reversed: 'counting what is possible at most',
   moreGroups: 'more groups',
+  moreLines: 'more lines',
+  changes: 'regions start or stop',
+  jagged: 'jagged borders',
+  returning: 'regions split up within a line',
+  strangers: 'other regions in the lines',
+  crossedOut: 'crossed-out regions in the way',
+  apart: 'the lines are not next to each other',
+  awayFromEdge: 'not at the edge of the board',
+  linesOnly: 'rows against columns',
   moreSquares: 'more squares',
   moreCounts: 'more counts',
   imagined: 'pieces to imagine',
@@ -98,6 +108,24 @@ function describeCount({ within, total, known, concluded }: Count): string {
   );
 }
 
+function describeContainment({ inner, outer, isWhole }: Containment, total: number): string {
+  const areLinesInRegions = inner[0]!.kind !== 'region' && outer[0]!.kind === 'region';
+  const isOne = inner.length === 1;
+  const [insides, outsides] = [nameGroups(inner), nameGroups(outer)];
+  let start: string;
+  if (areLinesInRegions) {
+    const verb = isWhole
+      ? `${isOne ? 'contains' : 'contain'} only`
+      : `${isOne ? 'has' : 'have'} open cells only in`;
+    start = `${capital(insides)} ${verb} ${outsides}`;
+  } else {
+    start = isWhole
+      ? `${capital(insides)} ${isOne ? 'lies' : 'lie'} entirely in ${outsides}`
+      : `All the open cells of ${insides} are in ${outsides}`;
+  }
+  return `${start}. Both still need ${pieces(total)}, so the rest of ${outsides} is empty.`;
+}
+
 /**
  * Explains why some pieces can be placed. `when` says what made them possible: the
  * deduction on the same page, the page before, or nothing at all.
@@ -157,7 +185,9 @@ export function describeStep(step: ParksStep, size: number): string {
         ? `A piece in a crossed cell would leave ${group} with cells too close together for the pieces it needs.`
         : `A piece in a crossed cell would leave ${group} without room, given how full other rows, columns and regions are.`;
     case 'counting':
-      return describeCount(step.counts[0]!);
+      return step.containment
+        ? describeContainment(step.containment, step.counts[0]!.total)
+        : describeCount(step.counts[0]!);
     case 'squares':
       return (
         `${capital(nameGroups(step.groups))} need ${pieces(step.squares.length)} and their open ` +

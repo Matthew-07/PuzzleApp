@@ -82,6 +82,17 @@ export interface Count {
   concluded: Bound[];
 }
 
+/**
+ * The plain form of most counts: all open cells of the `inner` groups are in the `outer`
+ * ones, and both need equally many pieces, so the rest of the outer groups is empty.
+ */
+export interface Containment {
+  inner: Group[];
+  outer: Group[];
+  /** Whether all cells of the inner groups are, so that crosses don't come into it. */
+  isWhole: boolean;
+}
+
 /** An idea tried out and shown to be wrong. */
 export interface WhatIf {
   /** Where a piece is imagined. */
@@ -139,6 +150,8 @@ export interface ParksStep extends LogicStep<Technique> {
   evidence: number[];
   /** For counting and linked steps, in the order to work them out. */
   counts: Count[];
+  /** For counting, if that is all there is to it. */
+  containment: Containment | null;
   /** For squares: the open cells of each. */
   squares: number[][];
   whatIf: WhatIf | null;

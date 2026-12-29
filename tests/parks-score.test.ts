@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
+import { findCounting } from '../src/puzzles/parks/counting';
 import { findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
 import { ruleOut, startProgress } from '../src/puzzles/parks/progress';
 import type { ParksStep, Technique } from '../src/puzzles/parks/types';
@@ -73,6 +74,53 @@ describe('rateStep', () => {
     const step = find(crossed, 0);
     expect(step.isWhole).toBe(false);
     expect(sum(rateStep(crossed, step))).toBe(1.25);
+  });
+});
+
+describe('counting regions', () => {
+  // The first two rows contain only regions 0 and 1. The others are here to be moved around.
+  const [first, second, ...rest] = ['000111', '000111', '022413', '222443', '552443', '555433'];
+
+  /** The difficulty of counting regions 0 and 1 in the rows that contain nothing else. */
+  function rate(rows: string[], crossed: number[] = []) {
+    const progress = startProgress({ size: 6, k: 1, regions: [...rows.join('')].map(Number) });
+    ruleOut(progress, crossed);
+    const ratings = findCounting(progress, 2)
+      .filter((step) => kindOf(step) === 'linesInRegions')
+      .filter(({ containment }) => containment!.outer.every(({ index }) => index < 2))
+      .filter(({ containment }) => containment!.outer.length === 2)
+      .map((step) => sum(rateStep(progress, step)));
+    expect(ratings.length).toBeGreaterThan(0);
+    return Math.min(...ratings);
+  }
+
+  const atEdge = rate([first!, second!, ...rest]);
+
+  it('is easiest in neighbouring lines from an edge, and hardest in separate ones', () => {
+    const inMiddle = rate([rest[0]!, first!, second!, ...rest.slice(1)]);
+    const apart = rate([first!, rest[0]!, second!, ...rest.slice(1)]);
+    expect(atEdge).toBe(1.25);
+    expect(rate([...rest, first!, second!])).toBe(atEdge);
+    expect(inMiddle).toBeGreaterThan(atEdge);
+    expect(apart).toBeGreaterThan(inMiddle);
+  });
+
+  it('gets harder with jagged borders, and with regions that come back', () => {
+    const shifted = rate([first!, '001111', ...rest]);
+    const moreShifted = rate([first!, '011111', ...rest]);
+    const returning = rate([first!, '010111', ...rest]);
+    expect(shifted).toBeGreaterThan(atEdge);
+    expect(moreShifted).toBeGreaterThan(shifted);
+    expect(returning).toBeGreaterThan(shifted);
+  });
+
+  it('gets harder with every other region that is only crossed out', () => {
+    const one = rate(['200111', second!, ...rest], [0]);
+    const two = rate(['200114', second!, ...rest], [0, 5]);
+    expect(one).toBeGreaterThan(atEdge);
+    expect(two).toBeGreaterThan(one);
+    // Crosses that aren't in the way change nothing.
+    expect(rate([first!, second!, ...rest], [1, 7])).toBe(atEdge);
   });
 });
 

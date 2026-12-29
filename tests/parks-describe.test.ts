@@ -24,7 +24,7 @@ describe('describeStep', () => {
 
   it('reads naturally', () => {
     const empty = {
-      effort: 1, reach: null, isWhole: false, evidence: [], counts: [], squares: [], whatIf: null,
+      effort: 1, reach: null, isWhole: false, evidence: [], counts: [], containment: null, squares: [], whatIf: null,
       placed: [], eliminated: [], within: [], groups: [],
     } satisfies Omit<ParksStep, 'technique'>;
     const region = (index: number) => ({ kind: 'region' as const, index });

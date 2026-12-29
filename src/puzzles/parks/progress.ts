@@ -158,6 +158,7 @@ export function makeStep(
     within: within.map((group) => describeGroup(grid.size, group)),
     evidence: [],
     counts: [],
+    containment: null,
     squares: [],
     whatIf: null,
     reach: null,

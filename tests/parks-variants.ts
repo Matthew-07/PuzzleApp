@@ -77,6 +77,23 @@ function checkPruned(puzzle: ParksPuzzle, steps: ParksStep[]): void {
   expect(pruneSteps(puzzle, pruned)).toHaveLength(pruned.length);
 }
 
+/** Checks that the pieces the inner groups still need are exactly those of the outer ones. */
+function checkContainments(puzzle: ParksPuzzle, route: readonly ParksStep[]): void {
+  let progress = startProgress(puzzle);
+  settle(progress);
+  for (const step of route) {
+    if (step.containment) {
+      const missing = puzzle.solution.filter((cell) => !progress.pieces.includes(cell));
+      const [inner, outer] = [step.containment.inner, step.containment.outer].map((groups) =>
+        missing.filter((cell) => groups.some((group) => isIn(puzzle, cell, group))),
+      );
+      expect(inner).toEqual(outer);
+      expect(inner).toHaveLength(step.counts[0]!.total);
+    }
+    progress = advance(progress, step);
+  }
+}
+
 /** The highest difficulty of any step, before taking other options into account. */
 function hardestIn(puzzle: ParksPuzzle, route: readonly ParksStep[]): number {
   let progress = startProgress(puzzle);
@@ -93,11 +110,13 @@ function hardestIn(puzzle: ParksPuzzle, route: readonly ParksStep[]): number {
 function checkExplained(puzzle: ParksPuzzle, steps: ParksStep[]): void {
   const { shortest, easiest, score } = parks.explain(puzzle);
   const usual = hardestIn(puzzle, steps.filter(isDeduction));
-  // Leaving out steps can make a later one slightly harder to see.
-  expect(hardestIn(puzzle, easiest)).toBeLessThanOrEqual(usual + 0.5);
-  expect(hardestIn(puzzle, shortest)).toBeLessThanOrEqual(hardestIn(puzzle, easiest) + 1);
+  const needed = hardestIn(puzzle, easiest);
+  expect(needed).toBeLessThanOrEqual(usual + 1e-9);
+  // Meant to be 0.5, but the route can end up where the easiest step is harder than that.
+  expect(hardestIn(puzzle, shortest)).toBeLessThanOrEqual(needed + 0.75);
 
   for (const route of [shortest, easiest]) {
+    checkContainments(puzzle, route);
     for (const { placed, eliminated, rating } of route) {
       expect(placed.every((cell) => puzzle.solution.includes(cell))).toBe(true);
       expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);

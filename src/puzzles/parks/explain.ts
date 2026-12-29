@@ -19,9 +19,10 @@ const tolerance = 0.5;
 export function explain(puzzle: RuleSet): Explanation<ParksStep> {
   const easiest = rateRoute(puzzle, pruneSteps(puzzle, findEasiestRoute(puzzle)));
   const hardest = Math.max(0, ...easiest.map(({ rating }) => sum(rating.parts)));
-  const direct = findDirectRoute(puzzle, hardest + tolerance);
+  const acceptable = hardest + tolerance;
+  const direct = findDirectRoute(puzzle, acceptable);
   return {
-    shortest: rateRoute(puzzle, pruneSteps(puzzle, direct)),
+    shortest: rateRoute(puzzle, pruneSteps(puzzle, direct, acceptable)),
     easiest,
     score: scoreRoute(easiest),
   };
