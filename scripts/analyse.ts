@@ -21,11 +21,12 @@ import {
   startProgress,
   type Progress,
 } from '../src/puzzles/parks/progress';
-import { findOptions, keyOf, rateStep, type Option } from '../src/puzzles/parks/score';
+import { countOpen, findOptions, keyOf, rateStep, type Option } from '../src/puzzles/parks/score';
 import type { ParksMove, ParksPuzzle, ParksState } from '../src/puzzles/parks/types';
 import { nameStep } from '../src/puzzles/parks/ui/describe';
 import { activeTimes, findAnswer, stateBefore } from '../src/solves/review';
 import type { Solve } from '../src/solves/types';
+import { matchSteps } from './match-steps';
 import { readSolves } from './solve-files';
 
 const folder = 'data/solves';
@@ -41,8 +42,11 @@ interface Pause {
   reasons: string[];
   /** How many others were at most half a point harder. */
   others: number;
-  /** The easiest step that explains the next move. Null if that takes several steps. */
-  taken: string | null;
+  /** The difficulty of that step alone. */
+  rating: number;
+  openCells: number;
+  /** The steps that explain the next move most easily. Null if it takes too many. */
+  taken: { names: string[]; difficulty: number } | null;
 }
 
 interface Result {
@@ -160,13 +164,14 @@ function isFirstTap(solve: Solve, index: number): boolean {
 function explain(before: Progress, after: Progress, options: Option[]) {
   const inOrder = options.toSorted((a, b) => a.difficulty - b.difficulty);
   const easiest = inOrder[0]!;
-  const closed = before.open.flatMap((open, cell) => (open && !after.open[cell] ? [cell] : []));
-  const taken = inOrder.find((option) => closed.every((cell) => !option.after.open[cell]));
+  const match = matchSteps(before, after);
   return {
     easiest: nameStep(easiest.step),
     reasons: rateStep(before, easiest.step).map(({ reason }) => reason),
     others: inOrder.filter(({ difficulty }) => difficulty <= easiest.difficulty + 0.5).length - 1,
-    taken: taken ? nameStep(taken.step) : null,
+    rating: easiest.difficulty,
+    openCells: countOpen(before),
+    taken: match && { names: match.steps.map(nameStep), difficulty: match.difficulty },
   };
 }
 
@@ -188,8 +193,22 @@ function report(results: Result[]): void {
 
   const pauses = results.flatMap((each) => each.pauses);
   table('Pauses, by the easiest step there was', pauses, ({ easiest }) => [easiest]);
-  table('By the easiest step that explains the next move', pauses, ({ taken }) => [taken ?? 'several steps']);
+  table('By the steps that explain the next move most easily', pauses, ({ taken }) => [
+    nameMatch(taken),
+  ]);
+  const matched = pauses.filter(({ taken }) => taken);
+  const lengths = matched.map(({ ms }) => ms);
+  console.log(`\nHow well the length of ${matched.length} pauses agrees with the difficulty of`);
+  console.log(row('  the easiest step', rankCorrelation(lengths, matched.map((each) => each.rating)).toFixed(2)));
+  console.log(row('  what was done next', rankCorrelation(lengths, matched.map((each) => each.taken!.difficulty)).toFixed(2)));
   table('By the number of others about as easy', pauses, ({ others }) => [others > 2 ? '3 or more' : `${others}`]);
+  for (const [name, isHard] of [['simple', false], ['harder', true]] as const) {
+    const own = pauses.filter(({ rating }) => rating >= 1.5 === isHard);
+    table(`By the number of open cells, if the easiest step was a ${name} one`, own, ({ openCells }) => {
+      const from = Math.min(3, Math.floor(openCells / 15)) * 15;
+      return [from === 45 ? '45 or more' : `${from} to ${from + 14}`];
+    });
+  }
   table('By what made the easiest step difficult', pauses, ({ reasons }) => reasons);
 
   // Compared with others that felt the same, so that it doesn't matter what 1 to 5 mean.
@@ -209,6 +228,12 @@ function report(results: Result[]): void {
   };
   show('Scored high for how they felt', surprises.slice(0, 6));
   show('Scored low for how they felt', surprises.slice(-6).reverse());
+}
+
+/** Chains are too varied to list one by one. */
+function nameMatch(taken: Pause['taken']): string {
+  if (!taken) return 'more than 3 steps';
+  return taken.names.length === 1 ? taken.names[0]! : `${taken.names.length} steps together`;
 }
 
 function table(title: string, pauses: Pause[], keysOf: (pause: Pause) => string[]): void {
