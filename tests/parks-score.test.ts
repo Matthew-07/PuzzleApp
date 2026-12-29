@@ -173,6 +173,33 @@ describe('counting regions', () => {
   });
 });
 
+describe('regions in lines', () => {
+  /** The difficulty of seeing that regions 0 and 1 fill the first two rows. */
+  function rate(first: string, second: string): number {
+    const rows = [first, second, '222433', '224433', '554433', '555443'];
+    const progress = startProgress({ size: 6, k: 1, regions: [...rows.join('')].map(Number) });
+    const step = findCounting(progress, 2).find(
+      (each) =>
+        kindOf(each) === 'regionsInLines' &&
+        each.containment!.inner.map(({ index }) => index).join() === '0,1' &&
+        each.containment!.outer.every(({ kind, index }) => kind === 'row' && index < 2),
+    )!;
+    return sum(rateStep(progress, step));
+  }
+
+  it('is easier the better the regions stand out as one block', () => {
+    // Only the last column belongs to another region.
+    const clean = rate('000112', '000112');
+    expect(clean).toBe(1.75);
+    const oneMixed = rate('000112', '002112');
+    const twoMixed = rate('000122', '002112');
+    expect(oneMixed).toBeGreaterThan(clean);
+    expect(twoMixed).toBeGreaterThan(oneMixed);
+    // The other region now lies between them.
+    expect(rate('000211', '000211')).toBeGreaterThan(twoMixed);
+  });
+});
+
 describe('rateRoute', () => {
   it('takes less off for a step the fewer others there are', () => {
     const puzzle = parks.generate('medium-8-k1', 'relief');

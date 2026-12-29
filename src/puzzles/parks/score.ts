@@ -78,8 +78,11 @@ const extra = {
   jagged: 1,
   /** Each time that a region comes back within a line, after another one. */
   returning: 0.1,
-  /** Each other region in the lines, which has to be looked past. */
-  strangers: 0.1,
+  // Regions that fit in lines are seen as one block instead. These make it stand out less.
+  /** Each row or column across the lines that has cells both inside and outside the block. */
+  mixed: 0.1,
+  /** Each time that the regions don't touch, so that the block falls apart. */
+  scattered: 0.3,
   /** The lines are next to each other, but don't start from an edge. */
   awayFromEdge: 0.4,
   /** Each interruption between the lines. */
@@ -161,13 +164,15 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
     case 'counting': {
       if (step.containment) {
         const look = lookAt(progress, step.containment);
-        // What there is to check along the way. Without regions there are no borders.
+        // What there is to check. Without regions there are no borders.
         add('moreLines', look.lines - 2);
-        if (kind !== 'counting') {
+        if (kind === 'regionsInLines') {
+          add('mixed', countMixed(progress, step.containment));
+          add('scattered', countBlocks(progress, step.containment.inner) - 1);
+        } else if (kind === 'linesInRegions') {
           add('changes', look.changes);
           add('jagged', look.jagged);
           add('returning', look.returning);
-          add('strangers', look.strangers);
         }
         add('finishedLines', look.finishedBreaks);
         add('crossedOut', countInTheWay(progress, step.containment));
@@ -232,7 +237,7 @@ function lookAt({ grid, open, needed }: Progress, { inner, outer, isWhole }: Con
   return { ...shape, lines: lines.length, breaks, finishedBreaks, startsAtEdge };
 }
 
-type Shape = Record<'changes' | 'jagged' | 'returning' | 'strangers', number>;
+type Shape = Record<'changes' | 'jagged' | 'returning', number>;
 
 function simplest(a: Shape, b: Shape): Shape {
   const weigh = (shape: Shape) =>
@@ -265,13 +270,50 @@ function shapeOf(
       return areKnown && region !== other && (counted.has(region) || counted.has(other));
     }).length;
   });
-  const others = rows.flat().filter((region) => region !== null && !counted.has(region));
   return {
     changes,
     jagged: lines.length > 1 ? shifted / (size * (lines.length - 1)) : 0,
     returning,
-    strangers: new Set(others).size,
   };
+}
+
+/** How many rows or columns across the lines have open cells of these regions and of others. */
+function countMixed({ grid, open }: Progress, { inner, outer }: Containment): number {
+  const { size, groupCells, groupsOf } = grid;
+  const block = new Set(inner.map((group) => groupNumber(size, group)));
+  const across = outer[0]!.kind === 'row' ? 1 : 0;
+  const [inside, outside] = [new Set<number>(), new Set<number>()];
+  for (const line of outer) {
+    for (const cell of groupCells[groupNumber(size, line)]!) {
+      const groups = groupsOf[cell]!;
+      if (open[cell]) (block.has(groups[2]) ? inside : outside).add(groups[across]);
+    }
+  }
+  return [...inside].filter((line) => outside.has(line)).length;
+}
+
+/** How many separate blocks these regions form, going by the borders and not by crosses. */
+function countBlocks({ grid }: Progress, regions: readonly Group[]): number {
+  const { size, groupCells, groupsOf } = grid;
+  const left = new Set(regions.map((group) => groupNumber(size, group)));
+  let blocks = 0;
+  for (const first of left) {
+    blocks++;
+    left.delete(first);
+    const block = [first];
+    for (const region of block) {
+      for (const cell of groupCells[region]!) {
+        const beside = [cell - size, cell + size];
+        if (cell % size > 0) beside.push(cell - 1);
+        if (cell % size < size - 1) beside.push(cell + 1);
+        for (const other of beside) {
+          const next = groupsOf[other]?.[2];
+          if (next !== undefined && left.delete(next)) block.push(next);
+        }
+      }
+    }
+  }
+  return blocks;
 }
 
 /** How many regions would break the rule if their cells weren't crossed out, up to three. */
