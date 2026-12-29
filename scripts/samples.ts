@@ -3,7 +3,7 @@
  * over the scores, and some for each kind of step. Run it after changing the scores:
  *
  *     npm run samples -- 0   # only scores the puzzles in the list again
- *     npm run samples        # also looks for others, in about two minutes
+ *     npm run samples        # also looks for others, in several minutes
  *     npm run samples -- 4   # looks at four times as many puzzles, for rare steps
  *
  * Puzzles already in the list are looked at again, so that rare ones don't get lost.

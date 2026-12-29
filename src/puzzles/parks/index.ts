@@ -4,6 +4,7 @@ import { generatePuzzle } from './generate';
 import { explain } from './explain';
 import { solveLogically } from './logic';
 import { applyMove, findMistakes, initialState, isComplete } from './play';
+import { scoreRoutes } from './routes';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep, ParksVariant } from './types';
 
 export { nextStep } from './logic';
@@ -46,6 +47,7 @@ export const parks: PuzzleLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, P
   countSolutions,
   solveLogically: (puzzle) => solveLogically(puzzle),
   explain,
+  score: (puzzle) => scoreRoutes(puzzle),
   initialState,
   applyMove,
   isComplete,

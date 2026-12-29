@@ -121,9 +121,9 @@ const largeArea = 100;
 /** How much the area matters: halving it does as much as this many equally easy options. */
 const areaWeight = 0.25;
 /** An option counts half as much for every bit that it is harder than the easiest one. */
-const halfGap = 0.5;
+export const halfGap = 0.5;
 /** Options harder than this no longer matter, so the slow ones needn't be looked for. */
-const maxGap = 2;
+export const maxGap = 2;
 
 /** How far above a step's own difficulty repetition can take the score. */
 const headroom = 1;
@@ -408,7 +408,8 @@ export function advance(progress: Progress, step: ParksStep): Progress {
   return after;
 }
 
-const keyOf = ({ open }: Progress) => open.map(Number).join('');
+/** The same for positions in which the same cells are left, however they were reached. */
+export const keyOf = ({ open }: Progress) => open.map(Number).join('');
 
 /**
  * The route that always takes the easiest step. As deductions never undo each other, no
@@ -441,32 +442,45 @@ export function rateRoute(puzzle: RuleSet, route: readonly ParksStep[]): Rated<P
     const others = findOptions(progress, maxGap, difficulty).filter(
       (option) => keyOf(option.after) !== keyOf(after) && isUseful(progress, simple, option),
     );
-    const gaps = others.map((option) => Math.max(0, option.difficulty - difficulty));
-    const weight = gaps.reduce((all, gap) => all + 2 ** (-gap / halfGap), 0);
-    const relief = maxRelief * (1 - 2 ** -weight);
-    // Goes by the number of cells and not by the share of the board, so that sizes compare.
-    const openCells = progress.open.filter(Boolean).length;
-    const searched = Math.min(1, openCells / largeArea) ** areaWeight;
-    const area = (maxRelief - relief) * (1 - searched);
+    const { options, relief, area } = relieve(progress, difficulty, others);
     progress = after;
-    const options = gaps.filter((gap) => gap <= halfGap).length;
     return { ...step, rating: { parts, options, relief, area, total: difficulty - relief - area } };
   });
 }
 
+export const countOpen = ({ open }: Progress) =>
+  open.reduce((count, isOpen) => count + (isOpen ? 1 : 0), 0);
+
+/** What comes off a step's difficulty for the others there are and for the area to search. */
+export function relieve(progress: Progress, difficulty: number, others: readonly Option[]) {
+  const gaps = others.map((option) => Math.max(0, option.difficulty - difficulty));
+  const weight = gaps.reduce((all, gap) => all + 2 ** (-gap / halfGap), 0);
+  const relief = maxRelief * (1 - 2 ** -weight);
+  // Goes by the number of cells and not by the share of the board, so that sizes compare.
+  const searched = Math.min(1, countOpen(progress) / largeArea) ** areaWeight;
+  const area = (maxRelief - relief) * (1 - searched);
+  return { options: gaps.filter((gap) => gap <= halfGap).length, relief, area };
+}
+
 /** The cells that simple steps settle from here. */
-function simpleCells(progress: Progress): Set<number> {
+export function simpleCells(progress: Progress): Set<number> {
   return new Set(
     findSimple(progress).flatMap(({ placed, eliminated }) => [...placed, ...eliminated]),
   );
 }
 
 /** Whether an option leads anywhere: to a piece, or to a cell not in `simple` before it. */
-function isUseful(before: Progress, simple: Set<number>, { step, after }: Option): boolean {
+export function isUseful(before: Progress, simple: Set<number>, { step, after }: Option): boolean {
   if (after.pieces.length > before.pieces.length) return true;
   return [...simpleCells(after)].some(
     (cell) => !simple.has(cell) && !step.eliminated.includes(cell),
   );
+}
+
+/** A step on a route, as far as the score is concerned. */
+export interface Taken {
+  kind: Kind;
+  difficulty: number;
 }
 
 /**
@@ -474,19 +488,22 @@ function isUseful(before: Progress, simple: Set<number>, { step, after }: Option
  * least its own difficulty, and then some of the way to `headroom` above that. So the
  * hardest steps decide, and repetition matters less and less.
  */
-export function scoreRoute(route: readonly Rated<ParksStep>[]): Score {
+export function addUp(route: readonly Taken[]): Score {
   const order = route.map((_, step) => step);
-  order.sort((a, b) => route[a]!.rating.total - route[b]!.rating.total);
+  order.sort((a, b) => route[a]!.difficulty - route[b]!.difficulty);
   const uses = new Map<Kind, number>();
   let total = 0;
   const build = order.map((step) => {
-    const { rating } = route[step]!;
-    const kind = kindOf(route[step]!);
+    const { kind, difficulty } = route[step]!;
     const used = uses.get(kind) ?? 0;
     uses.set(kind, used + 1);
-    total = Math.max(total, rating.total);
-    total += share * 2 ** -used * Math.max(0, rating.total + headroom - total);
+    total = Math.max(total, difficulty);
+    total += share * 2 ** -used * Math.max(0, difficulty + headroom - total);
     return { step, after: total };
   });
   return { total, build };
+}
+
+export function scoreRoute(route: readonly Rated<ParksStep>[]): Score {
+  return addUp(route.map((step) => ({ kind: kindOf(step), difficulty: step.rating.total })));
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
 import { findCounting } from '../src/puzzles/parks/counting';
 import { findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
+import { scoreRoutes } from '../src/puzzles/parks/routes';
 import { placePiece, ruleOut, startProgress, tidyUp } from '../src/puzzles/parks/progress';
 import type { ParksStep, Technique } from '../src/puzzles/parks/types';
 import type { Rated } from '../src/puzzles/types';
@@ -223,5 +224,33 @@ describe('rateRoute', () => {
     expect(large.length).toBeGreaterThan(2);
     expect(large).toEqual(large.toSorted((a, b) => a - b));
     expect(rate('easy-6-k1', 'area')[0]).toBeGreaterThan(large[0]!);
+  });
+});
+
+describe('scoreRoutes', () => {
+  const puzzle = parks.generate('medium-8-k1', 'routes');
+
+  it('always gives a puzzle the same score', () => {
+    expect(scoreRoutes(puzzle)).toBe(scoreRoutes(puzzle));
+  });
+
+  it('follows enough players', () => {
+    for (const seed of ['routes', 'relief', 'area']) {
+      const each = parks.generate('medium-8-k1', seed);
+      expect(Math.abs(scoreRoutes(each) - scoreRoutes(each, 256))).toBeLessThan(0.08);
+    }
+  });
+
+  it('is at least about as difficult as the hardest step nobody can avoid', () => {
+    // Whatever route a player takes, it includes a step this hard, less what can come off.
+    const { easiest } = parks.explain(puzzle);
+    const hardest = Math.max(...easiest.map(({ rating }) => sum(rating.parts)));
+    expect(scoreRoutes(puzzle)).toBeGreaterThan(hardest - 0.6);
+  });
+
+  it('is zero if there are no steps to take', () => {
+    // Every region is a row, so no step says anything.
+    const regions = Array.from({ length: 36 }, (_, cell) => Math.floor(cell / 6));
+    expect(scoreRoutes({ size: 6, k: 1, regions })).toBe(0);
   });
 });

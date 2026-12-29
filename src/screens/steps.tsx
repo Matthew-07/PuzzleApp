@@ -3,7 +3,7 @@ import { restartGame, type Game } from '../game/game';
 import { loadGame, saveGame } from '../game/store';
 import type { AnyPuzzleModule, StepPage } from '../puzzles/module';
 import type { Score } from '../puzzles/types';
-import { explain } from '../puzzles/worker-client';
+import { explain, score as findScore, stopScoring } from '../puzzles/worker-client';
 import { goBack } from '../router';
 import { startRecording } from '../solves/recorder';
 import { Choice } from '../ui/choice';
@@ -35,11 +35,14 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
   const { logic, StepView } = module;
   const [solution, setSolution] = useState<Solution | null>(null);
   const [failed, setFailed] = useState(false);
+  /** The puzzle's own score, which can take seconds. */
+  const [average, setAverage] = useState<number | null>(null);
   const [route, setRoute] = useState<Route>('shortest');
   const [index, setIndex] = useState(0);
   const [isAsking, setIsAsking] = useState(false);
 
   useEffect(() => {
+    let hasLeft = false;
     void (async () => {
       const game = await loadGame(logic.id);
       if (!game) throw new Error('There is no saved game');
@@ -53,10 +56,18 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
         setIndex(lastShown.index);
       }
       setSolution({ game, pages, score });
+      if (hasLeft) return;
+      findScore(logic.id, game.puzzle).then(setAverage, (error: unknown) => {
+        if (!hasLeft) console.warn('Could not score the puzzle', error);
+      });
     })().catch((error: unknown) => {
       console.warn('Could not show the steps', error);
       setFailed(true);
     });
+    return () => {
+      hasLeft = true;
+      stopScoring();
+    };
   }, [logic]);
 
   if (!solution) {
@@ -120,7 +131,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
       }
     >
       <p class="muted centred footnote">
-        Difficulty {score.total.toFixed(2)}
+        Difficulty {average?.toFixed(2) ?? '…'}
         <br />
         {[...counts].map(([title, count]) => `${title} ${count}`).join(' · ')}
       </p>
@@ -179,21 +190,22 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
 }
 
 interface ScoreTableProps {
-  /** Of the easiest route, which the score is based on. */
+  /** Of the easiest route. */
   pages: StepPage[];
   score: Score;
   onSelect: (page: number) => void;
 }
 
-/** Shows how the steps add up to the score, for tuning it. */
+/** Shows how the steps of the easiest route add up, for tuning the score. */
 function ScoreTable({ pages, score, onSelect }: ScoreTableProps) {
   const rated = pages.flatMap((page, index) => (page.rating ? [{ ...page, index }] : []));
   return (
     <details class="score">
-      <summary>How the difficulty adds up</summary>
+      <summary>How the easiest route adds up</summary>
       <p class="muted footnote">
-        The steps of the easiest route, from the easiest to the hardest. Each raises the score to
-        at least its own difficulty, and then a little further.
+        Its steps, from the easiest to the hardest. Each raises the score to at least its own
+        difficulty, and then a little further. The puzzle’s own difficulty is the average over
+        many routes that people could take.
       </p>
       <table>
         <thead>

@@ -40,7 +40,7 @@ export interface Rating {
 
 export type Rated<Step> = Step & { rating: Rating };
 
-/** A puzzle's difficulty, and how the steps of its easiest route add up to it. */
+/** The difficulty of one route, and how its steps add up to it. */
 export interface Score {
   total: number;
   /** From the easiest step to the hardest: its place in the route, and the score after it. */
@@ -50,8 +50,9 @@ export interface Score {
 export interface Explanation<Step> {
   /** Concise, without being much harder than necessary. For showing to a person. */
   shortest: Rated<Step>[];
-  /** Never needs a harder step than necessary. What the score is based on. */
+  /** Never needs a harder step than necessary. */
   easiest: Rated<Step>[];
+  /** Of the easiest route only. The puzzle's own is the average that `score` gives. */
   score: Score;
 }
 
@@ -73,8 +74,10 @@ export interface PuzzleLogic<
   countSolutions(puzzle: Puzzle, limit: number): number;
   /** Solves using only human techniques, easiest first. */
   solveLogically(puzzle: Puzzle): LogicResult<Step>;
-  /** Routes to the solution worth showing to a person, and how difficult it is. */
+  /** Routes to the solution worth showing to a person. */
   explain(puzzle: Puzzle): Explanation<Step>;
+  /** How difficult the puzzle is, over all the ways to go about it. Can take seconds. */
+  score(puzzle: Puzzle): number;
 
   initialState(puzzle: Puzzle): State;
   /** Returns a new state, or the same object if the move changes nothing. */
