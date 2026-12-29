@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "icons": "node scripts/icons.mjs",
     "solves": "rolldown scripts/solves.ts --format esm --platform node -o node_modules/.cache/solves.mjs --log-level warn && node node_modules/.cache/solves.mjs",
+    "analyse": "rolldown scripts/analyse.ts --format esm --platform node -o node_modules/.cache/analyse.mjs --log-level warn && node node_modules/.cache/analyse.mjs",
     "samples": "rolldown scripts/samples.ts --format esm --platform node -o node_modules/.cache/samples.mjs --log-level warn && node node_modules/.cache/samples.mjs"
   },
   "dependencies": {

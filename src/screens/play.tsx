@@ -73,7 +73,8 @@ export function Play({ name, module, settings }: Props) {
   const footer = game.completed ? (
     <div class="finish">
       <p class="finish-title" role="status">
-        Solved in {formatTime(game.elapsedMs)}
+        {/* Knowing the time would sway the answer below. */}
+        {recorder && felt === null ? 'Solved' : `Solved in ${formatTime(game.elapsedMs)}`}
       </p>
       {recorder && (
         <Choice
@@ -88,7 +89,7 @@ export function Play({ name, module, settings }: Props) {
         />
       )}
       <div class="text-buttons">
-        {recorder && (
+        {recorder && felt !== null && (
           <button class="text-button" onClick={() => navigate(`review/${logic.id}`)}>
             Add details
           </button>

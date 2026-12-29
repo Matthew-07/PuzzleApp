@@ -146,9 +146,9 @@ Each step records its **effort**, how much there is to take in compared with oth
 
 On a sample of stuck K=2 boards, only the second limit mattered: also allowing blocking and confinement solved all of them.
 
-**Explaining a solution:** `explain` in the logic module gives two routes, both without redundant steps, and the difficulty score.
+**Explaining a solution:** `explain` in the logic module gives two routes, both without redundant steps.
 
-- **Easiest:** always takes the step with the lowest difficulty (see the score below). No other route gets by with easier steps, so the score is based on it.
+- **Easiest:** always takes the step with the lowest difficulty (see the score below). No other route gets by with easier steps.
 - **Shortest:** always takes the step that settles the most cells for its difficulty, counting everything that follows without thought. No step is more than 0.5 harder than the easiest route needs, and steps that combine groups are only used when looking at one group gives nothing. For showing to a person, and later for hints. It isn't always the shortest possible.
 
 To drop redundant steps, go backwards and leave each one out if the later ones still hold, without getting harder, and still solve the puzzle.
@@ -193,6 +193,10 @@ How hard a puzzle is to carry out for someone who knows every technique. Tuned f
 2. **Other options make a step easier,** by at most 0.6. One that is just as easy takes off 0.3, and it counts half as much for every 0.5 it is harder. Options only count if they lead to different positions and give a piece or a deduction that wasn't there before.
    **So does a smaller area to search.** Halving the number of open cells counts as much as a quarter of an equally easy option, starting from 100 cells. It shares the limit of 0.6 with the options: what comes off is 0.6 × (1 − 2^−options × (open cells / 100)^¼). It goes by the number of cells and not the share of the board, so that sizes compare.
 3. **The hardest steps decide the score.** From the easiest to the hardest, each step raises the score to at least its own difficulty, and then 30% of the way to one point above that. The 30% halves each time the same kind of step is used again. So repetition can outrank a slightly harder step, but never one a point harder.
+
+4. **The score is the average over many routes.** `scoreRoutes` in `routes.ts` sends 32 imaginary players through the puzzle. At every position they split up over the available steps, and a step 0.5 harder is taken by half as many. Each position counts as difficult as its easiest step, and points 1 to 3 give each player's route its score. Players who reach the same position in a different order go on together, which saves most of the work.
+
+   One route alone made the score jump: a tiny change to one kind of step could move a hard step to a place with more or fewer other options. The split doesn't use chance, so a puzzle always gets the same score. With 256 players scores change by about 0.02. It takes under a second for most puzzles with K=1 and several for K=2, so it runs apart from everything else.
 
 Knowing a technique at all is left out of the score. Counting, for example, is easy to carry out but hard to think of. That may instead decide the order in which puzzle sets introduce techniques.
 
@@ -278,7 +282,7 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 - **New game:** size, difficulty and variant. Remembers the last choice.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
-- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the difficulty of each step and how they add up to the puzzle's score. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
+- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
 - **Your solve:** questions about a recorded solve.
 - **Recorded solves:** how many there are, with saving, sending and deleting.
 - **Play it again:** a solved puzzle can be started again from an empty board.
@@ -313,10 +317,11 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 For checking the difficulty score against real play. The format is in `src/solves/types.ts`.
 
 - **Keep what happened, not what it might mean.** Every touch, move, undo and check is kept with its real time, along with the times that the player left the app, came back or paused. Time away, slips and which step a move belongs to are worked out afterwards, so that can be improved and done again for old recordings.
-- **Questions after solving,** all optional: how hard it felt from 1 to 5, whether the player was distracted, and what they spotted after their longest pause. The last one is needed because different techniques can lead to the same marks.
+- **Questions after solving,** all optional: how hard it felt from 1 to 5 (the time and the other questions only appear after that, as knowing the time would sway the answer), whether the player was distracted, and what they spotted after their longest pause. The last one is needed because different techniques can lead to the same marks.
 - **Context:** the full puzzle, the version of the app, whether crosses are automatic, whether the puzzle is played again and whether its score was visible.
 - **Players:** each device makes up a random ID. That tells players apart without knowing who they are. One person with two devices, or who deletes the app, counts as several players.
-- **Collecting:** save to a file, or send to `npm run solves`, which keeps each solve in `data/solves/`. That folder is personal and not in git. The app is on HTTPS, so a phone can only send to an address that has it too.
+- **Collecting:** save to a file, or send to `npm run solves`, which keeps each solve in `data/solves/`. Files saved by the app can also be put there directly. That folder is personal and not in git. The app is on HTTPS, so a phone can only send to an address that has it too.
+- **Comparing:** `npm run analyse` shows how well the scores agree with how hard puzzles felt and with the longest pause, and what the player was looking at during each pause. None of these is the truth. Ratings are swayed by the intended grade, the time taken and recent puzzles, and time also grows with the number of steps, however easy they are. So only change the score for what several of them show over many puzzles.
 - **Before asking others to share theirs:** say what is recorded and why, let them have it deleted, and find somewhere to send it that is always on.
 
 ## 8. Testing

@@ -141,8 +141,11 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
   await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByText(/^2 of \d+: /)).toBeVisible();
 
+  // The puzzle's own difficulty follows once it has been worked out.
+  await expect(page.locator('.footnote').first()).toHaveText(/^Difficulty \d\.\d\d/);
+
   // Choosing a step of the score goes to its page in the easiest route.
-  await page.getByText('How the difficulty adds up').click();
+  await page.getByText('How the easiest route adds up').click();
   await page.getByRole('button', { name: /^\d+: / }).first().click();
   await expect(page.getByLabel('Easiest')).toBeChecked();
   await expect(page.getByText(/^\d+ of \d+: /)).toBeVisible();
@@ -255,8 +258,10 @@ test('a solve is recorded only when asked, with answers, and can be sent', async
     await tap(cell);
     await tap(cell);
   }
-  await expect(page.getByText(/Solved in/)).toBeVisible();
+  // The time stays hidden until after the question that it could sway.
+  await expect(page.locator('.finish-title')).toHaveText('Solved');
   await page.locator('.finish').getByText('4', { exact: true }).click();
+  await expect(page.locator('.finish-title')).toHaveText(/^Solved in \d/);
   await page.getByRole('button', { name: 'Add details' }).click();
   await page.getByText('A little').click();
   await expect(page.locator('.mark-new').first()).toBeVisible();

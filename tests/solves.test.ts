@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { defaultSettings, saveSettings } from '../src/settings/settings';
 import { isBlocked, readAddress } from '../src/solves/export';
 import { deleteSolves, loadSolves, openRecorder, startRecording } from '../src/solves/recorder';
 import { activeTimes, findAnswer, findLongestPause, stateBefore } from '../src/solves/review';
+import { readSolves } from '../scripts/solve-files';
 import type { SolveAction, SolveEvent } from '../src/solves/types';
 
 const open: SolveAction = { type: 'open', session: '', build: '', screen: [1, 1] };
@@ -152,5 +153,24 @@ describe('the program that receives solves', () => {
     expect(await post([{ id: '../../elsewhere', events: [] }])).toBe(400);
     expect(readdirSync(folder)).toEqual([`${id}.json`]);
     expect(stored()).toBe(3);
+  });
+});
+
+describe('a folder of solves', () => {
+  it('can hold files from the app next to single solves, with some in both', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'solves-'));
+    const solve = (id: string, startedAt: number, events: number) => ({
+      id,
+      startedAt,
+      events: Array.from({ length: events }, () => ({ at: 0, type: 'undo' })),
+    });
+    const write = (name: string, content: unknown) =>
+      writeFileSync(join(folder, name), JSON.stringify(content));
+    write('a.json', solve('a', 2, 3));
+    write('first.json', { format: 1, solves: [solve('a', 2, 5), solve('b', 1, 1)] });
+    write('later.json', { format: 1, solves: [solve('a', 2, 4), solve('c', 3, 1)] });
+    const found = readSolves(folder).map(({ id, events }) => [id, events.length]);
+    expect(found).toEqual([['b', 1], ['a', 5], ['c', 1]]);
+    rmSync(folder, { recursive: true });
   });
 });
