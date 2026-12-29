@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createGame, currentState, type Game } from '../src/game/game';
 import { parks } from '../src/puzzles/parks';
 import { defaultSettings, saveSettings } from '../src/settings/settings';
-import { isBlocked, readAddress } from '../src/solves/export';
+import { isBlocked, nameFile, readAddress } from '../src/solves/export';
 import { deleteSolves, loadSolves, openRecorder, startRecording } from '../src/solves/recorder';
 import { activeTimes, findAnswer, findLongestPause, stateBefore } from '../src/solves/review';
 import { readSolves } from '../scripts/solve-files';
@@ -98,6 +98,12 @@ describe('recordings', () => {
     recorder.add(open);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(await loadSolves()).toEqual([]);
+  });
+});
+
+describe('saved files', () => {
+  it('are named after the time they were made, on the player’s own clock', () => {
+    expect(nameFile(new Date(2026, 11, 29, 9, 5, 7))).toBe('solves-2026-12-29-090507.json');
   });
 });
 

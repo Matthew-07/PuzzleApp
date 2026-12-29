@@ -9,9 +9,16 @@ const sentKey = 'solves:sent';
 const pack = (solves: Solve[]): string =>
   JSON.stringify({ format: 1, exportedAt: Date.now(), solves } satisfies SolveExport);
 
+/** Has the player's own time to the second, so that a later file never replaces an earlier one. */
+export function nameFile(now: Date): string {
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  // Not every system allows colons in file names.
+  return `solves-${local.toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '')}.json`;
+}
+
 /** Opens the share sheet, or downloads the file where there is none. */
 export async function saveAsFile(solves: Solve[]): Promise<void> {
-  const name = `solves-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = nameFile(new Date());
   const file = new File([pack(solves)], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
