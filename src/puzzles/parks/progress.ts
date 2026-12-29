@@ -115,12 +115,16 @@ export function allows(
   // This runs millions of times per puzzle, hence the plain loops.
   const row = cell * grid.cellCount;
   for (const other of others) if (grid.touching[row + other] === 1) return false;
+  if (others.length === 0) return true;
   const groups = grid.groupsOf[cell]!;
   for (let kind = 0; kind < 3; kind++) {
     const group = groups[kind]!;
+    const limit = limits[group]!;
+    // There is nothing to count if there is room for all of them.
+    if (others.length < limit) continue;
     let count = 1;
     for (const other of others) if (grid.groupsOf[other]![kind] === group) count++;
-    if (others.length > 0 && count > limits[group]!) return false;
+    if (count > limit) return false;
   }
   return true;
 }

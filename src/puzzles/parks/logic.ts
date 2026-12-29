@@ -195,6 +195,8 @@ export function squeeze(progress: Progress, group: number, maxEffort: number): P
 
 /** Cells that would leave a group without room, split up by how easy that is to see. */
 function findBlocking(progress: Progress, maxEffort: 2 | 3): ParksStep[] {
+  // With one piece per group none is ever partly filled, so there is nothing to overlook.
+  if (maxEffort === 3 && progress.grid.k === 1) return [];
   return unfinishedGroups(progress).flatMap((group) => block(progress, group, maxEffort));
 }
 

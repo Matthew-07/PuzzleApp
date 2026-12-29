@@ -437,8 +437,9 @@ export function rateRoute(puzzle: RuleSet, route: readonly ParksStep[]): Rated<P
     const parts = rateStep(progress, step);
     const difficulty = sum(parts);
     const after = advance(progress, step);
+    const simple = simpleCells(progress);
     const others = findOptions(progress, maxGap, difficulty).filter(
-      (option) => keyOf(option.after) !== keyOf(after) && isUseful(progress, option),
+      (option) => keyOf(option.after) !== keyOf(after) && isUseful(progress, simple, option),
     );
     const gaps = others.map((option) => Math.max(0, option.difficulty - difficulty));
     const weight = gaps.reduce((all, gap) => all + 2 ** (-gap / halfGap), 0);
@@ -453,13 +454,19 @@ export function rateRoute(puzzle: RuleSet, route: readonly ParksStep[]): Rated<P
   });
 }
 
-/** Whether an option leads anywhere: to a piece, or to a cell no simple step gave before. */
-function isUseful(before: Progress, { step, after }: Option): boolean {
+/** The cells that simple steps settle from here. */
+function simpleCells(progress: Progress): Set<number> {
+  return new Set(
+    findSimple(progress).flatMap(({ placed, eliminated }) => [...placed, ...eliminated]),
+  );
+}
+
+/** Whether an option leads anywhere: to a piece, or to a cell not in `simple` before it. */
+function isUseful(before: Progress, simple: Set<number>, { step, after }: Option): boolean {
   if (after.pieces.length > before.pieces.length) return true;
-  const cellsOf = (progress: Progress) =>
-    findSimple(progress).flatMap(({ placed, eliminated }) => [...placed, ...eliminated]);
-  const known = new Set([...cellsOf(before), ...step.eliminated]);
-  return cellsOf(after).some((cell) => !known.has(cell));
+  return [...simpleCells(after)].some(
+    (cell) => !simple.has(cell) && !step.eliminated.includes(cell),
+  );
 }
 
 /**

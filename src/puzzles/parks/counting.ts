@@ -115,38 +115,63 @@ function boundsInside({ indices, bounds }: Spread, mask: number): number {
   return (bounds[mask] = min * 16 + max);
 }
 
-/** Applies the rule to one area. Returns null if it says nothing new. */
-function countArea(progress: Progress, ways: WaysByGroup, area: Area): CountResult | null {
-  const { grid, needed } = progress;
-  const { counted, inside } = area.direction;
-  let total = 0;
-  for (let index = 0; index < grid.size; index++) {
-    if ((area.mask >> index) & 1) total += needed[inside * grid.size + index]!;
+/** Applies the rule to an area. Returns null if it says nothing new. */
+type Counter = (area: Area) => CountResult | null;
+
+/**
+ * Prepares for counting in many areas while each group keeps the same ways. Nearly all
+ * areas say nothing new, so those are recognised without building anything.
+ */
+function counterFor(progress: Progress, ways: WaysByGroup): Counter {
+  const { size } = progress.grid;
+  const groupsFor = new Map<Direction, { group: number; spread: Spread }[]>();
+
+  function prepare(direction: Direction) {
+    const { counted, inside } = direction;
+    const groups: { group: number; spread: Spread }[] = [];
+    for (let group = counted * size; group < (counted + 1) * size; group++) {
+      const own = ways.get(group);
+      if (own) groups.push({ group, spread: spreadOf(progress, own, inside) });
+    }
+    groupsFor.set(direction, groups);
+    return groups;
   }
 
-  const known: NumericBound[] = [];
-  let least = 0;
-  let most = 0;
-  for (let group = counted * grid.size; group < (counted + 1) * grid.size; group++) {
-    const own = ways.get(group);
-    if (!own) continue;
-    const packed = boundsInside(spreadOf(progress, own, inside), area.mask);
-    const min = packed >> 4;
-    const max = packed & 15;
-    if (max === 0) continue;
-    known.push({ group, min, max });
-    least += min;
-    most += max;
-  }
-  // Out of range means the position has no solution, so nothing useful can be said.
-  if (least > total || most < total) return null;
+  return (area) => {
+    const { direction, mask } = area;
+    const groups = groupsFor.get(direction) ?? prepare(direction);
+    let total = 0;
+    for (let rest = mask; rest; rest &= rest - 1) {
+      total += progress.needed[direction.inside * size + 31 - Math.clz32(rest & -rest)]!;
+    }
+    let least = 0;
+    let most = 0;
+    let widest = 0;
+    for (const { spread } of groups) {
+      const packed = boundsInside(spread, mask);
+      const min = packed >> 4;
+      const max = packed & 15;
+      least += min;
+      most += max;
+      if (max - min > widest) widest = max - min;
+    }
+    // Out of range means the position has no solution, so nothing useful can be said.
+    if (least > total || most < total) return null;
+    // The conclusions below only narrow a group's range if it is wider than one of these.
+    if (widest <= most - total && widest <= total - least) return null;
 
-  const concluded = known.flatMap(({ group, min, max }) => {
-    const newMin = Math.max(min, total - (most - max));
-    const newMax = Math.min(max, total - (least - min));
-    return newMin > min || newMax < max ? [{ group, min: newMin, max: newMax }] : [];
-  });
-  return concluded.length > 0 ? { area, total, known, concluded } : null;
+    const known = groups.flatMap(({ group, spread }): NumericBound[] => {
+      const packed = boundsInside(spread, mask);
+      const max = packed & 15;
+      return max > 0 ? [{ group, min: packed >> 4, max }] : [];
+    });
+    const concluded = known.flatMap(({ group, min, max }) => {
+      const newMin = Math.max(min, total - (most - max));
+      const newMax = Math.min(max, total - (least - min));
+      return newMin > min || newMax < max ? [{ group, min: newMin, max: newMax }] : [];
+    });
+    return { area, total, known, concluded };
+  };
 }
 
 function waysWithin(
@@ -316,7 +341,7 @@ export function repeatCounts(progress: Progress, step: ParksStep): ParksStep | n
   if (!ways) return null;
   const chain = step.counts.map(areaOf);
   if (step.technique === 'counting') {
-    const result = countArea(progress, ways, chain[0]!);
+    const result = counterFor(progress, ways)(chain[0]!);
     return result && createCountingStep(progress, ways, result);
   }
   const group = groupNumber(progress.grid.size, step.groups[0]!);
@@ -328,10 +353,11 @@ export function findCounting(progress: Progress, maxEffort: number): ParksStep[]
   const ways = startingWays(progress);
   if (!ways) return [];
   const steps: ParksStep[] = [];
+  const count = counterFor(progress, ways);
   for (const area of areas(progress)) {
     // Effort is never below the size of the area.
     if (area.groupCount > maxEffort) break;
-    const result = countArea(progress, ways, area);
+    const result = count(area);
     if (!result) continue;
     const effort = effortOf(progress.grid, result);
     if (effort > maxEffort) continue;
@@ -366,8 +392,9 @@ export function findLinked(progress: Progress): ParksStep[] {
   for (let depth = 1; depth <= maxDepth; depth++) {
     const next: WaysByGroup = new Map(ways);
     const newLinks = new Map<number, number[]>();
+    const count = counterFor(progress, ways);
     for (const area of areas(progress)) {
-      const result = countArea(progress, ways, area);
+      const result = count(area);
       if (!result) continue;
       let link = -1;
       for (const bound of result.concluded) {
@@ -457,7 +484,7 @@ function follow(progress: Progress, start: WaysByGroup, chain: Area[]) {
   const ways: WaysByGroup = new Map(start);
   const results: CountResult[] = [];
   for (const area of chain) {
-    const result = countArea(progress, ways, area);
+    const result = counterFor(progress, ways)(area);
     if (!result) continue;
     results.push(result);
     for (const bound of result.concluded) {

@@ -1,5 +1,5 @@
 import { describeGroup } from './grid';
-import { allows, commonCells, makeStep, waysFor, type Progress, type Way } from './progress';
+import { commonCells, makeStep, waysFor, type Progress, type Way } from './progress';
 import type { ParksStep } from './types';
 
 /**
@@ -52,9 +52,10 @@ function startImagining(progress: Progress): Imagined | null {
 }
 
 function tryCell(progress: Progress, start: Imagined, cell: number): ParksStep | null {
-  const { forced: all, isStuck } = follow(progress, imagine(progress, start, cell));
+  const first = imagine(progress, start, cell);
+  const { forced: all, isStuck } = follow(progress, first);
   if (!isStuck) return null;
-  const { forced, stuck } = dropUnneeded(progress, start, cell, all);
+  const { forced, stuck } = dropUnneeded(progress, first, all);
   const options = naturalOptions(progress, start, cell, forced[0]);
   const { size } = progress.grid;
   const isPair = ({ group }: Forced) => start.ways.get(group)!.length <= 2;
@@ -109,20 +110,38 @@ function naturalOptions(
 
 function imagine(progress: Progress, before: Imagined, cell: number): Imagined {
   const { grid, needed } = progress;
+  const { pieces } = before;
+  const groups = grid.groupsOf[cell]!;
+  const row = cell * grid.cellCount;
+  const touchesPiece = pieces.some((piece) => grid.touching[row + piece] === 1);
+  /** How many more pieces fit in the cell's row, column and region. */
+  const room = groups.map(
+    (group) =>
+      needed[group]! - 1 - pieces.filter((piece) => grid.groupsOf[piece]!.includes(group)).length,
+  );
+
+  /** Whether a way that doesn't use the cell can still be followed. Runs very often. */
+  function isLeft(way: Way): boolean {
+    for (const other of way) if (grid.touching[row + other] === 1) return false;
+    for (let kind = 0; kind < 3; kind++) {
+      let left = room[kind]!;
+      for (const other of way) {
+        if (grid.groupsOf[other]![kind] === groups[kind] && !pieces.includes(other)) left--;
+      }
+      if (left < 0) return false;
+    }
+    return true;
+  }
+
   const ways: Imagined['ways'] = new Map();
   let stuck: number | null = null;
   for (const [group, current] of before.ways) {
-    const isIn = grid.groupsOf[cell]!.includes(group);
-    const left = current.filter((way) => {
-      if (way.includes(cell)) return true;
-      if (isIn) return false;
-      const others = before.pieces.filter((piece) => !way.includes(piece));
-      return allows(progress, cell, others.length > 0 ? [...way, ...others] : way, needed);
-    });
+    const isUsable = !touchesPiece && !groups.includes(group);
+    const left = current.filter((way) => way.includes(cell) || (isUsable && isLeft(way)));
     ways.set(group, left);
     if (left.length === 0) stuck ??= group;
   }
-  return { pieces: [...before.pieces, cell], ways, stuck };
+  return { pieces: [...pieces, cell], ways, stuck };
 }
 
 /** The position if this cell is ruled out. */
@@ -165,13 +184,12 @@ function follow(progress: Progress, start: Imagined): { forced: Forced[]; isStuc
 /** Leaves out every forced piece that the contradiction doesn't depend on. */
 function dropUnneeded(
   progress: Progress,
-  start: Imagined,
-  cell: number,
+  first: Imagined,
   all: Forced[],
 ): { forced: Forced[]; stuck: number } {
   /** The group left without room if only these pieces are followed, if they are forced. */
   function outcome(chain: Forced[]): number | null {
-    let current = imagine(progress, start, cell);
+    let current = first;
     for (const { cell: next, group } of chain) {
       if (current.stuck !== null) break;
       if (!commonCells(current.ways.get(group)!).includes(next)) return null;
