@@ -82,6 +82,8 @@ const extra = {
   awayFromEdge: 0.4,
   /** Each interruption between the lines. */
   apart: 0.6,
+  /** Each interruption by lines that have all their pieces, also on the way from the edge. */
+  finishedLines: 0.1,
   /** Each region that would be in the way, if its cells weren't crossed out. At most three. */
   crossedOut: 0.25,
   /** Counting rows in columns or the other way round, without any borders to go by. */
@@ -95,6 +97,12 @@ const extra = {
   /** Times 0 to 4 for how unnatural the idea is. */
   unnatural: 0.75,
 };
+
+/**
+ * All there is to check in a count adds less and less, and never more than this together.
+ * Once it takes a careful look anyway, one more thing hardly matters.
+ */
+const maxChecks = 2;
 
 /** Other options make a step easier to find, by at most this. */
 const maxRelief = 0.6;
@@ -139,14 +147,22 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
     case 'counting': {
       if (step.containment) {
         const look = lookAt(progress, step.containment);
+        // What there is to check along the way. Without regions there are no borders.
         add('moreLines', look.lines - 2);
-        add('changes', look.changes);
-        add('jagged', look.jagged);
-        add('returning', look.returning);
-        add('strangers', look.strangers);
+        if (kind !== 'counting') {
+          add('changes', look.changes);
+          add('jagged', look.jagged);
+          add('returning', look.returning);
+          add('strangers', look.strangers);
+        }
+        add('finishedLines', look.finishedBreaks);
+        add('crossedOut', countInTheWay(progress, step.containment));
+        const checks = sum(parts) - start;
+        const reduced = maxChecks * (1 - Math.exp(-checks / maxChecks));
+        if (checks > 0) parts.push({ reason: 'diminishing', value: reduced - checks });
+        // Where the lines are decides how the count can be found at all, so it adds in full.
         if (look.breaks > 0 || !look.startsAtEdge) add('awayFromEdge');
         add('apart', look.breaks);
-        add('crossedOut', countInTheWay(progress, step.containment));
         if (kind === 'counting') add('linesOnly');
         return parts;
       }
@@ -183,19 +199,23 @@ function lookAt({ grid, open, needed }: Progress, { inner, outer, isWhole }: Con
   const lines = (isLines ? inner : outer).map(numberOf).sort((a, b) => a - b);
   const counted = isLines ? areOuter! : areInner!;
 
-  // Lines that have all their pieces are no interruption.
+  // Lines that have all their pieces hardly interrupt.
   const first = lines[0]! - (lines[0]! % size);
   const isBetween = (from: number, to: number) =>
     needed.some((count, line) => line >= from && line < to && count > 0 && !lines.includes(line));
   const breaks = lines.filter((line, at) => at > 0 && isBetween(lines[at - 1]!, line)).length;
+  const [start, end] = [lines[0]! - first, first + size - 1 - lines.at(-1)!];
   const startsAtEdge = !isBetween(first, lines[0]!) || !isBetween(lines.at(-1)!, first + size);
+  const interruptions = lines.filter((line, at) => at > 0 && line > lines[at - 1]! + 1).length;
+  const skipsFromEdge = startsAtEdge && start > 0 && end > 0;
+  const finishedBreaks = interruptions - breaks + (skipsFromEdge ? 1 : 0);
 
   // Crosses can simplify the picture, but the borders under them are still there to go by.
   const isOpen = (cell: number) => open[cell]!;
   const shape = isWhole
     ? simplest(shapeOf(grid, lines, counted, isOpen), shapeOf(grid, lines, counted, () => true))
     : shapeOf(grid, lines, counted, isOpen);
-  return { ...shape, lines: lines.length, breaks, startsAtEdge };
+  return { ...shape, lines: lines.length, breaks, finishedBreaks, startsAtEdge };
 }
 
 type Shape = Record<'changes' | 'jagged' | 'returning' | 'strangers', number>;

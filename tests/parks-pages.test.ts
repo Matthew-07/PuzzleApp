@@ -45,6 +45,7 @@ describe('counting regions', () => {
       'linesInRegions',
       'moreLines',
       'jagged',
+      'diminishing',
     ]);
   });
 });

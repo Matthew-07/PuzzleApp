@@ -183,9 +183,11 @@ How hard a puzzle is to carry out for someone who knows every technique. Tuned f
    - **Counting regions:** the lines contain only as many regions as they need. Starts at 1.25.
    - **Regions in lines:** the regions fit in as many lines as they need, but others can be there too. Starts at 1.75, plus 0.1 for each other region.
 
-   Both add 0.2 for each line beyond two, 0.15 each time a region starts or stops from one line to the next, up to 1 for how much the borders shift between lines (the share of cells that differ), and 0.1 each time a region comes back within a line. Lines away from the edge add 0.4, and each interruption another 0.6. Finished lines don't count as interruptions.
+   Both add 0.2 for each line beyond two, 0.15 each time a region starts or stops from one line to the next, up to 1 for how much the borders shift between lines (the share of cells that differ), and 0.1 each time a region comes back within a line. Lines away from the edge add 0.4, and each interruption another 0.6. Interruptions by finished lines only add 0.1.
 
    Whatever only holds because of crosses adds 0.25 for each region that would otherwise be in the way, up to 0.75. This goes for single lines too.
+
+   For counting, everything there is to check adds less and less together, and never more than 2: a total of 0.5 counts as 0.44, 1 as 0.79 and 2 as 1.26. The position of the lines (away from the edge, or interrupted) always adds in full, because it decides whether the count can be found by going through the lines at all.
 
    Rows against columns start at 2.5. Counting per piece (K=2) starts at 3.5 and adds 0.5 for each group beyond two.
 2. **Other options make a step easier,** by at most 0.6. One that is just as easy takes off 0.3, and it counts half as much for every 0.5 it is harder. Options only count if they lead to different positions and give a piece or a deduction that wasn't there before.
@@ -194,6 +196,8 @@ How hard a puzzle is to carry out for someone who knows every technique. Tuned f
 Knowing a technique at all is left out of the score. Counting, for example, is easy to carry out but hard to think of. That may instead decide the order in which puzzle sets introduce techniques.
 
 Fill always has a difficulty of 0. It takes slightly longer to spot in a row or column than in a region, but too little to affect the score.
+
+**Test puzzles (temporary):** `npm run samples` looks through thousands of puzzles and lists some for each variant, score and kind of hardest step. A screen reached from the new game screen filters them, and can hide the scores for judging puzzles without knowing them. Run it again after changing the scores; a test fails if the list is out of date. Remove `src/samples/` and `scripts/samples.ts` once the scores are settled.
 
 Still to look into: for K=2, splitting a region into 2×2 squares that hold at most one piece each makes many steps easier to see. The solver finds the same deductions, but doesn't rate or explain them that way.
 

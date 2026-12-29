@@ -40,6 +40,9 @@ const reasons: Record<string, string> = {
   strangers: 'other regions in the lines',
   crossedOut: 'crossed-out regions in the way',
   apart: 'the lines are not next to each other',
+  finishedLines: 'finished lines in between',
+  diminishing: 'for checking these together',
+  options: 'other options',
   awayFromEdge: 'not at the edge of the board',
   linesOnly: 'rows against columns',
   moreSquares: 'more squares',
@@ -51,10 +54,15 @@ const reasons: Record<string, string> = {
 
 /** For example "1 blocking + 0.5 starts from a row or column − 0.3 other options". */
 export function describeRating({ parts, relief }: Rating): string {
-  const named = parts.map(
-    ({ reason, value }) => `${round(value)} ${reasons[reason] ?? names[reason as Kind].toLowerCase()}`,
-  );
-  return named.join(' + ') + (relief >= 0.005 ? ` − ${round(relief)} other options` : '');
+  const all = [...parts, { reason: 'options', value: -relief }];
+  return all
+    .filter(({ value }) => Math.abs(value) >= 0.005)
+    .map(({ reason, value }, index) => {
+      const sign = value < 0 ? ' − ' : index > 0 ? ' + ' : '';
+      const name = reasons[reason] ?? names[reason as Kind].toLowerCase();
+      return `${sign}${round(Math.abs(value))} ${name}`;
+    })
+    .join('');
 }
 
 /** At most two decimals, and none that aren't needed. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
 import { findCounting } from '../src/puzzles/parks/counting';
 import { findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
-import { ruleOut, startProgress } from '../src/puzzles/parks/progress';
+import { placePiece, ruleOut, startProgress, tidyUp } from '../src/puzzles/parks/progress';
 import type { ParksStep, Technique } from '../src/puzzles/parks/types';
 import type { Rated } from '../src/puzzles/types';
 
@@ -103,6 +103,29 @@ describe('counting regions', () => {
     expect(rate([...rest, first!, second!])).toBe(atEdge);
     expect(inMiddle).toBeGreaterThan(atEdge);
     expect(apart).toBeGreaterThan(inMiddle);
+  });
+
+  it('hardly minds finished lines in between', () => {
+    // Row 2 has a region of its own in one cell, whose piece finishes the row.
+    const rows = ['000111', '222226', '000111', '022413', '222443', '555433'];
+    const progress = startProgress({
+      size: 6,
+      k: 1,
+      regions: [...rows.join('')].map((region) => Math.min(5, Number(region))),
+    });
+    const rateBoth = (from: typeof progress) =>
+      Math.min(
+        ...findCounting(from, 3)
+          .filter(({ containment }) => containment?.outer[0]!.kind === 'region')
+          .filter(({ containment }) => containment!.inner.map(({ index }) => index).join() === '0,2')
+          .map((step) => sum(rateStep(from, step))),
+      );
+    const open = rateBoth(progress);
+    placePiece(progress, 11);
+    tidyUp(progress);
+    const finished = rateBoth(progress);
+    expect(finished).toBeGreaterThan(atEdge);
+    expect(finished).toBeLessThan(open - 0.5);
   });
 
   it('gets harder with jagged borders, and with regions that come back', () => {
