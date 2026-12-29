@@ -1,16 +1,18 @@
 import type { Rating } from '../../types';
-import type { Bound, Count, Group, ParksStep, Technique } from '../types';
+import { kindOf, type Kind } from '../score';
+import type { Bound, Count, Group, ParksStep } from '../types';
 
 /** Names for `--region-0` onwards in tokens.css. */
 const regionColours = [
   'brown', 'teal', 'pale blue', 'tan', 'purple', 'pink', 'green', 'yellow', 'mauve', 'blue', 'grey',
 ];
 
-const names: Record<Technique, string> = {
+const names: Record<Kind, string> = {
   neighbours: 'Neighbours',
   complete: 'Complete',
   fill: 'Fill',
   confinement: 'Confinement',
+  regionInLine: 'Region in a line',
   squeeze: 'Squeeze',
   blocking: 'Blocking',
   counting: 'Counting',
@@ -19,9 +21,10 @@ const names: Record<Technique, string> = {
   whatIf: 'What if',
 };
 
-export const nameTechnique = (technique: string) => names[technique as Technique] ?? technique;
+export const nameStep = (step: ParksStep) => names[kindOf(step)];
 
 const reasons: Record<string, string> = {
+  afterCrosses: 'only because of crosses',
   sharedLine: 'some cells only share a row or column',
   sharedRegion: 'some cells only share a region',
   tooClose: 'the cells left are too close together',
@@ -39,7 +42,7 @@ const reasons: Record<string, string> = {
 /** For example "1 blocking + 0.5 starts from a row or column − 0.3 other options". */
 export function describeRating({ parts, relief }: Rating): string {
   const named = parts.map(
-    ({ reason, value }) => `${round(value)} ${reasons[reason] ?? nameTechnique(reason).toLowerCase()}`,
+    ({ reason, value }) => `${round(value)} ${reasons[reason] ?? names[reason as Kind].toLowerCase()}`,
   );
   return named.join(' + ') + (relief >= 0.005 ? ` − ${round(relief)} other options` : '');
 }
@@ -136,6 +139,9 @@ export function describeStep(step: ParksStep, size: number): string {
         : `${capital(group)} needs ${step.placed.length} pieces and has only that many open cells left.`;
     case 'confinement': {
       const within = nameGroup(step.within[0]!);
+      if (step.isWhole) {
+        return `${capital(group)} lies entirely in ${within}, so the rest of ${within} is empty.`;
+      }
       return `All the open cells of ${group} are in ${within}, so the rest of ${within} is empty.`;
     }
     case 'squeeze':

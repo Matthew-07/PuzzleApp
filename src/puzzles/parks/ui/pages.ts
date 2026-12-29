@@ -4,7 +4,7 @@ import { findPlacements, placeRound, startProgress, tidyUp, type Placement } fro
 import { isDeduction } from '../prune';
 import type { Rating } from '../../types';
 import type { ParksPuzzle, ParksStep } from '../types';
-import { describeRating, nameTechnique } from './describe';
+import { describeRating, nameStep } from './describe';
 
 /** One picture of the solution: a deduction, some placements, or both. */
 export interface ParksPage extends StepPage {
@@ -73,7 +73,7 @@ export function createPages(
   };
   if (deductions.length > 0) addPlacements();
   deductions.forEach((step, index) => {
-    addPage(nameTechnique(step.technique), step, 1);
+    addPage(nameStep(step), step, 1);
     if (index < deductions.length - 1) addPlacements();
   });
   if (findPlacements(progress).length > 0) addPage('Finishing', null, Infinity);

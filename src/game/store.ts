@@ -1,3 +1,4 @@
+import { randomSeed } from './seed';
 import type { AnyPuzzleLogic } from '../puzzles/types';
 import { generate } from '../puzzles/worker-client';
 import { getValue, setValue } from '../storage/db';
@@ -34,9 +35,4 @@ export async function startGame(logic: AnyPuzzleLogic, variantId: string): Promi
   const game = createGame(logic, variantId, seed, puzzle);
   await Promise.all([saveGame(game), setValue(variantKey(logic.id), variantId)]);
   return game;
-}
-
-/** The only place where chance comes in: everything else follows from the seed. */
-function randomSeed(): string {
-  return [...crypto.getRandomValues(new Uint32Array(2))].map((part) => part.toString(36)).join('');
 }

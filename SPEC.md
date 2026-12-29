@@ -46,6 +46,8 @@ A generated puzzle is accepted only if it has one solution, the logical solver f
 
 **Seeds:** generation uses a seeded random number generator, never `Math.random()`. The same seed, options and `generatorVersion` must give the same puzzle. Saves store the full puzzle as well as the seed, so generator changes never break a game in progress.
 
+**Format:** seeds are short, like `k7f-4xp`, and leave out characters that are easily mixed up, because they get copied by hand to report a puzzle. Any other text works as a seed too.
+
 **Attempts:** a generator retries with seeds derived from the original and counts attempts instead of timing them, so the result doesn't depend on the device. Never quietly return an easier puzzle.
 
 **Queue:** generate on demand in the worker. Parks with K=1 takes well under a second (see section 4), so it needs no queue or offline batches. Add a queue only for a puzzle type that measures slow on the iPhone.
@@ -176,9 +178,9 @@ These are placeholders until the score below is tuned. They don't use it yet.
 
 How hard a puzzle is to carry out for someone who knows every technique. Tuned for K=1 first. All the numbers are first guesses, to be tuned by playing, and are together at the top of `score.ts`.
 
-1. **Each step has a difficulty,** from its technique plus whatever makes that one harder to see. For example, blocking is 1, plus 0.25 or 0.5 if some cells don't touch but only share a line or a region, plus 0.5 if it leaves cells too close together or 1.5 if it relies on a partly filled group, plus 0.5 if the group is a row or column.
+1. **Each step has a difficulty,** from its technique plus whatever makes that one harder to see. For example, a region that lies in one row or column is 1, plus 0.25 if that only holds because of crosses. Blocking is 1, plus 0.25 or 0.5 if some cells don't touch but only share a line or a region, plus 0.5 if it leaves cells too close together or 1.5 if it relies on a partly filled group, plus 0.5 if the group is a row or column.
 2. **Other options make a step easier,** by at most 0.6. One that is just as easy takes off 0.3, and it counts half as much for every 0.5 it is harder. Options only count if they lead to different positions and give a piece or a deduction that wasn't there before.
-3. **The hardest steps decide the score.** From the easiest to the hardest, each step raises the score to at least its own difficulty, and then 30% of the way to one point above that. The 30% halves each time the same technique is used again. So repetition can outrank a slightly harder step, but never one a point harder.
+3. **The hardest steps decide the score.** From the easiest to the hardest, each step raises the score to at least its own difficulty, and then 30% of the way to one point above that. The 30% halves each time the same kind of step is used again. So repetition can outrank a slightly harder step, but never one a point harder.
 
 Knowing a technique at all is left out of the score. Counting, for example, is easy to carry out but hard to think of. That may instead decide the order in which puzzle sets introduce techniques.
 

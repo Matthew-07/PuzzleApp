@@ -173,7 +173,8 @@ export function confine(progress: Progress, group: number, other: number): Parks
   if (!cells.every((cell) => grid.groupsOf[cell]!.includes(other))) return null;
   const eliminated = openCells(progress, other).filter((cell) => !cells.includes(cell));
   if (eliminated.length === 0) return null;
-  const details = { groups: [group], within: [other], evidence: cells, eliminated };
+  const isWhole = grid.groupCells[group]!.every((cell) => grid.groupsOf[cell]!.includes(other));
+  const details = { groups: [group], within: [other], isWhole, evidence: cells, eliminated };
   return makeStep(progress, 'confinement', details);
 }
 

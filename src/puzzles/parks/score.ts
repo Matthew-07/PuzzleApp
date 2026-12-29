@@ -15,9 +15,19 @@ import { findWhatIf } from './what-if';
  * puzzle as difficult as one step that is more than a point harder.
  */
 
-/** Where each technique starts. Steps that aren't listed need no thought. */
-const base: Partial<Record<Technique, number>> = {
+/**
+ * What the score tells apart. A region that lies in one row or column is a confinement to
+ * the solver, but much easier to see than a row whose open cells are all in one region.
+ */
+export type Kind = Technique | 'regionInLine';
+
+export const kindOf = ({ technique, groups }: ParksStep): Kind =>
+  technique === 'confinement' && groups[0]!.kind === 'region' ? 'regionInLine' : technique;
+
+/** Where each kind of step starts. Those that aren't listed need no thought. */
+const base: Partial<Record<Kind, number>> = {
   blocking: 1,
+  regionInLine: 1,
   confinement: 1.5,
   squeeze: 1.5,
   counting: 2,
@@ -27,7 +37,7 @@ const base: Partial<Record<Technique, number>> = {
 };
 
 /** Added when the reasoning starts from a row or column rather than a region. */
-const fromLine: Partial<Record<Technique, number>> = {
+const fromLine: Partial<Record<Kind, number>> = {
   blocking: 0.5,
   confinement: 0.5,
   squeeze: 0.5,
@@ -35,6 +45,8 @@ const fromLine: Partial<Record<Technique, number>> = {
 };
 
 const extra = {
+  /** A region in one line, but only because of the crosses in the rest of it. */
+  afterCrosses: 0.25,
   /** Blocking cells that don't touch, but share a row or column. */
   sharedLine: 0.25,
   sharedRegion: 0.5,
@@ -67,7 +79,7 @@ const maxGap = 2;
 
 /** How far above a step's own difficulty repetition can take the score. */
 const headroom = 1;
-/** How much of the way there each step takes it. Halved for each repeat of a technique. */
+/** How much of the way there each step takes it. Halved for each repeat of its kind. */
 const share = 0.3;
 
 type Parts = Rating['parts'];
@@ -77,13 +89,15 @@ export const sum = (parts: Parts) => parts.reduce((total, { value }) => total + 
 /** What makes this step difficult, apart from how many others there are. */
 export function rateStep(progress: Progress, step: ParksStep): Parts {
   const { technique, effort } = step;
-  const start = base[technique];
+  const kind = kindOf(step);
+  const start = base[kind];
   if (start === undefined) return [];
-  const parts: Parts = [{ reason: technique, value: start }];
+  const parts: Parts = [{ reason: kind, value: start }];
   const add = (reason: keyof typeof extra, times = 1) => {
     if (times > 0) parts.push({ reason, value: extra[reason] * times });
   };
 
+  if (kind === 'regionInLine' && !step.isWhole) add('afterCrosses');
   switch (technique) {
     case 'blocking':
       if (step.reach === 'line') add('sharedLine');
@@ -114,7 +128,7 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
       break;
     }
   }
-  const line = fromLine[technique];
+  const line = fromLine[kind];
   if (line && step.groups[0]!.kind !== 'region') parts.push({ reason: 'fromLine', value: line });
   return parts;
 }
@@ -243,12 +257,13 @@ function isUseful(before: Progress, { step, after }: Option): boolean {
 export function scoreRoute(route: readonly Rated<ParksStep>[]): Score {
   const order = route.map((_, step) => step);
   order.sort((a, b) => route[a]!.rating.total - route[b]!.rating.total);
-  const uses = new Map<Technique, number>();
+  const uses = new Map<Kind, number>();
   let total = 0;
   const build = order.map((step) => {
-    const { technique, rating } = route[step]!;
-    const used = uses.get(technique) ?? 0;
-    uses.set(technique, used + 1);
+    const { rating } = route[step]!;
+    const kind = kindOf(route[step]!);
+    const used = uses.get(kind) ?? 0;
+    uses.set(kind, used + 1);
     total = Math.max(total, rating.total);
     total += share * 2 ** -used * Math.max(0, rating.total + headroom - total);
     return { step, after: total };

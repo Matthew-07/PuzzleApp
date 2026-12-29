@@ -161,6 +161,7 @@ export function makeStep(
     squares: [],
     whatIf: null,
     reach: null,
+    isWhole: false,
     placed: [],
     eliminated: [],
     ...rest,

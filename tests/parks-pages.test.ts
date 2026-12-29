@@ -16,8 +16,18 @@ describe('explain', () => {
     // Reported by the player: a confinement that ruled out one cell was never needed.
     const puzzle = parks.generate('easy-6-k1', 'o4i273sm1gvm');
     expect(parks.explain(puzzle).shortest.map((step) => describeStep(step, 6))).toEqual([
-      'A piece in a crossed cell would rule out every open cell of the purple region.',
-      'A piece in a crossed cell would rule out every open cell of the brown region.',
+      'The purple region lies entirely in row 6, so the rest of row 6 is empty.',
+      'All the open cells of the brown region are in row 5, so the rest of row 5 is empty.',
+    ]);
+  });
+});
+
+describe('a region in one line', () => {
+  it('is explained as such, not as blocking', () => {
+    // Reported by the player: these were shown as blocking, which took three steps.
+    const puzzle = parks.generate('easy-6-k1', '41pnxn1s002dd');
+    expect(parks.explain(puzzle).easiest.map((step) => describeStep(step, 6))).toEqual([
+      'The teal region lies entirely in column 1, so the rest of column 1 is empty.',
     ]);
   });
 });

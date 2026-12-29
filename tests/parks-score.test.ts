@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
-import { findSimple, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
-import { startProgress } from '../src/puzzles/parks/progress';
+import { findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum } from '../src/puzzles/parks/score';
+import { ruleOut, startProgress } from '../src/puzzles/parks/progress';
 import type { ParksStep, Technique } from '../src/puzzles/parks/types';
 import type { Rated } from '../src/puzzles/types';
 
 const step = (technique: Technique, total: number) =>
-  ({ technique, rating: { parts: [], options: 0, relief: 0, total } }) as unknown as Rated<ParksStep>;
+  ({ technique, groups: [{ kind: 'row', index: 0 }], rating: { parts: [], options: 0, relief: 0, total } }) as unknown as Rated<ParksStep>;
 const score = (...steps: Rated<ParksStep>[]) => scoreRoute(steps).total;
 const repeat = (times: number, technique: Technique, total: number) =>
   Array.from({ length: times }, () => step(technique, total));
@@ -58,6 +58,21 @@ describe('rateStep', () => {
     expect(rate(7)).toBe(1);
     // Cell 18 touches 12, but only shares a column with 0 and 6. It doesn't reach 1.
     expect(steps.some(({ eliminated }) => eliminated.includes(18))).toBe(false);
+  });
+
+  it('counts a region in one line as easily as simple blocking, unless it takes crosses', () => {
+    const find = (from: typeof progress, index: number) =>
+      findSimple(from).find(
+        (each) => kindOf(each) === 'regionInLine' && each.groups[0]!.index === index,
+      )!;
+    // Region 2 is row 3 without its first cell.
+    expect(sum(rateStep(progress, find(progress, 2)))).toBe(1);
+    // Region 0 only fits in column 1 once cell 1 is crossed out.
+    const crossed = startProgress({ size: 6, k: 1, regions });
+    ruleOut(crossed, [1]);
+    const step = find(crossed, 0);
+    expect(step.isWhole).toBe(false);
+    expect(sum(rateStep(crossed, step))).toBe(1.25);
   });
 });
 

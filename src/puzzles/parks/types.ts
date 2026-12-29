@@ -133,6 +133,8 @@ export interface ParksStep extends LogicStep<Technique> {
   groups: Group[];
   /** For confinement: the group that `groups` lie inside. */
   within: Group[];
+  /** For confinement: whether all cells lie inside, so that crosses don't come into it. */
+  isWhole: boolean;
   /** The pieces behind `neighbours` and `complete`; otherwise the open cells of `groups`. */
   evidence: number[];
   /** For counting and linked steps, in the order to work them out. */
