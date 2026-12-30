@@ -65,7 +65,7 @@ export function waysFor(progress: Progress, group: number): Way[] {
   return ways;
 }
 
-function findWays(progress: Progress, group: number, limits: readonly number[]): Way[] {
+export function findWays(progress: Progress, group: number, limits: readonly number[]): Way[] {
   const cells = openCells(progress, group);
   const ways: Way[] = [];
   function extend(way: Way, from: number, left: number): void {
@@ -167,6 +167,7 @@ export function makeStep(
     whatIf: null,
     reach: null,
     isWhole: false,
+    usesRoom: false,
     placed: [],
     eliminated: [],
     ...rest,

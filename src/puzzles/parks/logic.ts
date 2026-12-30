@@ -4,6 +4,7 @@ import {
   allows,
   blocks,
   commonCells,
+  findWays,
   makeStep,
   obviousLimits,
   obviousWays,
@@ -205,11 +206,14 @@ export function block(progress: Progress, group: number, maxEffort: 2 | 3): Park
   const isObvious = maxEffort === 2;
   const ways = isObvious ? obviousWays(progress, group) : waysFor(progress, group);
   const limits = isObvious ? obviousLimits(progress, group) : progress.needed;
+  // How it looks to someone who only sees what is too close together.
+  const closeness = progress.needed.map((count, other) => (other === group ? count : Infinity));
+  const closeWays = progress.grid.k > 1 ? findWays(progress, group, closeness) : [];
   const evidence = openCells(progress, group);
   const crossed = progress.grid.groupCells[group]!.filter(
     (cell) => !progress.open[cell] && !progress.pieces.includes(cell),
   );
-  type Kind = Pick<ParksStep, 'effort' | 'reach' | 'isWhole' | 'eliminated'>;
+  type Kind = Pick<ParksStep, 'effort' | 'reach' | 'isWhole' | 'usesRoom' | 'eliminated'>;
   const byKind = new Map<string, Kind>();
   progress.open.forEach((open, cell) => {
     if (!open || !blocks(progress, cell, group, ways, limits)) return;
@@ -219,10 +223,11 @@ export function block(progress: Progress, group: number, maxEffort: 2 | 3): Park
     const effort = !isObvious ? 3 : closesGroup ? 1 : 2;
     const reach = reachOf(progress, cell, evidence, limits);
     const isWhole = !crossed.some((other) => allows(progress, cell, [other], limits));
-    const key = `${effort} ${reach} ${isWhole}`;
+    const usesRoom = effort === 2 && !blocks(progress, cell, group, closeWays, closeness);
+    const key = `${effort} ${reach} ${isWhole} ${usesRoom}`;
     const kind = byKind.get(key);
     if (kind) kind.eliminated.push(cell);
-    else byKind.set(key, { effort, reach, isWhole, eliminated: [cell] });
+    else byKind.set(key, { effort, reach, isWhole, usesRoom, eliminated: [cell] });
   });
   return [...byKind.values()].map((kind) =>
     makeStep(progress, 'blocking', { ...kind, groups: [group], evidence }),

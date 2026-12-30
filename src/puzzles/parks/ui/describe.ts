@@ -31,6 +31,7 @@ const reasons: Record<string, string> = {
   pastCrosses: 'relies on crossed-out cells',
   sharedRegion: 'some cells only share a region',
   tooClose: 'the cells left are too close together',
+  usesRoom: 'the piece leaves another group too little room',
   reducedCapacity: 'another group is partly filled',
   perPiece: 'counting single pieces of a group',
   reversed: 'counting what is possible at most',
@@ -196,6 +197,12 @@ export function describeStep(step: ParksStep, size: number): string {
     case 'blocking':
       if (step.effort === 1) {
         return `A piece in a crossed cell would rule out every open cell of ${group}.`;
+      }
+      if (step.usesRoom) {
+        return (
+          `A piece in a crossed cell would leave too little room for ${group}, ` +
+          'because it also takes a place in a row, column or region that they share.'
+        );
       }
       return step.effort === 2
         ? `A piece in a crossed cell would leave ${group} with cells too close together for the pieces it needs.`

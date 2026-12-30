@@ -105,6 +105,29 @@ describe('rateStep', () => {
   });
 });
 
+describe('blocking with two pieces per group', () => {
+  // A piece in row 7, column 7 leaves row 7 room for only one more. Region 2 has just one open
+  // cell outside that row, which touches the others.
+  const progress = startProgress(parks.generate('hard-9-k2', 'fcp-dkf'));
+  ruleOut(progress, [67]);
+  const steps = findSimple(progress).filter(
+    ({ technique, groups }) => technique === 'blocking' && groups[0]!.kind === 'region',
+  );
+  const reasons = (each: ParksStep) => rateStep(progress, each).map(({ reason }) => reason);
+
+  it('is harder if the imagined piece takes up room that is needed', () => {
+    const found = steps.find(({ groups, eliminated }) => groups[0]!.index === 1 && eliminated.includes(60))!;
+    expect(reasons(found)).toContain('usesRoom');
+    expect(reasons(found)).not.toContain('tooClose');
+  });
+
+  it('is easier if closeness is enough', () => {
+    const close = steps.filter((each) => reasons(each).includes('tooClose'));
+    expect(close.length).toBeGreaterThan(0);
+    for (const each of close) expect(each.usesRoom).toBe(false);
+  });
+});
+
 describe('counting regions', () => {
   // The first two rows contain only regions 0 and 1. The others are here to be moved around.
   const [first, second, ...rest] = ['000111', '000111', '022413', '222443', '552443', '555433'];

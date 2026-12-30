@@ -4,7 +4,9 @@
  *     npm run analyse
  *
  * It reads every file in `data/solves/`, so files saved by the app can simply be put there.
- * Only solves of Parks that were finished without having seen the score are used.
+ * Only solves of Parks in which the score wasn't shown are used. What happens after looking at
+ * the steps doesn't count, because the player had help. Solves that were given up do count
+ * until then.
  *
  * None of what it compares with is the truth. How hard a puzzle felt is swayed by the grade
  * it was meant to have, the time it took and the puzzles before it. Time grows with the
@@ -53,6 +55,9 @@ interface Result {
   puzzle: string;
   variant: string;
   felt: number | undefined;
+  /** Whether the player looked at the steps before the end. */
+  hadHelp: boolean;
+  /** Until the end, or until the player had help. */
   time: number;
   longest: number;
   average: number;
@@ -76,8 +81,13 @@ function usableSolves(): Solve[] {
       puzzleId === parks.id &&
       !start.scoreShown &&
       setup.length === 0 &&
-      events.some(({ type }) => type === 'solved'),
+      findEnd(events) >= 0,
   );
+}
+
+/** The event up to which the player worked alone, or -1 if the solve was simply left. */
+function findEnd(events: Solve['events']): number {
+  return events.findIndex(({ type }) => type === 'solved' || type === 'steps');
 }
 
 function analyse(solve: Solve): Result {
@@ -85,12 +95,13 @@ function analyse(solve: Solve): Result {
   const name = `${solve.variantId} ${solve.seed}`;
   const { easiest, score } = parks.explain(puzzle);
   const pauses = findPauses(solve, puzzle, name);
-  const solved = solve.events.findIndex(({ type }) => type === 'solved');
+  const end = findEnd(solve.events);
   return {
     puzzle: name,
     variant: solve.variantId,
     felt: findAnswer(solve.events, 'felt'),
-    time: activeTimes(solve.events)[solved]!,
+    hadHelp: solve.events[end]!.type === 'steps',
+    time: activeTimes(solve.events)[end]!,
     longest: Math.max(0, ...pauses.map(({ ms }) => ms)),
     average: parks.score(puzzle),
     easiest: toDifficulty(score.total),
@@ -117,13 +128,13 @@ function positionBefore(solve: Solve, puzzle: ParksPuzzle, event: number): Progr
 function findPauses(solve: Solve, puzzle: ParksPuzzle, name: string): Pause[] {
   const { events } = solve;
   const times = activeTimes(events);
-  const solved = events.findIndex(({ type }) => type === 'solved');
+  const end = findEnd(events);
   const pauses: Pause[] = [];
   let position = positionBefore(solve, puzzle, 0);
   let previous = 0;
   /** Time spent on this position, and whether anything new has come of it. */
   let ms = 0;
-  for (let index = 0; index < solved; index++) {
+  for (let index = 0; index < end; index++) {
     const { type } = events[index]!;
     if (type !== 'move' && type !== 'undo' && type !== 'redo') continue;
     const gap = times[index]! - previous;
@@ -184,10 +195,12 @@ function report(results: Result[]): void {
     if (own.length < 8) continue;
     console.log(`${variant ?? 'all'} (${own.length})`);
     const rated = own.filter(({ felt }) => felt !== undefined);
+    // Nobody knows how long the others would have taken.
+    const alone = own.filter(({ hadHelp }) => !hadHelp);
     for (const measure of ['average', 'easiest', 'steps'] as const) {
       const agree = (list: Result[], other: 'felt' | 'longest' | 'time') =>
         rankCorrelation(list.map((each) => each[measure]), list.map((each) => each[other]!)).toFixed(2);
-      console.log(row(`  ${measure}`, agree(rated, 'felt'), agree(own, 'longest'), agree(own, 'time')));
+      console.log(row(`  ${measure}`, agree(rated, 'felt'), agree(alone, 'longest'), agree(alone, 'time')));
     }
   }
 
@@ -228,6 +241,11 @@ function report(results: Result[]): void {
   };
   show('Scored high for how they felt', surprises.slice(0, 6));
   show('Scored low for how they felt', surprises.slice(-6).reverse());
+
+  console.log('\nLooked at the steps before the end');
+  for (const { puzzle, felt, average, time } of results.filter(({ hadHelp }) => hadHelp)) {
+    console.log(`  ${puzzle.padEnd(22)} felt ${felt ?? '-'}, average ${average.toFixed(2)}, after ${seconds(time)}`);
+  }
 }
 
 /** Chains are too varied to list one by one. */

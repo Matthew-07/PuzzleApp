@@ -60,6 +60,8 @@ const extra = {
   sharedRegion: 0.5,
   /** The group keeps open cells, but they are too close together. */
   tooClose: 0.5,
+  /** The same, but only because the imagined piece takes up room in another group. */
+  usesRoom: 1.5,
   /** It only works because another group is partly filled. */
   reducedCapacity: 1.5,
   /** Counting groups that are only partly in the area. */
@@ -156,7 +158,7 @@ export function rateStep(progress: Progress, step: ParksStep): Parts {
       if (step.reach === 'region') add('sharedRegion');
       // Rows and columns always need crosses for this, so `fromLine` already includes it.
       if (!step.isWhole && step.groups[0]!.kind === 'region') add('pastCrosses');
-      if (effort === 2) add('tooClose');
+      if (effort === 2) add(step.usesRoom ? 'usesRoom' : 'tooClose');
       if (effort === 3) add('reducedCapacity');
       break;
     case 'squeeze':

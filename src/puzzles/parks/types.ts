@@ -141,6 +141,11 @@ export interface ParksStep extends LogicStep<Technique> {
    * others is harder than that, and sharing a region harder still.
    */
   reach: Reach | null;
+  /**
+   * For blocking: whether it only works because the imagined piece takes up room in another
+   * group. The cells left would do if closeness was all that mattered.
+   */
+  usesRoom: boolean;
   /** The groups the reasoning starts from. For linked steps, the group it ends with. */
   groups: Group[];
   /** For confinement: the group that `groups` lie inside. */
