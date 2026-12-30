@@ -29,7 +29,7 @@ import { nameStep } from '../src/puzzles/parks/ui/describe';
 import { activeTimes, findAnswer, stateBefore } from '../src/solves/review';
 import type { Solve } from '../src/solves/types';
 import { matchSteps } from './match-steps';
-import { readSolves } from './solve-files';
+import { readOthers, readSolves } from './solve-files';
 
 const folder = 'data/solves';
 /** Moves less than this many ms apart were probably worked out together. */
@@ -76,9 +76,11 @@ function run(index: number, count: number): Promise<Result[]> {
 }
 
 function usableSolves(): Solve[] {
+  const others = readOthers(folder);
   return readSolves(folder).filter(
-    ({ puzzleId, start, setup, events }) =>
+    ({ id, puzzleId, start, setup, events }) =>
       puzzleId === parks.id &&
+      !others.has(id) &&
       !start.scoreShown &&
       setup.length === 0 &&
       findEnd(events) >= 0,

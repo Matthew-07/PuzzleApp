@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Solve, SolveExport } from '../src/solves/types';
 
@@ -17,4 +17,14 @@ export function readSolves(folder: string): Solve[] {
     }
   }
   return [...solves.values()].sort((a, b) => a.startedAt - b.startedAt);
+}
+
+/**
+ * The ids of solves that someone else played on the same device, which nothing in a recording
+ * shows. They are written down by hand in `not-me.txt`, at the start of a line.
+ */
+export function readOthers(folder: string): Set<string> {
+  const path = join(folder, 'not-me.txt');
+  if (!existsSync(path)) return new Set();
+  return new Set(readFileSync(path, 'utf8').split('\n').map((line) => line.split(' ')[0]!));
 }
