@@ -356,7 +356,7 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
 
 test('two fingers zoom a large nonogram without drawing on it', async ({ page }) => {
   await page.goto('/#/new/nonograms');
-  await page.getByText('15×15', { exact: true }).click();
+  await page.getByText('12×12', { exact: true }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.board-input')).toBeVisible();
   const box = (await page.locator('.board-input').boundingBox())!;
@@ -386,15 +386,15 @@ test('two fingers zoom a large nonogram without drawing on it', async ({ page })
   expect((await widthOf()) / before).toBeCloseTo(2.5, 1);
 
   // A tap fills the cell under the finger, and the clues have moved along.
-  const at = point(0.9, 0.1, 3);
+  const at = point(0.85, 0.15, 3);
   await page.touchscreen.tap(at.x, at.y);
   const cell = (await page.locator('.mark-filled').boundingBox())!;
   expect(at.x).toBeGreaterThan(cell.x);
   expect(at.x).toBeLessThan(cell.x + cell.width);
   expect(at.y).toBeGreaterThan(cell.y);
   expect(at.y).toBeLessThan(cell.y + cell.height);
-  // It shows 6 by 6 cells in the middle, from 4.5 on, so this is row 5 and column 9.
-  await expect(page.locator('.mark-filled')).toHaveAttribute('data-cell', String(5 * 15 + 9));
+  // It shows 4.8 by 4.8 cells in the middle, from 3.6 on, so this is row 4 and column 7.
+  await expect(page.locator('.mark-filled')).toHaveAttribute('data-cell', String(4 * 12 + 7));
 });
 
 test('nothing zooms, and the board does not scroll', async ({ page }) => {

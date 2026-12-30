@@ -9,13 +9,13 @@ export type * from './types';
 const generatorVersion = 1;
 
 /** Without difficulties for now: the puzzles are random and not graded. */
-const variants: readonly Variant[] = [5, 10, 15].map((size) => ({ id: `${size}x${size}`, size }));
+const variants: readonly Variant[] = [8, 10, 12].map((size) => ({ id: `${size}x${size}`, size }));
 
 export const nonograms: PuzzleLogic<NonogramPuzzle, NonogramState, NonogramMove> = {
   id: 'nonograms',
   generatorVersion,
   variants,
-  replaced: {},
+  replaced: { '5x5': '8x8', '15x15': '12x12' },
 
   generate(variantId, seed) {
     const variant = variants.find(({ id }) => id === variantId);

@@ -3,7 +3,7 @@ import { toBaseline, type View } from '../../../board/geometry';
 import type { NonogramPuzzle } from '../types';
 
 /** Text size in cells. Cells get smaller on bigger boards, but the numbers must stay readable. */
-const textSize = (size: number) => (size <= 5 ? 0.38 : size <= 10 ? 0.5 : 0.62);
+const textSize = (size: number) => (size <= 8 ? 0.44 : size <= 10 ? 0.5 : 0.56);
 const digitWidth = 0.65;
 const gap = 0.42;
 const lineHeight = 1.12;

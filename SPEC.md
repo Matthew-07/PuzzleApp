@@ -276,7 +276,7 @@ Clues list the lengths of filled runs in each row and column, in order, with at 
 
 ### Variants
 
-5×5, 10×10 and 15×15, without difficulty levels for now. Patterns are **random** in the first version. Keep the pattern source replaceable, so a picture library can be added later.
+8×8, 10×10 and 12×12, without difficulty levels for now. 5×5 turned out to be trivial (6×6 is hardly more work), and 15×15 takes long and barely fits on a phone, with cells of 19 points. It could come back as an occasional long puzzle. Patterns are **random** in the first version. Keep the pattern source replaceable, so a picture library can be added later.
 
 ### Input
 
@@ -286,12 +286,13 @@ Clues list the lengths of filled runs in each row and column, in order, with at 
 - While dragging, the empty corner next to the clues shows how long the run is.
 - Numbers are faded once the player is done with them, right or wrong: all of a line once its runs match, and before that those counted from either edge, as long as every cell up to there is known and each run has a ✕ behind it.
 - Optional auto-✕ for lines that match their clues (off by default, the same setting as for Parks). They can't be painted over, not even by the stroke that makes them appear.
-- At 15×15, two fingers zoom in up to three times and move the board. The clues stay in view, next to their lines. One finger always paints, and what it had started is dropped when a second one comes down. A solved board is shown whole.
+- At 12×12, two fingers zoom in up to three times and move the board. The clues stay in view, next to their lines. One finger always paints, and what it had started is dropped when a second one comes down. A solved board is shown whole.
+- Thicker lines make counting easier. People see up to four things at a glance, so the lines are 4 apart on 8×8 and 12×12, and 5 on 10×10, where 4 doesn't fit.
 
 ### Generation
 
 1. Fill each cell with a chance of 55%.
-2. Accept only if solving one line at a time finishes the puzzle. This also proves the solution is unique. Otherwise try again. About 83% of grids will do at 5×5, 69% at 10×10 and 53% at 15×15, so it takes a few milliseconds.
+2. Accept only if solving one line at a time finishes the puzzle. This also proves the solution is unique. Otherwise try again. More than half of the grids will do at every size, so it takes a few milliseconds.
 
 Later:
 
@@ -369,7 +370,7 @@ Finish and check each stage on a real iPhone before starting the next.
 3. **Parks, K=2:** paired regions, extra techniques and grading. Tune sizes.
 4. **Hints:** the shared two-stage system, using Parks.
 5. **Bridges:** refine the module interface where Parks assumptions leaked in.
-6. **Nonograms:** 5×5 and 10×10 first, then zoom and 15×15.
+6. **Nonograms:** random grids first, then nicer patterns, solving steps and difficulty.
 7. **Polish:** statistics, backup, how-to-play pages, accessibility pass.
 
 ## 10. Not in the first version

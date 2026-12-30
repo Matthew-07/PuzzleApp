@@ -8,7 +8,7 @@ import type { Mark, NonogramMove, NonogramPuzzle, NonogramState } from '../types
 import { Clues, measureClues } from './clues';
 
 /** On smaller boards the cells are large enough as they are. */
-export const canZoom = (size: number) => size >= 15;
+export const canZoom = (size: number) => size >= 12;
 
 /** A finger or mouse button held down. */
 interface Stroke {
@@ -185,12 +185,16 @@ function measureRun(marks: readonly Mark[], { along, move }: Stroke, size: numbe
   return (after < 0 ? size : after) - before - 1;
 }
 
-/** Every fifth line is thicker, to make counting easier. */
+/**
+ * Some lines are thicker, to make counting easier. Up to four cells can be seen at a glance,
+ * so they are four apart if that fits, and otherwise five.
+ */
 function linePaths(size: number): { thin: string; thick: string } {
+  const group = size % 4 === 0 ? 4 : 5;
   let [thin, thick] = ['', ''];
   for (let line = 1; line < size; line++) {
     const path = `M${line} 0v${size}M0 ${line}h${size}`;
-    if (line % 5 === 0) thick += path;
+    if (line % group === 0) thick += path;
     else thin += path;
   }
   return { thin, thick };

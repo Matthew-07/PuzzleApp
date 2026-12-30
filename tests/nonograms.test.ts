@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nonograms, type NonogramPuzzle } from '../src/puzzles/nonograms';
+import { generatePuzzle } from '../src/puzzles/nonograms/generate';
 import {
   findClues,
   findRuns,
@@ -79,7 +80,7 @@ describe.each(nonograms.variants)('$id', ({ id, size }) => {
 
 it('has only one solution, also when counted in full', () => {
   for (let index = 0; index < 10; index++) {
-    const { rows, columns } = nonograms.generate('5x5', `count-${index}`);
+    const { rows, columns } = generatePuzzle(5, `count-${index}`, 1);
     const fitting = rows.map((clue) => allLines(5).filter((row) => findRuns(row).join() === clue.join()));
     const boards = fitting.reduce<boolean[][]>(
       (made, options) => made.flatMap((board) => options.map((row) => [...board, ...row])),
@@ -90,9 +91,14 @@ it('has only one solution, also when counted in full', () => {
   }
 });
 
+it('goes on from sizes that are no longer offered with the closest one', () => {
+  const ids = nonograms.variants.map(({ id }) => id);
+  for (const id of ['5x5', '15x15']) expect(ids).toContain(nonograms.replaced[id]);
+});
+
 it('never changes what a seed gives', () => {
   // If this fails on purpose, increase the generator version.
-  expect(nonograms.generate('5x5', 'k7f-4xp')).toMatchSnapshot();
+  expect(nonograms.generate('8x8', 'k7f-4xp')).toMatchSnapshot();
 });
 
 describe('playing', () => {
