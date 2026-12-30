@@ -58,8 +58,8 @@ function screenFor(route: Route, settings: Settings, onChange: (next: Settings) 
   const { name, module } = findPuzzle(route.puzzleId) ?? {};
   if (!name || !module) return <Home />;
   if (route.screen === 'new') return <NewGame name={name} module={module} />;
-  if (route.screen === 'samples') return <SamplesScreen module={module} />;
+  if (route.screen === 'samples' && module.hasSamples) return <SamplesScreen module={module} />;
   if (route.screen === 'review') return <Review module={module} />;
-  if (route.screen === 'steps') return <Steps name={name} module={module} />;
+  if (route.screen === 'steps' && module.steps) return <Steps name={name} steps={module.steps} />;
   return <Play name={name} module={module} settings={settings} />;
 }

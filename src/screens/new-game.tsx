@@ -16,8 +16,11 @@ const names: Record<Difficulty, string> = {
 
 /** The variant with this mode that is most like the wanted one. Difficulty comes first. */
 function findClosest(variants: readonly Variant[], wanted: Omit<Variant, 'id'>): Variant {
-  const distance = ({ mode, difficulty, size }: Variant) => {
-    const levels = difficulties.indexOf(difficulty) - difficulties.indexOf(wanted.difficulty);
+  const levelOf = ({ difficulty }: Pick<Variant, 'difficulty'>) =>
+    difficulty ? difficulties.indexOf(difficulty) : 0;
+  const distance = (variant: Variant) => {
+    const { mode, size } = variant;
+    const levels = levelOf(variant) - levelOf(wanted);
     return [mode === wanted.mode ? 0 : 1, Math.abs(levels), Math.abs(size - wanted.size)];
   };
   return variants.reduce((best, each) => {
@@ -81,22 +84,24 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
         </>
       }
     >
-      {module.modes.options.length > 1 && (
+      {module.modes && (
         <Choice
           legend={module.modes.legend}
           name="mode"
           options={module.modes.options}
-          value={selected.mode}
+          value={selected.mode ?? null}
           onChange={(mode) => change({ mode })}
         />
       )}
-      <Choice
-        legend="Difficulty"
-        name="difficulty"
-        options={offered.map((value) => ({ value, label: names[value] }))}
-        value={selected.difficulty}
-        onChange={(difficulty) => change({ difficulty })}
-      />
+      {selected.difficulty && (
+        <Choice
+          legend="Difficulty"
+          name="difficulty"
+          options={offered.map((value) => ({ value, label: names[value] }))}
+          value={selected.difficulty}
+          onChange={(difficulty) => change({ difficulty })}
+        />
+      )}
       <Choice
         legend="Board"
         name="board"
@@ -104,9 +109,11 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
         value={selected.id}
         onChange={(id) => setSelected(variants.find((v) => v.id === id)!)}
       />
-      <button class="button" onClick={() => navigate(`samples/${logic.id}`)}>
-        Test puzzles
-      </button>
+      {module.hasSamples && (
+        <button class="button" onClick={() => navigate(`samples/${logic.id}`)}>
+          Test puzzles
+        </button>
+      )}
     </Screen>
   );
 }

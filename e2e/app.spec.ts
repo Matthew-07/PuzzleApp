@@ -283,6 +283,70 @@ test('the board works from the keyboard', async ({ page }) => {
   await expect(page.locator('.mark-cross')).toHaveAttribute('data-cell', '7');
 });
 
+test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Nonograms/ }).click();
+  await expect(page.getByText('Difficulty')).toHaveCount(0);
+  await page.getByText('10×10', { exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  const { puzzle } = (await stored<SavedGame>(page, 'game:nonograms'))!;
+  const { size, solution } = puzzle;
+  const box = (await page.locator('.board-input').boundingBox())!;
+  const at = (row: number, column: number) =>
+    [box.x + (box.width * (column + 0.5)) / size, box.y + (box.height * (row + 0.5)) / size] as const;
+  const filled = page.locator('.mark-filled');
+  const crosses = page.locator('.mark-cross');
+
+  // It stays in the first row, although the mouse doesn't, and can become shorter again.
+  await page.mouse.move(...at(0, 0));
+  await page.mouse.down();
+  await page.mouse.move(...at(0, 2));
+  await page.mouse.move(...at(3, 6));
+  await expect(filled).toHaveCount(7);
+  await expect(page.locator('.stroke-length')).toHaveText('7');
+  await page.mouse.move(...at(1, 3));
+  await page.mouse.up();
+  await expect(filled).toHaveCount(4);
+  await expect(page.locator('.stroke-length')).toHaveCount(0);
+
+  // Crossing out leaves filled cells alone, unless it starts on one, which erases.
+  const tool = page.getByRole('button', { name: 'Cross out' });
+  await tool.click();
+  await expect(page.getByRole('button', { name: 'Clear' })).toBeEnabled();
+  await page.mouse.move(...at(0, 9));
+  await page.mouse.down();
+  await page.mouse.move(...at(0, 0));
+  await page.mouse.up();
+  await expect(crosses).toHaveCount(6);
+  await expect(filled).toHaveCount(4);
+  await page.mouse.click(...at(0, 0));
+  await expect(filled).toHaveCount(3);
+  await tool.click();
+
+  for (let count = 0; count < 3; count++) await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.mark-filled, .mark-cross')).toHaveCount(0);
+
+  const blank = Array.from({ length: size * size }, (_, cell) => cell).find((cell) => !solution.includes(cell))!;
+  const tap = (cell: number) => page.touchscreen.tap(...at(Math.floor(cell / size), cell % size));
+  await tap(blank);
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.locator('.mark-wrong')).toHaveCount(1);
+  await tap(blank);
+
+  await expect
+    .poll(async () => (await stored<SavedGame>(page, 'game:nonograms'))?.position)
+    .toBe(2);
+  await page.reload();
+  await expect(page.locator('.board-input')).toBeVisible();
+  for (const cell of solution) await tap(cell);
+  await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
+  await expect(page.locator('.clue:not(.clue-finished)')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'See the steps' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(filled).toHaveCount(0);
+});
+
 test('nothing zooms, and the board does not scroll', async ({ page }) => {
   await startParks(page);
   await expect(page.locator('.board-surface')).toHaveCSS('touch-action', 'none');

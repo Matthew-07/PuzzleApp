@@ -44,6 +44,8 @@ The shared shell owns navigation, undo/redo, saving, timer, settings, hint displ
 
 A generated puzzle is accepted only if it has one solution, the logical solver finishes it, and its difficulty is the one requested.
 
+A puzzle can start without difficulty levels, prepared lists and solving steps (`ExplainedLogic` and `StepsModule`). The screens then leave those out. It must still have one solution that needs no guessing.
+
 **Seeds:** generation uses a seeded random number generator, never `Math.random()`. The same seed, options and `generatorVersion` must give the same puzzle. Saves store the full puzzle as well as the seed, so generator changes never break a game in progress.
 
 **Format:** seeds are short, like `k7f-4xp`, and leave out characters that are easily mixed up, because they get copied by hand to report a puzzle. Any other text works as a seed too.
@@ -273,24 +275,28 @@ Clues list the lengths of filled runs in each row and column, in order, with at 
 
 ### Variants
 
-Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns are **abstract** at launch. Keep the pattern source replaceable, so a picture library can be added later.
+5×5, 10×10 and 15×15, without difficulty levels for now. Patterns are **random** in the first version. Keep the pattern source replaceable, so a picture library can be added later.
 
 ### Input
 
-- A fill/✕ toggle sits within thumb reach. Tap or drag to paint.
-- The first cell of a drag decides whether the stroke paints or erases. A stroke never overwrites cells of the opposite kind.
-- Lock each stroke to the row or column it starts moving along.
-- Show a run-length counter while dragging.
-- Grey out clues that are certainly satisfied by the player's marks.
-- Optional auto-✕ for completed lines (off by default).
-- At 15×15, support pinch zoom and two-finger pan, with clues staying visible. One finger always paints.
+- A ✕ button switches between filling and crossing out. Tap or drag to paint.
+- A stroke that starts on an empty cell paints. One that starts on a mark erases marks of that kind. It never changes cells that look different from the first one.
+- Each stroke stays in the row or column it starts moving along, and gets shorter again when going back.
+- While dragging, the empty corner next to the clues shows how long the run is.
+- The clues of a line are faded once its runs match them, right or wrong.
+- Optional auto-✕ for lines that match their clues (off by default, the same setting as for Parks).
+- Later, at 15×15: support pinch zoom and two-finger pan, with clues staying visible. One finger always paints.
 
 ### Generation
 
-1. Generate a pattern from random noise with smoothing, often using mirror or rotational symmetry, so it looks deliberate.
-2. Reject patterns that are too full, too empty, noisy or have many blank lines.
-3. Accept only if solving one line at a time finishes the puzzle. This also proves the solution is unique.
-4. Grade by the number of solving passes, how many lines are useful at each point, and how much overlap reasoning is needed.
+1. Fill each cell with a chance of 55%.
+2. Accept only if solving one line at a time finishes the puzzle. This also proves the solution is unique. Otherwise try again. About 83% of grids will do at 5×5, 69% at 10×10 and 53% at 15×15, so it takes a few milliseconds.
+
+Later:
+
+- Smooth the noise, often with mirror or rotational symmetry, so patterns look deliberate. Reject those that are too full, too empty, noisy or have many blank lines.
+- Solving steps and hints.
+- Grade by the number of solving passes, how many lines are useful at each point, and how much overlap reasoning is needed.
 
 ## 7. Shared interface
 

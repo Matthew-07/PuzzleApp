@@ -1,4 +1,4 @@
-import type { LogicResult, LogicStep, Variant } from '../types';
+import type { Difficulty, LogicResult, LogicStep, Variant } from '../types';
 
 export interface ParksPuzzle {
   size: number;
@@ -11,6 +11,8 @@ export interface ParksPuzzle {
 }
 
 export interface ParksVariant extends Variant {
+  mode: string;
+  difficulty: Difficulty;
   k: number;
 }
 

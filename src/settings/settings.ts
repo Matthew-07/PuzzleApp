@@ -5,7 +5,7 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 export interface Settings {
   version: 1;
   theme: ThemeChoice;
-  /** Draw crosses that follow from the pieces placed. */
+  /** Draw crosses that follow from the player's marks. */
   autoCross: boolean;
   /** Keep a recording of every solve on this device, see `src/solves/`. */
   recordSolves: boolean;

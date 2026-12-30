@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { restartGame, type Game } from '../game/game';
 import { loadGame, saveGame } from '../game/store';
-import type { AnyPuzzleModule, StepPage } from '../puzzles/module';
+import type { AnyStepsModule, StepPage } from '../puzzles/module';
 import type { Score } from '../puzzles/types';
 import { explain, score as findScore, stopScoring } from '../puzzles/worker-client';
 import { goBack } from '../router';
@@ -31,8 +31,8 @@ const nameOptions = (count: number) =>
   count === 0 ? 'no others as easy' : `${count} ${count === 1 ? 'other' : 'others'} about as easy`;
 
 /** Goes through the logical solution of the saved game, one page at a time. */
-export function Steps({ name, module }: { name: string; module: AnyPuzzleModule }) {
-  const { logic, StepView } = module;
+export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) {
+  const { logic, StepView } = steps;
   const [solution, setSolution] = useState<Solution | null>(null);
   const [failed, setFailed] = useState(false);
   /** The puzzle's own score, which can take seconds. */
@@ -48,8 +48,8 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
       if (!game) throw new Error('There is no saved game');
       const { shortest, easiest, score } = await explain(logic.id, game.puzzle);
       const pages = {
-        shortest: module.createPages(game.puzzle, shortest),
-        easiest: module.createPages(game.puzzle, easiest),
+        shortest: steps.createPages(game.puzzle, shortest),
+        easiest: steps.createPages(game.puzzle, easiest),
       };
       if (lastShown?.seed === game.seed && lastShown.index < pages[lastShown.route].length) {
         setRoute(lastShown.route);
@@ -97,7 +97,7 @@ export function Steps({ name, module }: { name: string; module: AnyPuzzleModule 
   /** Puts the position before this step on the board, to look for other ways to go on. */
   async function playFromHere(): Promise<void> {
     try {
-      const next = restartGame(logic, game, module.movesBefore(page!));
+      const next = restartGame(logic, game, steps.movesBefore(page!));
       await saveGame(await startRecording(next, { source: 'step', scoreShown: true }));
       goBack();
     } catch (error) {

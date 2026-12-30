@@ -1,6 +1,8 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadGame, loadVariant, startNewGame } from '../src/game/store';
+import { findLogic } from '../src/puzzles/logic';
+import { nonograms } from '../src/puzzles/nonograms';
 import { parks } from '../src/puzzles/parks';
 import { gradedVariants } from '../src/puzzles/parks/graded';
 import { loadPrepared, pickSeed } from '../src/puzzles/prepared';
@@ -8,8 +10,8 @@ import { getValue, setValue } from '../src/storage/db';
 
 // The worker needs a browser.
 vi.mock('../src/puzzles/worker-client', () => ({
-  generate: (_: string, variantId: string, seed: string) =>
-    Promise.resolve(parks.generate(variantId, seed)),
+  generate: (puzzleId: string, variantId: string, seed: string) =>
+    Promise.resolve(findLogic(puzzleId).generate(variantId, seed)),
 }));
 
 describe('pickSeed', () => {
@@ -34,7 +36,7 @@ describe('startNewGame', () => {
 
   it('starts a listed puzzle, and remembers it and the variant', async () => {
     const { seed, variantId } = await startNewGame(parks, 'k1-easy-6');
-    const listed = (await loadPrepared('parks'))[variantId]!.map(([each]) => each);
+    const listed = (await loadPrepared('parks'))![variantId]!.map(([each]) => each);
     expect(listed).toContain(seed);
     expect(await loadGame('parks')).toMatchObject({ seed, variantId });
     expect(await loadVariant(parks)).toBe('k1-easy-6');
@@ -42,6 +44,14 @@ describe('startNewGame', () => {
     const next = await startNewGame(parks, 'k1-easy-6');
     expect(next.seed).not.toBe(seed);
     expect(await getValue('played:parks')).toEqual({ 'k1-easy-6': [seed, next.seed] });
+  });
+
+  it('takes any seed for puzzles without a list', async () => {
+    const { seed } = await startNewGame(nonograms, '10x10');
+    expect(await loadGame('nonograms')).toMatchObject({ seed, variantId: '10x10' });
+    expect(await loadVariant(nonograms)).toBe('10x10');
+    expect((await startNewGame(nonograms, '10x10')).seed).not.toBe(seed);
+    expect(await getValue('played:nonograms')).toBeUndefined();
   });
 
   it('goes on from a variant that is no longer offered with the closest level', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { cellAt, cellsBetween, type Cell } from '../../../board/geometry';
+import { useCursor } from '../../../board/use-cursor';
 import type { BoardProps } from '../../module';
 import { applyMove, ruledOutCells, visibleOutlines } from '../play';
 import type { Mark, ParksMove, ParksPuzzle, ParksState } from '../types';
@@ -34,8 +35,6 @@ export function ParksBoard({
   const stroke = useRef<Stroke | null>(null);
   /** A drag in progress. It becomes a move, and one step to undo, when it ends. */
   const [preview, setPreview] = useState<ParksMove | null>(null);
-  /** Where the keyboard is, once it has been used. */
-  const [cursor, setCursor] = useState<number | null>(null);
   /** The id of the outline that taps change. It may be gone, such as after undoing it. */
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -83,6 +82,7 @@ export function ParksBoard({
   }
 
   const tap = (cell: number) => (isToolOn ? tapOutline(cell) : cycle(cell));
+  const { cursor, hideCursor, keys } = useCursor(size, locked, tap);
 
   function cycle(cell: number): void {
     // An automatic cross looks like a cross, so a tap on it goes on to a piece.
@@ -103,7 +103,7 @@ export function ParksBoard({
     const cell = locate(event);
     if (locked || !cell || stroke.current || event.button !== 0) return;
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
-    setCursor(null);
+    hideCursor();
     // A drag from an empty cell marks; from a cross it clears. Pieces never change.
     const from = marks[indexOf(cell)];
     const paint = from === 'empty' ? 'cross' : from === 'cross' ? 'empty' : null;
@@ -161,26 +161,8 @@ export function ParksBoard({
   // A drag must not outlive the puzzle it started on, or the tool it started with.
   useEffect(onPointerCancel, [puzzle, isToolOn]);
 
-  function onKeyDown(event: KeyboardEvent): void {
-    if (locked || event.ctrlKey || event.metaKey || event.altKey) return;
-    const at = cursor ?? 0;
-    const row = rowOf(at, size);
-    const column = columnOf(at, size);
-    const moves: Record<string, number> = {
-      ArrowUp: row > 0 ? at - size : at,
-      ArrowDown: row < size - 1 ? at + size : at,
-      ArrowLeft: column > 0 ? at - 1 : at,
-      ArrowRight: column < size - 1 ? at + 1 : at,
-    };
-    const target = moves[event.key];
-    if (target !== undefined) setCursor(cursor === null ? at : target);
-    else if ((event.key === ' ' || event.key === 'Enter') && cursor !== null) tap(cursor);
-    else return;
-    event.preventDefault();
-  }
-
   return (
-    <div class="board-keys" tabIndex={0} onKeyDown={onKeyDown} onBlur={() => setCursor(null)}>
+    <div class="board-keys" {...keys}>
       <Drawing puzzle={puzzle} label={`Parks board, ${size} by ${size}`}>
         {outlines.map(({ id, colour, left }, index) => {
           const isSelected = id === current?.id;

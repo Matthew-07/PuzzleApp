@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { nonograms, type NonogramPuzzle } from '../src/puzzles/nonograms';
+import {
+  findClues,
+  findRuns,
+  solveByLines,
+  solveLine,
+  type Known,
+} from '../src/puzzles/nonograms/lines';
+import { findFinished } from '../src/puzzles/nonograms/play';
+
+const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
+
+/** Every way to fill a line. */
+const allLines = (length: number) =>
+  Array.from({ length: 2 ** length }, (_, bits) =>
+    Array.from({ length }, (_, at) => ((bits >> at) & 1) === 1),
+  );
+
+it('finds the runs of a line', () => {
+  expect(findRuns([true, true, false, true])).toEqual([2, 1]);
+  expect(findRuns([false, true, true])).toEqual([2]);
+  expect(findRuns([false, false])).toEqual([]);
+});
+
+describe('solveLine', () => {
+  it('agrees with trying every way to fill the line', () => {
+    for (const length of [1, 2, 5, 7]) {
+      const lines = allLines(length);
+      const byClue = Map.groupBy(lines, (line) => findRuns(line).join());
+      for (const [clue, ways] of byClue) {
+        const runs = clue === '' ? [] : clue.split(',').map(Number);
+        // Each cell unknown, or known from one of the ways or from any other line.
+        for (let index = 0; index < 60; index++) {
+          const source = index % 2 ? ways[index % ways.length]! : lines[(index * 7) % lines.length]!;
+          const line: Known[] = source.map((each, at) => ((index * 5) >> at) & 1 ? each : null);
+          const possible = ways.filter((way) =>
+            way.every((each, at) => line[at] === null || line[at] === each),
+          );
+          const expected = line.map((_, at) => {
+            const values = new Set(possible.map((way) => way[at]!));
+            return values.size === 1 ? [...values][0]! : null;
+          });
+          expect(solveLine(runs, line), `${clue} in ${line.join()}`).toEqual(
+            possible.length > 0 ? expected : null,
+          );
+        }
+      }
+    }
+  });
+});
+
+describe('solveByLines', () => {
+  it('leaves cells open if there are several solutions', () => {
+    // Either diagonal of a 2×2 board.
+    expect(solveByLines([[1], [1]], [[1], [1]])).toEqual([null, null, null, null]);
+  });
+
+  it('reports clues that cannot be met', () => {
+    expect(() => solveByLines([[2], []], [[], []])).toThrow('contradict');
+  });
+});
+
+describe.each(nonograms.variants)('$id', ({ id, size }) => {
+  it('gives puzzles with one solution that need no guesses', () => {
+    for (let index = 0; index < count; index++) {
+      const { rows, columns, solution } = nonograms.generate(id, `test-${index}`);
+      const filled = Array.from({ length: size * size }, (_, cell) => solution.includes(cell));
+      expect(findClues(filled, size)).toEqual({ rows, columns });
+      expect(solveByLines(rows, columns)).toEqual(filled);
+    }
+  });
+
+  it('gives the same puzzle for the same seed only', () => {
+    expect(nonograms.generate(id, 'a')).toEqual(nonograms.generate(id, 'a'));
+    expect(nonograms.generate(id, 'a')).not.toEqual(nonograms.generate(id, 'b'));
+  });
+});
+
+it('has only one solution, also when counted in full', () => {
+  for (let index = 0; index < 10; index++) {
+    const { rows, columns } = nonograms.generate('5x5', `count-${index}`);
+    const fitting = rows.map((clue) => allLines(5).filter((row) => findRuns(row).join() === clue.join()));
+    const boards = fitting.reduce<boolean[][]>(
+      (made, options) => made.flatMap((board) => options.map((row) => [...board, ...row])),
+      [[]],
+    );
+    const solutions = boards.filter((board) => findClues(board, 5).columns.join('|') === columns.join('|'));
+    expect(solutions).toHaveLength(1);
+  }
+});
+
+it('never changes what a seed gives', () => {
+  // If this fails on purpose, increase the generator version.
+  expect(nonograms.generate('5x5', 'k7f-4xp')).toMatchSnapshot();
+});
+
+describe('playing', () => {
+  // # # .
+  // . . .
+  // # . #
+  const puzzle: NonogramPuzzle = {
+    size: 3,
+    rows: [[2], [], [1, 1]],
+    columns: [[1, 1], [1], [1]],
+    solution: [0, 1, 6, 8],
+  };
+  const start = nonograms.initialState(puzzle);
+  const mark = (cells: number[], kind: 'empty' | 'cross' | 'filled', state = start) =>
+    nonograms.applyMove(puzzle, state, { cells, mark: kind });
+
+  it('returns the same state when nothing changes', () => {
+    const next = mark([3], 'cross');
+    expect(mark([3], 'cross', next)).toBe(next);
+    expect(mark([], 'filled', next)).toBe(next);
+    expect(start.marks.every((each) => each === 'empty')).toBe(true);
+  });
+
+  it('is complete with exactly the right cells, whatever is crossed out', () => {
+    const done = mark([0, 1, 6, 8], 'filled');
+    expect(nonograms.isComplete(puzzle, mark([0, 1, 6], 'filled'))).toBe(false);
+    expect(nonograms.isComplete(puzzle, done)).toBe(true);
+    expect(nonograms.isComplete(puzzle, mark([2, 4], 'cross', done))).toBe(true);
+    expect(nonograms.isComplete(puzzle, mark([4], 'filled', done))).toBe(false);
+  });
+
+  it('reports wrong filled cells and wrong crosses only', () => {
+    const state = mark([1, 2], 'cross', mark([0, 4], 'filled'));
+    expect(nonograms.findMistakes(puzzle, state)).toEqual([{ cell: 1 }, { cell: 4 }]);
+  });
+
+  it('knows which lines match their clue', () => {
+    expect(findFinished(puzzle, start)).toEqual({
+      rows: [false, true, false],
+      columns: [false, false, false],
+    });
+    expect(findFinished(puzzle, mark([0, 1], 'filled'))).toEqual({
+      rows: [true, true, false],
+      columns: [false, true, false],
+    });
+  });
+});

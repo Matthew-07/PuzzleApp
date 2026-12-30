@@ -321,6 +321,50 @@ h1 {
   stroke-dasharray: 0.1 0.09;
 }
 
+/* Nonograms. */
+.board-paper {
+  fill: var(--region-10);
+}
+
+.mark-filled {
+  fill: var(--board-ink);
+}
+
+.mark-filled.mark-wrong {
+  fill: var(--mark-wrong);
+}
+
+.mark-filled.mark-new {
+  fill: var(--mark-new);
+}
+
+.clue {
+  fill: var(--text);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.clue-rows {
+  text-anchor: end;
+}
+
+.clue text,
+.stroke-length {
+  dominant-baseline: central;
+}
+
+.clue-finished {
+  opacity: 0.4;
+}
+
+/* How long the run being drawn is, in the corner that the clues leave empty. */
+.stroke-length {
+  fill: var(--accent);
+  font: 700 1.1px var(--font-body);
+  text-anchor: middle;
+}
+
 /* Notes that exactly one of these cells has a piece. The colour is set for each. */
 .outline {
   fill: none;

@@ -1,4 +1,4 @@
-import type { PuzzleLogic } from '../types';
+import type { ExplainedLogic } from '../types';
 import { countSolutions } from './exhaustive';
 import { generatePuzzle } from './generate';
 import { explain } from './explain';
@@ -17,7 +17,7 @@ export type * from './types';
 /** Increase whenever the same seed would give a different puzzle, including by grading. */
 const generatorVersion = 1;
 
-export const parks: PuzzleLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, ParksVariant> = {
+export const parks: ExplainedLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, ParksVariant> = {
   id: 'parks',
   generatorVersion,
   variants,

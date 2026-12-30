@@ -27,7 +27,8 @@ export function SettingsScreen({ settings, onChange }: Props) {
       <label class="switch">
         <span>
           <strong>Automatic crosses</strong>
-          <span class="muted">In Parks, cross out cells that the placed pieces rule out.</span>
+          <span class="muted">Cross out cells that your marks rule out: around pieces in Parks, and in finished lines
+            in Nonograms.</span>
         </span>
         <input
           type="checkbox"

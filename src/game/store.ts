@@ -5,6 +5,7 @@ import { loadPrepared, pickSeed } from '../puzzles/prepared';
 import { generate } from '../puzzles/worker-client';
 import { getValue, setValue } from '../storage/db';
 import { createGame, type Game } from './game';
+import { randomSeed } from './seed';
 
 /** There is one saved game for each type of puzzle. */
 const gameKey = (puzzleId: string) => `game:${puzzleId}`;
@@ -32,7 +33,7 @@ export async function loadVariant({ id, replaced }: AnyPuzzleLogic): Promise<str
   return typeof stored === 'string' ? (replaced[stored] ?? stored) : null;
 }
 
-/** Starts a prepared puzzle that the player hasn't had yet. */
+/** Starts a puzzle that the player hasn't had yet, a prepared one if there are any. */
 export async function startNewGame(logic: AnyPuzzleLogic, wanted: string): Promise<Game> {
   const variantId = logic.replaced[wanted] ?? wanted;
   const [prepared, stored] = await Promise.all([
@@ -41,14 +42,14 @@ export async function startNewGame(logic: AnyPuzzleLogic, wanted: string): Promi
   ]);
   const played = (stored ?? {}) as Record<string, string[]>;
   const own = played[variantId] ?? [];
-  const seeds = (prepared[variantId] ?? []).map(([seed]) => seed);
-  const seed = pickSeed(seeds, own, Math.random());
+  const seeds = (prepared?.[variantId] ?? []).map(([seed]) => seed);
+  const seed = prepared ? pickSeed(seeds, own, Math.random()) : randomSeed();
   const game = await startGame(logic, variantId, seed, { source: 'new', scoreShown: false });
+  await setValue(variantKey(logic.id), variantId);
+  // Random seeds hardly ever come back, so there is no need to remember them.
+  if (!prepared) return game;
   const others = own.filter((each) => each !== seed);
-  await Promise.all([
-    setValue(playedKey(logic.id), { ...played, [variantId]: [...others, seed] }),
-    setValue(variantKey(logic.id), variantId),
-  ]);
+  await setValue(playedKey(logic.id), { ...played, [variantId]: [...others, seed] });
   return game;
 }
 

@@ -1,15 +1,14 @@
 /** Seeds of puzzles found beforehand, with their scores, for every variant of a puzzle. */
 export type PreparedList = Record<string, [seed: string, score: number][]>;
 
-/** Loaded only when needed. */
+/** Only for puzzles that need them. Loaded when needed. */
 const lists: Record<string, () => Promise<unknown>> = {
   parks: () => import('./parks/prepared.json').then((module) => module.default),
 };
 
-export async function loadPrepared(puzzleId: string): Promise<PreparedList> {
-  const load = lists[puzzleId];
-  if (!load) throw new Error(`No puzzles prepared for ${puzzleId}`);
-  return (await load()) as PreparedList;
+/** Null for puzzles that are made from any seed. */
+export async function loadPrepared(puzzleId: string): Promise<PreparedList | null> {
+  return ((await lists[puzzleId]?.()) ?? null) as PreparedList | null;
 }
 
 /**

@@ -1,11 +1,18 @@
+import { nonograms } from './nonograms';
 import { parks } from './parks';
-import type { AnyPuzzleLogic } from './types';
+import type { AnyExplainedLogic, AnyPuzzleLogic } from './types';
 
 /** The logic of every playable puzzle, without anything that needs a page. */
-const logics: readonly AnyPuzzleLogic[] = [parks];
+const logics: readonly AnyPuzzleLogic[] = [parks, nonograms];
 
 export function findLogic(id: string): AnyPuzzleLogic {
   const logic = logics.find((candidate) => candidate.id === id);
   if (!logic) throw new Error(`Unknown puzzle: ${id}`);
   return logic;
+}
+
+export function findExplainedLogic(id: string): AnyExplainedLogic {
+  const logic = findLogic(id);
+  if (!('explain' in logic)) throw new Error(`${id} can't be explained`);
+  return logic as AnyExplainedLogic;
 }

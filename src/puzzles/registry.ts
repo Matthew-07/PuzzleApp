@@ -1,4 +1,5 @@
 import type { AnyPuzzleModule } from './module';
+import { nonogramsModule } from './nonograms/ui/module';
 import { parksModule } from './parks/ui/module';
 
 export interface PuzzleInfo {
@@ -13,7 +14,12 @@ export interface PuzzleInfo {
 export const puzzles: readonly PuzzleInfo[] = [
   { id: 'parks', name: 'Parks', tagline: 'Rows, columns and regions', module: parksModule },
   { id: 'bridges', name: 'Bridges', tagline: 'Connect every island' },
-  { id: 'nonograms', name: 'Nonograms', tagline: 'Fill cells from the clues' },
+  {
+    id: 'nonograms',
+    name: 'Nonograms',
+    tagline: 'Fill cells from the clues',
+    module: nonogramsModule,
+  },
 ];
 
 export function findPuzzle(id: string): PuzzleInfo | undefined {

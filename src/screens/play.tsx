@@ -72,6 +72,7 @@ export function Play({ name, module, settings }: Props) {
     recorder?.add({ type: 'steps' });
     navigate(`steps/${logic.id}`);
   };
+  const removeLabel = isToolOn ? tool?.removeLabel : undefined;
   const clearMove = module.clearMove(game.puzzle);
   const isEmpty = logic.applyMove(game.puzzle, state, clearMove) === state;
 
@@ -104,9 +105,11 @@ export function Play({ name, module, settings }: Props) {
         </button>
       </div>
       <div class="controls">
-        <button class="button" onClick={showSteps}>
-          See the steps
-        </button>
+        {module.steps && (
+          <button class="button" onClick={showSteps}>
+            See the steps
+          </button>
+        )}
         <button class="button button-primary" onClick={() => void restart(game.variantId)}>
           Next puzzle
         </button>
@@ -120,9 +123,9 @@ export function Play({ name, module, settings }: Props) {
     <div class="controls">
       <button
         class="control"
-        aria-label={tool && isToolOn ? tool.removeLabel : 'Clear'}
-        disabled={isToolOn ? removal === null : isEmpty}
-        onClick={() => (isToolOn ? move(removal) : setIsClearing(true))}
+        aria-label={removeLabel ?? 'Clear'}
+        disabled={removeLabel ? removal === null : isEmpty}
+        onClick={() => (removeLabel ? move(removal) : setIsClearing(true))}
       >
         <EraserIcon />
       </button>
@@ -184,9 +187,11 @@ export function Play({ name, module, settings }: Props) {
       </div>
       {!game.completed && !isPaused && (
         <div class="text-buttons">
-          <button class="text-button" onClick={showSteps}>
-            Show solving steps
-          </button>
+          {module.steps && (
+            <button class="text-button" onClick={showSteps}>
+              Show solving steps
+            </button>
+          )}
           {recorder && (
             <button class="text-button" onClick={() => setPaused(true)}>
               Pause

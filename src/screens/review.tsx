@@ -79,7 +79,7 @@ export function Review({ module }: { module: AnyPuzzleModule }) {
             What did you spot?
             <textarea
               rows={2}
-              placeholder="Three regions fill columns 7 to 9"
+              placeholder={module.spottedExample}
               defaultValue={findAnswer(solve.events, 'spotted') ?? ''}
               onChange={(event) =>
                 answer({

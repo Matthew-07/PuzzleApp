@@ -10,8 +10,8 @@ export const parksModule: PuzzleModule<
   ParksPuzzle,
   ParksState,
   ParksMove,
-  ParksStep,
   ParksVariant,
+  ParksStep,
   ParksPage
 > = {
   logic: parks,
@@ -32,10 +32,15 @@ export const parksModule: PuzzleModule<
     Icon: OutlineIcon,
     hint: 'Outline cells that hold exactly one piece',
   },
-  createPages,
-  StepView: ParksStepView,
-  movesBefore: ({ crosses, pieces }) => [
-    { cells: crosses, mark: 'cross' },
-    { cells: pieces, mark: 'piece' },
-  ],
+  spottedExample: 'Three regions fill columns 7 to 9',
+  steps: {
+    logic: parks,
+    createPages,
+    StepView: ParksStepView,
+    movesBefore: ({ crosses, pieces }) => [
+      { cells: crosses, mark: 'cross' },
+      { cells: pieces, mark: 'piece' },
+    ],
+  },
+  hasSamples: true,
 };
