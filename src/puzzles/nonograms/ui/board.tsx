@@ -1,10 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
-import { cellsBetween, type Cell } from '../../../board/geometry';
+import { cellsBetween, toBaseline, type Cell } from '../../../board/geometry';
 import { useCursor } from '../../../board/use-cursor';
+import { useZoom } from '../../../board/use-zoom';
 import type { BoardProps } from '../../module';
-import { applyMove, findFinished } from '../play';
+import { applyMove, extendStroke, findSettled, ruledOutCells } from '../play';
 import type { Mark, NonogramMove, NonogramPuzzle, NonogramState } from '../types';
 import { Clues, measureClues } from './clues';
+
+/** On smaller boards the cells are large enough as they are. */
+export const canZoom = (size: number) => size >= 15;
 
 /** A finger or mouse button held down. */
 interface Stroke {
@@ -12,6 +16,7 @@ interface Stroke {
   start: Cell;
   /** Which way it goes, decided by the first other cell it reaches. */
   along: 'row' | 'column' | null;
+  /** With every cell it has passed, also after turning back. */
   move: NonogramMove;
 }
 
@@ -30,30 +35,39 @@ export function NonogramBoard({
   const stroke = useRef<Stroke | null>(null);
   /** The stroke in progress. It becomes a move, and one step to undo, when it ends. */
   const [preview, setPreview] = useState<Stroke | null>(null);
-  const { cursor, hideCursor, keys } = useCursor(size, locked, (cell) =>
-    onMove({ cells: [cell], mark: markFrom(cell) }),
-  );
+  const { cursor, hideCursor, keys } = useCursor(size, locked, (cell) => onMove(startMove(cell)));
+  const zoom = useZoom(size, canZoom(size) && !locked, () => follow(null));
+  const { view } = zoom;
 
   const { marks } = preview ? applyMove(puzzle, state, preview.move) : state;
-  const finished = useMemo(() => findFinished(puzzle, { marks }), [puzzle, marks]);
+  const automatic = useMemo(
+    () => (autoCross ? ruledOutCells(puzzle, marks) : new Set<number>()),
+    [puzzle, marks, autoCross],
+  );
+  const settled = useMemo(
+    () => findSettled(puzzle, marks.map((mark, cell) => (automatic.has(cell) ? 'cross' : mark))),
+    [puzzle, marks, automatic],
+  );
   const wrong = new Set(mistakes.flatMap((mistake) => ('cell' in mistake ? [mistake.cell] : [])));
   const { left, top } = useMemo(() => measureClues(puzzle), [puzzle]);
   const lines = useMemo(() => linePaths(size), [size]);
   const indexOf = ({ row, column }: Cell) => row * size + column;
-  const isRuledOut = (cell: number) =>
-    autoCross && (finished.rows[Math.floor(cell / size)]! || finished.columns[cell % size]!);
 
-  /** What a stroke starting here writes. One that starts on a mark erases that kind. */
-  const markFrom = (cell: number): Mark =>
-    state.marks[cell] !== 'empty' ? 'empty' : isToolOn ? 'cross' : 'filled';
+  /** The first cell of a stroke. One that starts on a mark erases that kind. */
+  function startMove(cell: number): NonogramMove {
+    const from = state.marks[cell]!;
+    const mark = from !== 'empty' ? 'empty' : isToolOn ? 'cross' : 'filled';
+    return extendStroke(puzzle, state, { cells: [], mark }, [cell], from, autoCross);
+  }
 
-  /** The closest cell, so that a stroke can go past the edge of the board. */
+  /** The closest cell in view, so that a stroke can go past the edge of the board. */
   function locate(event: PointerEvent): Cell {
     const box = (event.currentTarget as Element).getBoundingClientRect();
-    const clamp = (part: number) => Math.max(0, Math.min(size - 1, Math.floor(part * size)));
+    const find = (part: number, from: number) =>
+      Math.floor(from + (Math.max(0, Math.min(0.999, part)) * size) / view.scale);
     return {
-      row: clamp((event.clientY - box.top) / box.height),
-      column: clamp((event.clientX - box.left) / box.width),
+      row: find((event.clientY - box.top) / box.height, view.y),
+      column: find((event.clientX - box.left) / box.width, view.x),
     };
   }
 
@@ -63,12 +77,11 @@ export function NonogramBoard({
   }
 
   function onPointerDown(event: PointerEvent): void {
-    if (locked || stroke.current || event.button !== 0) return;
+    if (locked || stroke.current || event.button !== 0 || zoom.isZooming()) return;
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     hideCursor();
     const start = locate(event);
-    const cell = indexOf(start);
-    const move = { cells: [cell], mark: markFrom(cell) };
+    const move = startMove(indexOf(start));
     follow({ pointerId: event.pointerId, start, along: null, move });
   }
 
@@ -81,15 +94,11 @@ export function NonogramBoard({
     if (!active.along && rows + columns === 0) return;
     const along = active.along ?? (columns >= rows ? 'row' : 'column');
     const end = along === 'row' ? { ...start, column: at.column } : { ...start, row: at.row };
-    // Going back makes it shorter again. Cells with another mark stay as they are.
-    const from = state.marks[indexOf(start)];
-    const cells = [start, ...cellsBetween(start, end)]
-      .map(indexOf)
-      .filter((cell) => state.marks[cell] === from);
-    if (along === active.along && cells.length === move.cells.length) {
-      if (cells.at(-1) === move.cells.at(-1)) return;
-    }
-    follow({ ...active, along, move: { ...move, cells } });
+    const passed = cellsBetween(start, end).map(indexOf);
+    const from = state.marks[indexOf(start)]!;
+    const longer = extendStroke(puzzle, state, move, passed, from, autoCross);
+    if (along === active.along && longer.cells.length === move.cells.length) return;
+    follow({ ...active, along, move: longer });
   }
 
   function onPointerUp(event: PointerEvent): void {
@@ -101,50 +110,55 @@ export function NonogramBoard({
 
   // A stroke must not outlive the puzzle it started on, or the tool it started with.
   useEffect(() => follow(null), [puzzle, isToolOn]);
+  // A solved puzzle is there to be looked at.
+  useEffect(zoom.showAll, [puzzle, locked]);
 
   return (
-    <div class="board-keys" {...keys}>
+    <div class="board-keys" {...keys} {...zoom.fingers}>
       <svg
         class="board"
         viewBox={`${-left} ${-top} ${size + left + 0.08} ${size + top + 0.08}`}
         role="img"
         aria-label={`Nonogram, ${size} by ${size}`}
       >
-        <Clues puzzle={puzzle} finished={finished} />
+        <Clues puzzle={puzzle} settled={settled} view={view} />
         <clipPath id={clip}>
           <rect width={size} height={size} rx="0.2" />
         </clipPath>
         <g clip-path={`url(#${clip})`}>
           <rect class="board-paper" width={size} height={size} />
-          {marks.map((mark, cell) => {
-            const isNew = since && since.marks[cell] !== mark;
-            const look = wrong.has(cell) ? 'mark-wrong' : isNew ? 'mark-new' : '';
-            const place = { key: cell, cell, x: cell % size, y: Math.floor(cell / size) };
-            if (mark === 'filled') return <Filled {...place} look={look} />;
-            if (mark === 'cross') return <Cross {...place} look={look} />;
-            return isRuledOut(cell) ? <Cross {...place} look="mark-automatic" /> : null;
-          })}
-          <path class="board-grid" d={lines.thin} />
-          <path class="board-borders" d={lines.thick} />
+          <g transform={`scale(${view.scale}) translate(${-view.x} ${-view.y})`}>
+            {marks.map((mark, cell) => {
+              const isNew = since && since.marks[cell] !== mark;
+              const look = wrong.has(cell) ? 'mark-wrong' : isNew ? 'mark-new' : '';
+              const place = { key: cell, cell, x: cell % size, y: Math.floor(cell / size) };
+              if (mark === 'filled') return <Filled {...place} look={look} />;
+              if (mark === 'cross') return <Cross {...place} look={look} />;
+              return automatic.has(cell) ? <Cross {...place} look="mark-automatic" /> : null;
+            })}
+            <path class="board-grid" d={lines.thin} />
+            <path class="board-borders" d={lines.thick} />
+            {cursor !== null && (
+              <rect
+                class="board-cursor"
+                x={(cursor % size) + 0.08}
+                y={Math.floor(cursor / size) + 0.08}
+                width="0.84"
+                height="0.84"
+                rx="0.12"
+              />
+            )}
+          </g>
         </g>
         <rect class="board-outline" width={size} height={size} rx="0.2" />
-        {preview?.along && preview.move.mark !== 'empty' && (
-          <text class="stroke-length" x={-left / 2} y={-top / 2}>
+        {preview?.along && preview.move.mark !== 'empty' && preview.move.cells.length > 0 && (
+          <text class="stroke-length" x={-left / 2} y={-top / 2 + 1.1 * toBaseline}>
             {measureRun(marks, preview, size)}
           </text>
         )}
-        {cursor !== null && (
-          <rect
-            class="board-cursor"
-            x={(cursor % size) + 0.08}
-            y={Math.floor(cursor / size) + 0.08}
-            width="0.84"
-            height="0.84"
-            rx="0.12"
-          />
-        )}
-        {/* Input is measured against this rectangle, which matches the cells exactly. */}
+        {/* Input is measured against this rectangle, which matches the cells in view exactly. */}
         <rect
+          ref={zoom.area}
           class="board-input"
           width={size}
           height={size}
@@ -159,11 +173,13 @@ export function NonogramBoard({
 }
 
 /** How long the run is that the stroke is part of, with the marks that were already there. */
-function measureRun(marks: readonly Mark[], { start, along, move }: Stroke, size: number): number {
+function measureRun(marks: readonly Mark[], { along, move }: Stroke, size: number): number {
+  const last = move.cells.at(-1)!;
+  const [row, column] = [Math.floor(last / size), last % size];
   const line = Array.from({ length: size }, (_, at) =>
-    along === 'row' ? marks[start.row * size + at] : marks[at * size + start.column],
+    along === 'row' ? marks[row * size + at] : marks[at * size + column],
   );
-  const from = along === 'row' ? start.column : start.row;
+  const from = along === 'row' ? column : row;
   const before = line.slice(0, from).findLastIndex((mark) => mark !== move.mark);
   const after = line.findIndex((mark, at) => at > from && mark !== move.mark);
   return (after < 0 ? size : after) - before - 1;

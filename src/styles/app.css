@@ -257,9 +257,10 @@ h1 {
   fill: var(--board-ink);
 }
 
-/* Fainter than the player's own. */
+/* As easy to see as the player's own, because they mean the same, but thinner. */
 .mark-automatic {
-  opacity: 0.3;
+  stroke-width: 0.045;
+  opacity: 0.8;
 }
 
 /* Mistakes also get thicker, so colour isn't the only sign. */
@@ -311,7 +312,6 @@ h1 {
   fill: #ffffff;
   font: 700 0.34px var(--font-body);
   text-anchor: middle;
-  dominant-baseline: central;
 }
 
 .mark-piece.mark-imagined {
@@ -349,12 +349,7 @@ h1 {
   text-anchor: end;
 }
 
-.clue text,
-.stroke-length {
-  dominant-baseline: central;
-}
-
-.clue-finished {
+.clue-settled {
   opacity: 0.4;
 }
 

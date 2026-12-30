@@ -85,9 +85,8 @@ export function ParksBoard({
   const { cursor, hideCursor, keys } = useCursor(size, locked, tap);
 
   function cycle(cell: number): void {
-    // An automatic cross looks like a cross, so a tap on it goes on to a piece.
-    const shown = marks[cell] === 'empty' && automatic.has(cell) ? 'cross' : marks[cell]!;
-    onMove({ cells: [cell], mark: nextMark[shown] });
+    // Where an automatic cross is or would be, only the player's own can be taken away.
+    onMove({ cells: [cell], mark: automatic.has(cell) ? 'empty' : nextMark[marks[cell]!] });
   }
 
   function locate(event: PointerEvent): Cell | null {
@@ -130,7 +129,7 @@ export function ParksBoard({
       const index = indexOf(each);
       const mark = state.marks[index];
       const changes =
-        active.paint === 'outline' ? isOpen(index) : mark !== 'piece' && mark !== active.paint;
+        active.paint === 'empty' ? mark === 'cross' : active.paint !== null && isOpen(index);
       if (changes) active.cells.add(index);
     }
     setPreview(moveFor(active));

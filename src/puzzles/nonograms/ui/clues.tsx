@@ -1,9 +1,10 @@
-import { useMemo } from 'preact/hooks';
+import { useId } from 'preact/hooks';
+import { toBaseline, type View } from '../../../board/geometry';
 import type { NonogramPuzzle } from '../types';
 
 /** Text size in cells. Cells get smaller on bigger boards, but the numbers must stay readable. */
 const textSize = (size: number) => (size <= 5 ? 0.38 : size <= 10 ? 0.5 : 0.62);
-const digitWidth = 0.6;
+const digitWidth = 0.65;
 const gap = 0.42;
 const lineHeight = 1.12;
 
@@ -22,48 +23,69 @@ export function measureClues({ size, rows, columns }: NonogramPuzzle) {
 
 interface Props {
   puzzle: NonogramPuzzle;
-  finished: { rows: boolean[]; columns: boolean[] };
+  /** Which numbers to fade. */
+  settled: { rows: boolean[][]; columns: boolean[][] };
+  /** The clues stay in place while the board zooms, next to the lines in view. */
+  view: View;
 }
 
-/** The numbers beside the rows and above the columns, faded for lines that match them. */
-export function Clues({ puzzle, finished }: Props) {
-  const text = textSize(puzzle.size);
-  const places = useMemo(() => {
-    const rows = puzzle.rows.map((clue, row) => {
-      let x = 0;
-      return numbersOf(clue).toReversed().map((run) => {
-        x -= gap * text;
-        const place = { run, x, y: row + 0.5 };
-        x -= String(run).length * digitWidth * text;
-        return place;
-      });
-    });
-    const columns = puzzle.columns.map((clue, column) =>
-      numbersOf(clue).toReversed().map((run, index) => ({
-        run,
-        x: column + 0.5,
-        y: -(gap + lineHeight * (index + 0.5)) * text,
-      })),
-    );
-    return { rows, columns };
-  }, [puzzle]);
+/** The numbers beside the rows and above the columns. */
+export function Clues({ puzzle, settled, view }: Props) {
+  const { size, rows, columns } = puzzle;
+  const id = useId();
+  const text = textSize(size);
+  const { left, top } = measureClues(puzzle);
+  const middle = (line: number, from: number) => (line + 0.5 - from) * view.scale;
 
   return (
     <g style={{ fontSize: `${text}px` }}>
-      {(['rows', 'columns'] as const).map((kind) =>
-        places[kind].map((numbers, line) => (
-          <g
-            key={`${kind}-${line}`}
-            class={`clue clue-${kind} ${finished[kind][line] ? 'clue-finished' : ''}`}
-          >
-            {numbers.map(({ run, x, y }, index) => (
-              <text key={index} x={x} y={y}>
-                {run}
-              </text>
-            ))}
-          </g>
-        )),
-      )}
+      <clipPath id={`${id}-rows`}>
+        <rect x={-left} width={left} height={size} />
+      </clipPath>
+      <clipPath id={`${id}-columns`}>
+        <rect y={-top} width={size} height={top} />
+      </clipPath>
+      <g class="clue clue-rows" clip-path={`url(#${id}-rows)`}>
+        {rows.map((clue, row) => {
+          const y = middle(row, view.y) + toBaseline * text;
+          let x = 0;
+          return numbersOf(clue)
+            .map((run, index) => ({ run, isSettled: settled.rows[row]![index]! }))
+            .toReversed()
+            .map(({ run, isSettled }, index) => {
+              x -= gap * text;
+              const place = { key: `${row}-${index}`, x, y };
+              x -= String(run).length * digitWidth * text;
+              return <ClueNumber {...place} run={run} isSettled={isSettled} />;
+            });
+        })}
+      </g>
+      <g class="clue clue-columns" clip-path={`url(#${id}-columns)`}>
+        {columns.map((clue, column) =>
+          numbersOf(clue).map((run, index, { length }) => (
+            <ClueNumber
+              key={`${column}-${index}`}
+              x={middle(column, view.x)}
+              y={(toBaseline - gap - lineHeight * (length - index - 0.5)) * text}
+              run={run}
+              isSettled={settled.columns[column]![index]!}
+            />
+          )),
+        )}
+      </g>
     </g>
   );
 }
+
+interface NumberProps {
+  run: number;
+  x: number;
+  y: number;
+  isSettled: boolean;
+}
+
+const ClueNumber = ({ run, x, y, isSettled }: NumberProps) => (
+  <text class={isSettled ? 'clue-settled' : ''} x={x} y={y}>
+    {run}
+  </text>
+);

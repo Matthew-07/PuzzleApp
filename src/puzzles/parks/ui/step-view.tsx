@@ -1,3 +1,4 @@
+import { toBaseline } from '../../../board/geometry';
 import type { StepViewProps } from '../../module';
 import type { ParksPuzzle } from '../types';
 import { describePlacements, describeStep } from './describe';
@@ -39,7 +40,7 @@ export function ParksStepView({ puzzle, page }: StepViewProps<ParksPuzzle, Parks
                 <MarkShape cell={cell} size={size} kind="piece" look="mark-next" />
                 <circle class="mark-ring" cx={x} cy={y} r="0.37" />
                 {rounds.length > 1 && (
-                  <text class="mark-number" x={x} y={y}>
+                  <text class="mark-number" x={x} y={y + 0.34 * toBaseline}>
                     {round + 1}
                   </text>
                 )}

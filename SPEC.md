@@ -86,6 +86,7 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 - Dragging from an empty cell marks ✕s. Dragging from a ✕ clears ✕s. Dragging never changes a piece.
 - Optional auto-✕ (off by default). Placing a piece marks its neighbours. Rows, columns and regions are marked only once they contain all K pieces.
 - Removing a piece also removes the ✕s it added automatically, unless another piece still justifies them. Never remove ✕s the player placed.
+- Automatic ✕s have thinner lines than the player's, but aren't fainter, as they mean the same. They can't be changed by a tap or drag. Where one would be, a tap on the player's own ✕ only takes that away.
 
 **Outlines** are notes that exactly one of some cells has a piece. They matter most for K=2, such as for splitting a region in two. A button turns outlining on and off, as drags already draw ✕s.
 
@@ -281,11 +282,11 @@ Clues list the lengths of filled runs in each row and column, in order, with at 
 
 - A ✕ button switches between filling and crossing out. Tap or drag to paint.
 - A stroke that starts on an empty cell paints. One that starts on a mark erases marks of that kind. It never changes cells that look different from the first one.
-- Each stroke stays in the row or column it starts moving along, and gets shorter again when going back.
+- Each stroke stays in the row or column it starts moving along. It can go both ways from where it started, and everything it passes stays painted.
 - While dragging, the empty corner next to the clues shows how long the run is.
-- The clues of a line are faded once its runs match them, right or wrong.
-- Optional auto-✕ for lines that match their clues (off by default, the same setting as for Parks).
-- Later, at 15×15: support pinch zoom and two-finger pan, with clues staying visible. One finger always paints.
+- Numbers are faded once the player is done with them, right or wrong: all of a line once its runs match, and before that those counted from either edge, as long as every cell up to there is known and each run has a ✕ behind it.
+- Optional auto-✕ for lines that match their clues (off by default, the same setting as for Parks). They can't be painted over, not even by the stroke that makes them appear.
+- At 15×15, two fingers zoom in up to three times and move the board. The clues stay in view, next to their lines. One finger always paints, and what it had started is dropped when a second one comes down. A solved board is shown whole.
 
 ### Generation
 
@@ -343,7 +344,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 - **Keep what happened, not what it might mean.** Every touch, move, undo and check is kept with its real time, along with the times that the player left the app, came back or paused. Time away, slips and which step a move belongs to are worked out afterwards, so that can be improved and done again for old recordings.
 - **Questions after solving,** all optional: how hard it felt from 1 to 5 (the time and the other questions only appear after that, as knowing the time would sway the answer), whether the player was distracted, and what they spotted after their longest pause. The last one is needed because different techniques can lead to the same marks.
 - **Context:** the full puzzle, the version of the app, whether crosses are automatic, whether the puzzle is played again and whether its score was visible.
-- **Players:** each device makes up a random ID. That tells players apart without knowing who they are. One person with two devices, or who deletes the app, counts as several players.
+- **Players:** each device makes up a random ID. That tells players apart without knowing who they are. One person with two devices, or who deletes the app, counts as several players. The other way around, solves by someone else on the same device can be listed in `data/solves/not-me.txt`, and are then left out.
 - **Collecting:** save to a file, or send to `npm run solves`, which keeps each solve in `data/solves/`. Files saved by the app can also be put there directly. That folder is personal and not in git. The app is on HTTPS, so a phone can only send to an address that has it too.
 - **Comparing:** `npm run analyse` shows how well the scores agree with how hard puzzles felt and with the longest pause, and what the player was looking at during each pause. None of these is the truth. Ratings are swayed by the intended grade, the time taken and recent puzzles, and time also grows with the number of steps, however easy they are. So only change the score for what several of them show over many puzzles. If the player looked at the steps before the end, only what came before counts, and the solve is listed separately. Drawing an outline doesn't end a pause, because the position is still the same.
 - **Matching moves to steps:** `scripts/match-steps.ts` finds the easiest explanation for each move after a pause: one step, or up to three worked out before marking anything. Chains are rated as a puzzle with just those steps would be, so a hard step only explains a move if simple ones can't do so more easily. It shows what would have been easiest to see, not what the player saw.

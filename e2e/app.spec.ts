@@ -270,6 +270,12 @@ test('automatic crosses follow the pieces', async ({ page }) => {
   await expect(page.locator('.mark-automatic')).toHaveCount(0);
   await tap(0);
   await expect(page.locator('.mark-automatic').first()).toBeVisible();
+  // A tap on one does nothing.
+  const count = await page.locator('.mark-automatic').count();
+  await tap(1);
+  await tap(1);
+  await expect(page.locator('.mark-automatic')).toHaveCount(count);
+  await expect(page.locator('.mark-piece')).toHaveCount(1);
   await tap(0);
   await expect(page.locator('.mark-automatic')).toHaveCount(0);
 });
@@ -298,16 +304,17 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   const filled = page.locator('.mark-filled');
   const crosses = page.locator('.mark-cross');
 
-  // It stays in the first row, although the mouse doesn't, and can become shorter again.
-  await page.mouse.move(...at(0, 0));
+  // It stays in the first row, although the mouse doesn't. Turning back keeps what it filled.
+  await page.mouse.move(...at(0, 3));
   await page.mouse.down();
-  await page.mouse.move(...at(0, 2));
+  await page.mouse.move(...at(0, 4));
   await page.mouse.move(...at(3, 6));
-  await expect(filled).toHaveCount(7);
-  await expect(page.locator('.stroke-length')).toHaveText('7');
-  await page.mouse.move(...at(1, 3));
-  await page.mouse.up();
   await expect(filled).toHaveCount(4);
+  await expect(page.locator('.stroke-length')).toHaveText('4');
+  await page.mouse.move(...at(1, 1));
+  await expect(page.locator('.stroke-length')).toHaveText('6');
+  await page.mouse.up();
+  await expect(filled).toHaveCount(6);
   await expect(page.locator('.stroke-length')).toHaveCount(0);
 
   // Crossing out leaves filled cells alone, unless it starts on one, which erases.
@@ -318,10 +325,10 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   await page.mouse.down();
   await page.mouse.move(...at(0, 0));
   await page.mouse.up();
-  await expect(crosses).toHaveCount(6);
-  await expect(filled).toHaveCount(4);
-  await page.mouse.click(...at(0, 0));
-  await expect(filled).toHaveCount(3);
+  await expect(crosses).toHaveCount(4);
+  await expect(filled).toHaveCount(6);
+  await page.mouse.click(...at(0, 1));
+  await expect(filled).toHaveCount(5);
   await tool.click();
 
   for (let count = 0; count < 3; count++) await page.getByRole('button', { name: 'Undo' }).click();
@@ -341,10 +348,53 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   await expect(page.locator('.board-input')).toBeVisible();
   for (const cell of solution) await tap(cell);
   await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
-  await expect(page.locator('.clue:not(.clue-finished)')).toHaveCount(0);
+  await expect(page.locator('.clue text:not(.clue-settled)')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'See the steps' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(filled).toHaveCount(0);
+});
+
+test('two fingers zoom a large nonogram without drawing on it', async ({ page }) => {
+  await page.goto('/#/new/nonograms');
+  await page.getByText('15×15', { exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  const box = (await page.locator('.board-input').boundingBox())!;
+  const point = (x: number, y: number, id: number) => ({
+    x: box.x + box.width * x,
+    y: box.y + box.height * y,
+    id,
+  });
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: object[]) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints as never });
+  const paper = page.locator('.board-grid');
+  const widthOf = async () => (await paper.boundingBox())!.width;
+  const before = await widthOf();
+
+  await touch('touchStart', point(0.45, 0.5, 1));
+  await expect(page.locator('.mark-filled')).toHaveCount(1);
+  await touch('touchStart', point(0.45, 0.5, 1), point(0.55, 0.5, 2));
+  await touch('touchMove', point(0.4, 0.5, 1), point(0.6, 0.5, 2));
+  await touch('touchMove', point(0.375, 0.5, 1), point(0.625, 0.5, 2));
+  // The finger that is left doesn't draw either.
+  await touch('touchEnd', point(0.375, 0.5, 1));
+  await touch('touchMove', point(0.2, 0.5, 1));
+  await touch('touchEnd');
+  await expect(page.locator('.mark-filled')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  expect((await widthOf()) / before).toBeCloseTo(2.5, 1);
+
+  // A tap fills the cell under the finger, and the clues have moved along.
+  const at = point(0.9, 0.1, 3);
+  await page.touchscreen.tap(at.x, at.y);
+  const cell = (await page.locator('.mark-filled').boundingBox())!;
+  expect(at.x).toBeGreaterThan(cell.x);
+  expect(at.x).toBeLessThan(cell.x + cell.width);
+  expect(at.y).toBeGreaterThan(cell.y);
+  expect(at.y).toBeLessThan(cell.y + cell.height);
+  // It shows 6 by 6 cells in the middle, from 4.5 on, so this is row 5 and column 9.
+  await expect(page.locator('.mark-filled')).toHaveAttribute('data-cell', String(5 * 15 + 9));
 });
 
 test('nothing zooms, and the board does not scroll', async ({ page }) => {

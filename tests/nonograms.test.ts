@@ -7,7 +7,7 @@ import {
   solveLine,
   type Known,
 } from '../src/puzzles/nonograms/lines';
-import { findFinished } from '../src/puzzles/nonograms/play';
+import { extendStroke, findSettled, ruledOutCells } from '../src/puzzles/nonograms/play';
 
 const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
 
@@ -129,14 +129,65 @@ describe('playing', () => {
     expect(nonograms.findMistakes(puzzle, state)).toEqual([{ cell: 1 }, { cell: 4 }]);
   });
 
-  it('knows which lines match their clue', () => {
-    expect(findFinished(puzzle, start)).toEqual({
-      rows: [false, true, false],
-      columns: [false, false, false],
-    });
-    expect(findFinished(puzzle, mark([0, 1], 'filled'))).toEqual({
-      rows: [true, true, false],
-      columns: [false, true, false],
-    });
+  it('rules out the rest of lines that match their clue', () => {
+    expect([...ruledOutCells(puzzle, start.marks)]).toEqual([3, 4, 5]);
+    const { marks } = mark([0, 1], 'filled');
+    expect([...ruledOutCells(puzzle, marks)]).toEqual([2, 3, 4, 5, 7]);
+  });
+
+  it('never paints over automatic crosses, also those that appear on the way', () => {
+    const paint = (passed: number[], autoCross: boolean, kind: 'cross' | 'filled' = 'filled') =>
+      extendStroke(puzzle, start, { cells: [], mark: kind }, passed, 'empty', autoCross).cells;
+    expect(paint([0, 1, 2], false)).toEqual([0, 1, 2]);
+    expect(paint([0, 1, 2], true)).toEqual([0, 1]); // Two are enough for the first row.
+    expect(paint([0, 3, 6], true)).toEqual([0, 6]); // The middle row stays blank.
+    expect(paint([0, 3, 6], true, 'cross')).toEqual([0, 6]);
+  });
+
+  it('only changes cells like the first one, and each of them once', () => {
+    const state = mark([1], 'cross', mark([2], 'filled'));
+    const extend = (kind: 'empty' | 'filled', from: 'empty' | 'filled') =>
+      extendStroke(puzzle, state, { cells: [], mark: kind }, [0, 1, 2, 0], from, false).cells;
+    expect(extend('filled', 'empty')).toEqual([0]);
+    expect(extend('empty', 'filled')).toEqual([2]);
+  });
+});
+
+describe('findSettled', () => {
+  /** Of the first row, where # is filled, x is a cross and . is empty. */
+  const settledIn = (clue: number[], row: string) => {
+    const size = row.length;
+    const lines = Array.from({ length: size }, () => [size]);
+    const marks = [...row.padEnd(size * size, '.')].map((each) =>
+      each === '#' ? 'filled' : each === 'x' ? 'cross' : 'empty',
+    );
+    const puzzle = { size, rows: [clue, ...lines.slice(1)], columns: lines, solution: [] };
+    return findSettled(puzzle, marks).rows[0]!.map(Number).join('');
+  };
+
+  it('counts runs with a cross behind them, from either edge', () => {
+    expect(settledIn([1, 2, 1], '#x........')).toBe('100');
+    expect(settledIn([1, 2, 1], 'x#x##x....')).toBe('110');
+    expect(settledIn([1, 2, 1], '........x#')).toBe('001');
+    expect(settledIn([1, 2, 1], '#x.....x#x')).toBe('101');
+  });
+
+  it('needs every cell from the edge to be known, and the end of the run', () => {
+    expect(settledIn([1, 2, 1], '.x#x......')).toBe('000');
+    expect(settledIn([1, 2, 1], '#.........')).toBe('000');
+    expect(settledIn([1, 2, 1], '#x##......')).toBe('100');
+  });
+
+  it('stops at the first run that does not match', () => {
+    expect(settledIn([1, 2, 1], '##x#x.....')).toBe('000');
+    expect(settledIn([1, 2, 1], '#x#x......')).toBe('100');
+    expect(settledIn([1], '#x#x......')).toBe('1');
+  });
+
+  it('settles everything once the runs match, and counts nothing twice', () => {
+    expect(settledIn([1, 2, 1], '#..##..#..')).toBe('111');
+    expect(settledIn([1, 1], 'xx#xx')).toBe('10');
+    expect(settledIn([], '.....')).toBe('1');
+    expect(settledIn([], 'x#x..')).toBe('0');
   });
 });
