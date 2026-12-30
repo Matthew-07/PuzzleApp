@@ -2,7 +2,7 @@
 
 A personal, ad-free puzzle app with several logic puzzles behind one consistent, well-made interface. All puzzles are computer generated.
 
-Launch puzzles: **Parks** (also called Queens), **Bridges** (also called Atoms or Hashi) and **Nonograms**. More will be added later.
+Launch puzzles: **Parks** (also called Star Battle or Queens), **Bridges** (also called Hashi or Atoms), **Nonograms** and **Islands** (also called Shimaguni). More will be added later.
 
 ## 1. Core rules
 
@@ -300,11 +300,46 @@ Later:
 - Solving steps and hints.
 - Grade by the number of solving passes, how many lines are useful at each point, and how much overlap reasoning is needed.
 
-## 7. Shared interface
+## 7. Islands
+
+Nikoli publishes this puzzle as Shimaguni.
+
+### Rules
+
+- The grid is divided into areas. Each has one island: at least one filled cell, connected from edge to edge.
+- A number is the size of its area's island. Not every area has one.
+- Areas that share a border have islands of different sizes.
+- Islands never touch across a border, except at corners. Without this rule only completely filled boards would have one solution, because any smaller island could be swapped for another of its size.
+
+### Variants
+
+6×6, 8×8 and 10×10, without difficulty levels for now.
+
+### Input
+
+- As in Nonograms: a ✕ button switches between filling and crossing out, and a stroke that starts on a mark erases that kind.
+- A stroke can go in any direction. One that fills stays in the area it started in, as islands never cross a border.
+- A number is faded once its area has one island of that size, right or wrong.
+- Optional auto-✕ next to islands in other areas, and in areas that match their number. As elsewhere, they can't be painted over.
+
+### Generation
+
+Random boards almost never have a single solution, so they are repaired instead of rejected.
+
+1. Grow areas of 2 to 12 cells, 6.5 on average, and place an island in each. Not every division has islands that fit, so start again if none are found soon.
+2. With all numbers shown, solve as far as possible by looking at one area at a time: which islands still fit the cells known so far, and what do they have in common? Cells across the border from an island stay empty, and sizes that neighbours are certain to have are ruled out.
+3. While cells are left open, change one in or near them: its area, whether it is filled, or both. Keep the change if the board still follows the rules and no more cells are open than before.
+4. Hide numbers in random order as long as the same solver still finishes, but at most half. On average about a third can go.
+
+Everything the solver finds holds in every solution, so finishing also proves that there is only one, without guessing. The largest size typically takes 0.04 seconds on a computer.
+
+Later: solving steps, hints and difficulty. Useful signs are how many numbers are hidden and how many islands have to be compared at once.
+
+## 8. Shared interface
 
 ### Screens
 
-- **Home:** one large tile per puzzle. It continues the saved game if there is one, with a separate New button.
+- **Home:** one large tile per puzzle, with other names people may know it by in small print. Names that don't fit slide past once, after the page has been still for a moment. The tile continues the saved game if there is one, with a separate New button.
 - **New game:** pieces per row, difficulty and board. Remembers the last choice. Changing one keeps the others as close as possible.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
@@ -351,7 +386,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 - **Matching moves to steps:** `scripts/match-steps.ts` finds the easiest explanation for each move after a pause: one step, or up to three worked out before marking anything. Chains are rated as a puzzle with just those steps would be, so a hard step only explains a move if simple ones can't do so more easily. It shows what would have been easiest to see, not what the player saw.
 - **Before asking others to share theirs:** say what is recorded and why, let them have it deleted, and find somewhere to send it that is always on.
 
-## 8. Testing
+## 9. Testing
 
 - For every puzzle type and variant, check at least 200 puzzles. Check that each has one solution, is solved logically, and has the requested difficulty (for prepared puzzles, score just a few again). Run a smaller set on every change and the full set on demand.
 - Compare the fast solver with a simple brute-force solver on small boards.
@@ -361,7 +396,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 - Saving and loading gives back an identical game.
 - Benchmark generation. Initial target: a typical wait under 2 seconds on a recent iPhone when the queue is empty.
 
-## 9. Build order
+## 10. Build order
 
 Finish and check each stage on a real iPhone before starting the next.
 
@@ -371,8 +406,9 @@ Finish and check each stage on a real iPhone before starting the next.
 4. **Hints:** the shared two-stage system, using Parks.
 5. **Bridges:** refine the module interface where Parks assumptions leaked in.
 6. **Nonograms:** random grids first, then nicer patterns, solving steps and difficulty.
-7. **Polish:** statistics, backup, how-to-play pages, accessibility pass.
+7. **Islands:** random boards first, then solving steps and difficulty. Comes before Bridges.
+8. **Polish:** statistics, backup, how-to-play pages, accessibility pass.
 
-## 10. Not in the first version
+## 11. Not in the first version
 
 Daily puzzles, sharing by seed, picture nonograms, other puzzle types, cloud sync, accounts, and App Store release. Avoid choices that would make these hard to add.

@@ -109,6 +109,8 @@ h1 {
 .tiles {
   list-style: none;
   display: grid;
+  /* Not wider than the screen, whatever is in them. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -122,6 +124,7 @@ h1 {
 
 .tile-main {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -153,8 +156,44 @@ h1 {
   background: var(--region-1);
 }
 
+[data-puzzle='islands'] .tile-art {
+  background: var(--region-9);
+}
+
 [data-puzzle='nonograms'] .tile-art {
   background: var(--region-4);
+}
+
+.tile-text {
+  /* Lets a long line inside be cut off instead of making the tile wider. */
+  min-width: 0;
+}
+
+.passing-line {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  mask-image: linear-gradient(to left, transparent, black 14px);
+}
+
+.passing-line > span {
+  display: inline-block;
+  /* So that the end of the text gets past the fading edge. */
+  padding-right: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passing-line {
+    text-overflow: ellipsis;
+    mask-image: none;
+  }
+
+  .passing-line > span {
+    display: inline;
+    padding-right: 0;
+  }
 }
 
 .tile-name {
@@ -321,7 +360,7 @@ h1 {
   stroke-dasharray: 0.1 0.09;
 }
 
-/* Nonograms. */
+/* Nonograms and Islands. */
 .board-paper {
   fill: var(--region-10);
 }
@@ -358,6 +397,21 @@ h1 {
   fill: var(--accent);
   font: 700 1.1px var(--font-body);
   text-anchor: middle;
+}
+
+/* The size of an island, in a corner so that marks fit beside it. */
+.area-number {
+  fill: var(--board-ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.area-number-filled {
+  fill: var(--region-10);
+}
+
+.area-number-finished {
+  opacity: 0.45;
 }
 
 /* Notes that exactly one of these cells has a piece. The colour is set for each. */

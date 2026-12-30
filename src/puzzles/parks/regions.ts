@@ -1,6 +1,6 @@
+import { edgeNeighbours, isConnected } from '../cells';
 import type { Rng } from '../random';
 import { findSolutions } from './exhaustive';
-import { edgeNeighbours } from './grid';
 
 export interface RegionRules {
   size: number;
@@ -172,11 +172,5 @@ export function isConnectedWithout(regions: number[], size: number, removed: num
   if (links <= 1) return links === 1;
 
   const rest = regions.flatMap((id, cell) => (id === region && cell !== removed ? [cell] : []));
-  const reached = new Set([rest[0]!]);
-  for (const cell of reached) {
-    for (const next of edgeNeighbours(size, cell)) {
-      if (next !== removed && regions[next] === region) reached.add(next);
-    }
-  }
-  return reached.size === rest.length;
+  return isConnected(size, rest);
 }

@@ -75,17 +75,6 @@ export function touches(size: number, a: number, b: number): boolean {
   return touchTable(size)[a * size * size + b] === 1;
 }
 
-/** The up to four cells sharing an edge with this one, which is what connects regions. */
-export function edgeNeighbours(size: number, cell: number): number[] {
-  const column = cell % size;
-  const result: number[] = [];
-  if (cell >= size) result.push(cell - size);
-  if (column > 0) result.push(cell - 1);
-  if (column < size - 1) result.push(cell + 1);
-  if (cell < size * (size - 1)) result.push(cell + size);
-  return result;
-}
-
 /** The number of a group, the reverse of `describeGroup`. */
 export function groupNumber(size: number, { kind, index }: Group): number {
   return (kind === 'row' ? 0 : kind === 'column' ? size : size * 2) + index;

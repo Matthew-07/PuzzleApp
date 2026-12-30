@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { cellsBetween, toBaseline, type Cell } from '../../../board/geometry';
+import { Cross, Filled } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useZoom } from '../../../board/use-zoom';
 import type { BoardProps } from '../../module';
@@ -131,7 +132,7 @@ export function NonogramBoard({
             {marks.map((mark, cell) => {
               const isNew = since && since.marks[cell] !== mark;
               const look = wrong.has(cell) ? 'mark-wrong' : isNew ? 'mark-new' : '';
-              const place = { key: cell, cell, x: cell % size, y: Math.floor(cell / size) };
+              const place = { key: cell, cell, size };
               if (mark === 'filled') return <Filled {...place} look={look} />;
               if (mark === 'cross') return <Cross {...place} look={look} />;
               return automatic.has(cell) ? <Cross {...place} look="mark-automatic" /> : null;
@@ -198,38 +199,4 @@ function linePaths(size: number): { thin: string; thick: string } {
     else thin += path;
   }
   return { thin, thick };
-}
-
-interface MarkProps {
-  cell: number;
-  x: number;
-  y: number;
-  /** An extra class to change how it looks. */
-  look: string;
-}
-
-function Filled({ cell, x, y, look }: MarkProps) {
-  // Mistakes are also smaller, so colour isn't the only sign.
-  const inset = look === 'mark-wrong' ? 0.2 : 0.06;
-  return (
-    <rect
-      class={`mark-filled ${look}`}
-      data-cell={cell}
-      x={x + inset}
-      y={y + inset}
-      width={1 - 2 * inset}
-      height={1 - 2 * inset}
-      rx="0.1"
-    />
-  );
-}
-
-function Cross({ cell, x, y, look }: MarkProps) {
-  return (
-    <path
-      class={`mark-cross ${look}`}
-      data-cell={cell}
-      d={`M${x + 0.32} ${y + 0.32}l.36 .36m0-.36-.36 .36`}
-    />
-  );
 }

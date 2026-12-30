@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useMemo } from 'preact/hooks';
+import { borderPath, gridPath } from '../../../board/lines';
 import type { ParksPuzzle } from '../types';
 
 export const rowOf = (cell: number, size: number) => Math.floor(cell / size);
@@ -31,7 +32,7 @@ export function Drawing({ puzzle, label, focus, children }: Props) {
       )),
     [puzzle],
   );
-  const lines = useMemo(() => linePaths(puzzle), [puzzle]);
+  const borders = useMemo(() => borderPath(size, puzzle.regions), [puzzle]);
 
   return (
     <svg
@@ -58,26 +59,13 @@ export function Drawing({ puzzle, label, focus, children }: Props) {
               />
             ),
           )}
-        <path class="board-grid" d={lines.grid} />
-        <path class="board-borders" d={lines.borders} />
+        <path class="board-grid" d={gridPath(size)} />
+        <path class="board-borders" d={borders} />
       </g>
       <rect class="board-outline" width={size} height={size} rx="0.4" />
       {children}
     </svg>
   );
-}
-
-function linePaths({ size, regions }: ParksPuzzle): { grid: string; borders: string } {
-  let grid = '';
-  for (let line = 1; line < size; line++) grid += `M${line} 0v${size}M0 ${line}h${size}`;
-  let borders = '';
-  regions.forEach((region, cell) => {
-    const row = rowOf(cell, size);
-    const column = columnOf(cell, size);
-    if (column < size - 1 && regions[cell + 1] !== region) borders += `M${column + 1} ${row}v1`;
-    if (row < size - 1 && regions[cell + size] !== region) borders += `M${column} ${row + 1}h1`;
-  });
-  return { grid, borders };
 }
 
 interface MarkProps {

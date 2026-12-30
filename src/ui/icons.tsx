@@ -81,6 +81,13 @@ const tileArt: Record<string, ComponentChildren> = {
       <circle cx="17.5" cy="7" r="1.3" fill="currentColor" />
     </>
   ),
+  islands: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M12 3v6h-3v6H3m9-6h9" />
+      <path d="M5 5h4v2.5H7V11H5zM12 12h6.5v6.5H15V15h-3z" fill="currentColor" />
+    </>
+  ),
   bridges: (
     <>
       <circle cx="6" cy="6" r="3" />

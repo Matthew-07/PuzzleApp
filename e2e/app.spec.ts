@@ -354,6 +354,71 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   await expect(filled).toHaveCount(0);
 });
 
+test('islands can be drawn, crossed out, checked and solved', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Shimaguni')).toBeVisible();
+  await page.getByRole('button', { name: /Islands/ }).click();
+  await page.getByText('8×8', { exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  const { puzzle } = (await stored<SavedGame & { puzzle: { areas: number[] } }>(page, 'game:islands'))!;
+  const { size, solution, areas } = puzzle;
+  const box = (await page.locator('.board-input').boundingBox())!;
+  const at = (cell: number) =>
+    [
+      box.x + (box.width * ((cell % size) + 0.5)) / size,
+      box.y + (box.height * (Math.floor(cell / size) + 0.5)) / size,
+    ] as const;
+  const filled = page.locator('.mark-filled');
+  const crosses = page.locator('.mark-cross');
+  const drag = async (...cells: number[]) => {
+    await page.mouse.move(...at(cells[0]!));
+    await page.mouse.down();
+    for (const cell of cells.slice(1)) await page.mouse.move(...at(cell));
+    await page.mouse.up();
+  };
+
+  // Along the top and down the right side: only the area it started in is filled.
+  const path = [0, 7, 63];
+  const passed = areas.flatMap((_, cell) => (cell < size || cell % size === size - 1 ? [cell] : []));
+  await drag(...path);
+  await expect(filled).toHaveCount(passed.filter((cell) => areas[cell] === areas[0]).length);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  const tool = page.getByRole('button', { name: 'Cross out' });
+  await tool.click();
+  await drag(...path);
+  await expect(crosses).toHaveCount(passed.length);
+  await tool.click();
+  await drag(...path);
+  await expect(crosses).toHaveCount(0);
+
+  const tap = (cell: number) => page.touchscreen.tap(...at(cell));
+  const blank = areas.findIndex((_, cell) => !solution.includes(cell));
+  await tap(blank);
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.locator('.mark-wrong')).toHaveCount(1);
+  await tap(blank);
+  for (const cell of solution) await tap(cell);
+  await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
+  await expect(page.locator('.area-number:not(.area-number-finished)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(filled).toHaveCount(0);
+});
+
+test('other names slide past only if they do not fit, once the page is still', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  const line = page.locator('[data-puzzle=parks] .passing-line');
+  const moving = () => line.evaluate((element) => element.firstElementChild!.getAnimations().length);
+  await expect(line).toBeVisible();
+  expect(await moving()).toBe(0);
+  await expect.poll(moving).toBe(1);
+  await page.locator('.content').evaluate((element) => element.dispatchEvent(new Event('scroll')));
+  expect(await moving()).toBe(0);
+  const short = page.locator('[data-puzzle=islands] .passing-line');
+  expect(await short.evaluate((element) => element.firstElementChild!.getAnimations().length)).toBe(0);
+});
+
 test('two fingers zoom a large nonogram without drawing on it', async ({ page }) => {
   await page.goto('/#/new/nonograms');
   await page.getByText('12×12', { exact: true }).click();

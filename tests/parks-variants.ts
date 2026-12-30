@@ -10,7 +10,7 @@ import { settle, startProgress } from '../src/puzzles/parks/progress';
 import { advance, rateStep, sum } from '../src/puzzles/parks/score';
 import { gradePuzzle } from '../src/puzzles/parks/grade';
 import { gradedVariants } from '../src/puzzles/parks/graded';
-import { edgeNeighbours } from '../src/puzzles/parks/grid';
+import { edgeNeighbours } from '../src/puzzles/cells';
 import { isDeduction, pruneSteps } from '../src/puzzles/parks/prune';
 import { createPages } from '../src/puzzles/parks/ui/pages';
 

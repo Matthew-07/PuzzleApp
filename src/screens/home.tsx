@@ -3,6 +3,7 @@ import { loadGame } from '../game/store';
 import { puzzles, type PuzzleInfo } from '../puzzles/registry';
 import { navigate } from '../router';
 import { PuzzleIcon } from '../ui/icons';
+import { PassingLine } from '../ui/passing-line';
 import { Screen } from '../ui/screen';
 
 export function Home() {
@@ -21,7 +22,7 @@ export function Home() {
 
 /** Opens the game in progress if there is one, with a separate button for a new one. */
 function Tile({ puzzle }: { puzzle: PuzzleInfo }) {
-  const { id, name, tagline, module } = puzzle;
+  const { id, name, otherNames, module } = puzzle;
   const [inProgress, setInProgress] = useState(false);
 
   useEffect(() => {
@@ -41,9 +42,12 @@ function Tile({ puzzle }: { puzzle: PuzzleInfo }) {
         <span class="tile-art">
           <PuzzleIcon id={id} />
         </span>
-        <span>
+        <span class="tile-text">
           <span class="tile-name">{name}</span>
-          <span class="muted">{!module ? 'Coming later' : inProgress ? 'Continue' : tagline}</span>
+          {(!module || inProgress) && (
+            <span class="muted">{module ? 'Continue' : 'Coming later'}</span>
+          )}
+          <PassingLine text={otherNames.join(' · ')} />
         </span>
       </button>
       {inProgress && (
