@@ -33,7 +33,7 @@ Launch puzzles: **Parks** (also called Queens), **Bridges** (also called Atoms o
 
 ## 3. Architecture
 
-Each puzzle is a self-contained module registered in one list. Its logic (generating, solving, applying moves, finding mistakes) implements `PuzzleLogic` in `src/puzzles/types.ts` and runs in a Web Worker. Its board component handles drawing and input only.
+Each puzzle is a self-contained module registered in one list. Its logic (generating, solving, applying moves, finding mistakes) implements `PuzzleLogic` in `src/puzzles/types.ts` and runs in a Web Worker. Its board component handles drawing and input only. A puzzle can offer one extra tool for its board, such as outlining for Parks, which the shell gives a button.
 
 The shared shell owns navigation, undo/redo, saving, timer, settings, hint display, the completion screen and theming. Puzzle logic has no dependency on the DOM.
 
@@ -85,9 +85,19 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 - Optional auto-✕ (off by default). Placing a piece marks its neighbours. Rows, columns and regions are marked only once they contain all K pieces.
 - Removing a piece also removes the ✕s it added automatically, unless another piece still justifies them. Never remove ✕s the player placed.
 
+**Outlines** are notes that exactly one of some cells has a piece. They matter most for K=2, such as for splitting a region in two. A button turns outlining on and off, as drags already draw ✕s.
+
+- A drag over empty cells makes an outline. A tap then adds a cell or takes it out, and the cells don't have to touch. A tap on another outline selects that one instead.
+- While outlining, the eraser removes the selected outline.
+- A cell that gets a ✕ leaves its outline, and comes back without it. An outline disappears once one of its cells has a piece.
+- Check also points out outlines that don't hold exactly one piece.
+- The app never draws conclusions from outlines, and doesn't outline the rest of a region by itself. That was tried and made the board too busy.
+- An outline is a move like any other, so it can be undone and is saved and recorded.
+
 ### Display
 
 - Regions differ by colour and by thick borders, so colour is never the only cue.
+- Outlines are dashed, a little inside the edges of their cells, and further in where they share cells. Each has one of six colours, whichever is used least. Only the selected one shows dotted lines between separate parts, as those are distracting. Wrong ones get a solid line.
 - The palette needs up to 11 distinguishable colours in both light and dark mode.
 
 ### Generation
@@ -329,7 +339,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 - **Context:** the full puzzle, the version of the app, whether crosses are automatic, whether the puzzle is played again and whether its score was visible.
 - **Players:** each device makes up a random ID. That tells players apart without knowing who they are. One person with two devices, or who deletes the app, counts as several players.
 - **Collecting:** save to a file, or send to `npm run solves`, which keeps each solve in `data/solves/`. Files saved by the app can also be put there directly. That folder is personal and not in git. The app is on HTTPS, so a phone can only send to an address that has it too.
-- **Comparing:** `npm run analyse` shows how well the scores agree with how hard puzzles felt and with the longest pause, and what the player was looking at during each pause. None of these is the truth. Ratings are swayed by the intended grade, the time taken and recent puzzles, and time also grows with the number of steps, however easy they are. So only change the score for what several of them show over many puzzles. If the player looked at the steps before the end, only what came before counts, and the solve is listed separately.
+- **Comparing:** `npm run analyse` shows how well the scores agree with how hard puzzles felt and with the longest pause, and what the player was looking at during each pause. None of these is the truth. Ratings are swayed by the intended grade, the time taken and recent puzzles, and time also grows with the number of steps, however easy they are. So only change the score for what several of them show over many puzzles. If the player looked at the steps before the end, only what came before counts, and the solve is listed separately. Drawing an outline doesn't end a pause, because the position is still the same.
 - **Matching moves to steps:** `scripts/match-steps.ts` finds the easiest explanation for each move after a pause: one step, or up to three worked out before marking anything. Chains are rated as a puzzle with just those steps would be, so a hard step only explains a move if simple ones can't do so more easily. It shows what would have been easiest to see, not what the player saw.
 - **Before asking others to share theirs:** say what is recorded and why, let them have it deleted, and find somewhere to send it that is always on.
 

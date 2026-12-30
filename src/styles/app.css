@@ -197,6 +197,11 @@ h1 {
   background: var(--surface-strong);
 }
 
+.control[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 .board-area {
   flex: none;
   margin: auto 0;
@@ -314,6 +319,33 @@ h1 {
   stroke: var(--board-ink);
   stroke-width: 0.06;
   stroke-dasharray: 0.1 0.09;
+}
+
+/* Notes that exactly one of these cells has a piece. The colour is set for each. */
+.outline {
+  fill: none;
+  stroke-width: 0.075;
+  stroke-dasharray: 0.15 0.12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.outline-selected {
+  fill-opacity: 0.16;
+  stroke-width: 0.1;
+}
+
+/* Solid, so that colour isn't the only sign of a mistake. */
+.outline-wrong {
+  stroke-width: 0.13;
+  stroke-dasharray: none;
+}
+
+.outline-connection {
+  fill: none;
+  stroke-width: 0.06;
+  stroke-dasharray: 0.001 0.12;
+  stroke-linecap: round;
 }
 
 .board-dim {

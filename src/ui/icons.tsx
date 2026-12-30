@@ -61,6 +61,12 @@ export const EraserIcon = () => (
   </Icon>
 );
 
+export const OutlineIcon = () => (
+  <Icon>
+    <path d="M7 4h4v8h9v4a4 4 0 0 1-4 4H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" stroke-dasharray="3 3.2" />
+  </Icon>
+);
+
 const tileArt: Record<string, ComponentChildren> = {
   parks: (
     <>

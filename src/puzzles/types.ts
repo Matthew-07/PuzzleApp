@@ -61,6 +61,9 @@ export interface Explanation<Step> {
   score: Score;
 }
 
+/** The mark in a cell, or a note, by its number. */
+export type Mistake = { cell: number } | { note: number };
+
 export interface PuzzleLogic<
   Puzzle,
   State,
@@ -94,8 +97,10 @@ export interface PuzzleLogic<
   /** Returns a new state, or the same object if the move changes nothing. */
   applyMove(puzzle: Puzzle, state: State, move: Move): State;
   isComplete(puzzle: Puzzle, state: State): boolean;
-  /** Cells where the player's marks contradict the solution. */
-  findMistakes(puzzle: Puzzle, state: State): number[];
+  /** What the player did that contradicts the solution. */
+  findMistakes(puzzle: Puzzle, state: State): Mistake[];
+  /** Whether a move only writes something down, without getting closer to the solution. */
+  isNote(move: Move): boolean;
 }
 
 /**

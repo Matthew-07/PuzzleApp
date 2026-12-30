@@ -29,6 +29,14 @@
   --region-9: #9fb0cc;
   --region-10: #dcdcd6;
 
+  /* For outlines. Each has to stand out on every region, also where they overlap. */
+  --outline-0: #174f91;
+  --outline-1: #a11d1a;
+  --outline-2: #16603a;
+  --outline-3: #6b2590;
+  --outline-4: #8a4300;
+  --outline-5: #a3176b;
+
   --font-title: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
   --font-body: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
 

@@ -29,13 +29,16 @@ export interface Pause {
   last: number;
 }
 
-/** The longest time without a move, before the puzzle was solved. */
-export function findLongestPause(events: readonly SolveEvent[]): Pause | null {
+/** The longest time without a move, before the puzzle was solved. Writing a note isn't one. */
+export function findLongestPause(
+  logic: AnyPuzzleLogic,
+  events: readonly SolveEvent[],
+): Pause | null {
   const active = activeTimes(events);
   let longest: Pause | null = null;
   let [before, previous] = [0, -1];
-  for (const [index, { type }] of events.entries()) {
-    if (type !== 'move') continue;
+  for (const [index, event] of events.entries()) {
+    if (event.type !== 'move' || logic.isNote(event.move)) continue;
     const duration = active[index]! - before;
     if (!longest || duration > longest.duration) longest = { duration, first: index, last: index };
     else if (longest.last === previous && duration < together) longest.last = index;

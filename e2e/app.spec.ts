@@ -139,6 +139,51 @@ test('a game survives closing the app, offline', async ({ page, context }) => {
   await expect(page.locator('.mark-cross')).toHaveCount(0);
 });
 
+test('outlines cells, also separate ones, and undoes and removes that', async ({ page }) => {
+  const { centre, tap } = await startParks(page);
+  const outlines = page.locator('.outline');
+  const drag = async (from: number, to: number) => {
+    await page.mouse.move(centre(from).x, centre(from).y);
+    await page.mouse.down();
+    await page.mouse.move(centre(to).x, centre(to).y);
+    await page.mouse.up();
+  };
+  const cellsOf = async () => {
+    const { moves, position } = (await stored<{ moves: { cells: number[] }[]; position: number }>(page, 'game:parks'))!;
+    return moves[position - 1]?.cells;
+  };
+
+  await page.getByRole('button', { name: 'Outline', exact: true }).click();
+  await expect(page.getByText('exactly one piece')).toBeVisible();
+  await drag(0, 1);
+  await expect(outlines).toHaveCount(1);
+  await expect(page.locator('.mark-cross')).toHaveCount(0);
+  await tap(3);
+  await expect.poll(cellsOf).toEqual([0, 1, 3]);
+  await expect(page.locator('.outline-connection')).not.toHaveAttribute('d', '');
+
+  await drag(12, 13);
+  await expect(outlines).toHaveCount(2);
+  // A mistake still shows as selected, with only a light fill.
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(outlines.last()).toHaveCSS('fill-opacity', '0.16');
+  await page.getByRole('button', { name: 'Remove outline' }).click();
+  await expect(outlines).toHaveCount(1);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(outlines).toHaveCount(2);
+
+  // With the tool off, taps make marks again. A crossed-out cell leaves its outline.
+  const before = await outlines.first().getAttribute('d');
+  await page.getByRole('button', { name: 'Outline', exact: true }).click();
+  await tap(1);
+  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  await expect(outlines.first()).not.toHaveAttribute('d', before!);
+
+  await expect.poll(() => savedPosition(page)).toBe(4);
+  await page.reload();
+  await expect(outlines).toHaveCount(2);
+});
+
 test('check points out mistakes only when asked', async ({ page }) => {
   const { puzzle, tap } = await startParks(page);
   await page.getByRole('button', { name: 'Check' }).click();

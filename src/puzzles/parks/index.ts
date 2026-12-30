@@ -5,13 +5,13 @@ import { explain } from './explain';
 import { gradedVariants, replaced } from './graded';
 import { boardFor, variants } from './levels';
 import { solveLogically } from './logic';
-import { applyMove, findMistakes, initialState, isComplete } from './play';
+import { applyMove, findMistakes, initialState, isComplete, isNote } from './play';
 import { scoreRoutes } from './routes';
 import { toDifficulty } from './score';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep, ParksVariant } from './types';
 
 export { nextStep } from './logic';
-export { ruledOutCells } from './play';
+export { ruledOutCells, visibleOutlines } from './play';
 export type * from './types';
 
 /** Increase whenever the same seed would give a different puzzle, including by grading. */
@@ -40,4 +40,5 @@ export const parks: PuzzleLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, P
   applyMove,
   isComplete,
   findMistakes,
+  isNote,
 };

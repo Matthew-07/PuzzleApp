@@ -137,6 +137,8 @@ function findPauses(solve: Solve, puzzle: ParksPuzzle, name: string): Pause[] {
   for (let index = 0; index < end; index++) {
     const { type } = events[index]!;
     if (type !== 'move' && type !== 'undo' && type !== 'redo') continue;
+    // Outlining, or undoing that, is part of thinking about the same position.
+    if (marksBefore(solve, index) === marksBefore(solve, index + 1)) continue;
     const gap = times[index]! - previous;
     // Placing a piece takes two taps, the first of which leaves a cross.
     if (isFirstTap(solve, index)) index = nextMove(solve, index);
@@ -154,6 +156,9 @@ function findPauses(solve: Solve, puzzle: ParksPuzzle, name: string): Pause[] {
   return pauses;
 }
 
+const marksBefore = (solve: Solve, event: number) =>
+  (stateBefore(parks, solve, event) as ParksState).marks.join();
+
 function nextMove({ events }: Solve, index: number): number {
   return events.findIndex(({ type }, at) => at > index && type === 'move');
 }
@@ -161,7 +166,8 @@ function nextMove({ events }: Solve, index: number): number {
 function isFirstTap(solve: Solve, index: number): boolean {
   const moveAt = (at: number) => {
     const event = solve.events[at];
-    return event?.type === 'move' ? (event.move as ParksMove) : null;
+    const move = event?.type === 'move' ? (event.move as ParksMove) : null;
+    return move && 'mark' in move ? move : null;
   };
   const [first, second] = [moveAt(index), moveAt(nextMove(solve, index))];
   return (

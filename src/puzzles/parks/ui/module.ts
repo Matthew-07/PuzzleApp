@@ -1,3 +1,4 @@
+import { OutlineIcon } from '../../../ui/icons';
 import type { PuzzleModule } from '../../module';
 import { parks } from '..';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep, ParksVariant } from '../types';
@@ -23,11 +24,14 @@ export const parksModule: PuzzleModule<
   },
   describeVariant: ({ size }) => `${size}×${size}`,
   describeRule: ({ k }) => `${k} per row, column and region, none touching`,
-  clearMove: ({ size }) => ({
-    cells: Array.from({ length: size * size }, (_, cell) => cell),
-    mark: 'empty',
-  }),
+  clearMove: () => ({ clear: true }),
   Board: ParksBoard,
+  tool: {
+    label: 'Outline',
+    removeLabel: 'Remove outline',
+    Icon: OutlineIcon,
+    hint: 'Outline cells that hold exactly one piece',
+  },
   createPages,
   StepView: ParksStepView,
   movesBefore: ({ crosses, pieces }) => [

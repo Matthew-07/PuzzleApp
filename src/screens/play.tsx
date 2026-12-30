@@ -11,6 +11,7 @@ import {
 } from '../game/game';
 import { useGame } from '../game/use-game';
 import type { AnyPuzzleModule } from '../puzzles/module';
+import type { Mistake } from '../puzzles/types';
 import { navigate, redirect } from '../router';
 import type { Settings } from '../settings/settings';
 import { findAnswer } from '../solves/review';
@@ -28,13 +29,16 @@ interface Props {
 }
 
 export function Play({ name, module, settings }: Props) {
-  const { logic, Board } = module;
+  const { logic, Board, tool } = module;
   const { game, status, update, restart, playAgain, isPaused, setPaused, recorder } =
     useGame(logic);
   const [felt, setFelt] = useState<number | null>(null);
   /** The result of the last check, until something changes. */
-  const [mistakes, setMistakes] = useState<number[] | null>(null);
+  const [mistakes, setMistakes] = useState<Mistake[] | null>(null);
   const [isClearing, setIsClearing] = useState(false);
+  const [isToolOn, setIsToolOn] = useState(false);
+  /** With the tool on: the move that removes what is selected on the board. */
+  const [removal, setRemoval] = useState<unknown>(null);
   const state = useMemo(
     () => game && currentState(logic, game),
     [logic, game?.puzzle, game?.setup, game?.moves, game?.position],
@@ -44,6 +48,7 @@ export function Play({ name, module, settings }: Props) {
     if (status === 'none') redirect(`new/${logic.id}`);
   }, [status]);
   useEffect(() => setMistakes(null), [state]);
+  useEffect(() => setIsToolOn(false), [game?.puzzle, game?.completed]);
   useEffect(() => {
     setFelt(recorder ? (findAnswer(recorder.solve.events, 'felt') ?? null) : null);
   }, [recorder]);
@@ -115,9 +120,9 @@ export function Play({ name, module, settings }: Props) {
     <div class="controls">
       <button
         class="control"
-        aria-label="Clear"
-        disabled={isEmpty}
-        onClick={() => setIsClearing(true)}
+        aria-label={tool && isToolOn ? tool.removeLabel : 'Clear'}
+        disabled={isToolOn ? removal === null : isEmpty}
+        onClick={() => (isToolOn ? move(removal) : setIsClearing(true))}
       >
         <EraserIcon />
       </button>
@@ -138,6 +143,19 @@ export function Play({ name, module, settings }: Props) {
       >
         <CheckIcon />
       </button>
+      {tool && (
+        <button
+          class="control"
+          aria-label={tool.label}
+          aria-pressed={isToolOn}
+          onClick={() => {
+            recorder?.add({ type: 'tool', on: !isToolOn });
+            setIsToolOn(!isToolOn);
+          }}
+        >
+          <tool.Icon />
+        </button>
+      )}
     </div>
   );
 
@@ -155,11 +173,13 @@ export function Play({ name, module, settings }: Props) {
             mistakes={mistakes ?? []}
             autoCross={settings.autoCross}
             locked={game.completed}
+            isToolOn={isToolOn}
             onMove={move}
+            onSelect={(next) => setRemoval(next)}
           />
         </BoardSurface>
         <p class="muted centred board-status" role="status">
-          {mistakes && describeCheck(mistakes.length)}
+          {mistakes ? describeCheck(mistakes.length) : tool && isToolOn && tool.hint}
         </p>
       </div>
       {!game.completed && !isPaused && (

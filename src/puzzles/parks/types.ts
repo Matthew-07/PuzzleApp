@@ -16,15 +16,38 @@ export interface ParksVariant extends Variant {
 
 export type Mark = 'empty' | 'cross' | 'piece';
 
+/** A note by the player that exactly one of these cells has a piece. */
+export interface Outline {
+  id: number;
+  /** All that were outlined, including those crossed out since. They don't have to touch. */
+  cells: number[];
+  /** From 0 to `outlineColours` - 1. */
+  colour: number;
+}
+
 export interface ParksState {
   marks: Mark[];
+  outlines: Outline[];
 }
 
 /** Gives every listed cell the same mark, so one drag is one move. */
-export interface ParksMove {
+export interface MarkMove {
   cells: number[];
   mark: Mark;
 }
+
+/** Draws the outline with this id around these cells instead, or removes it if there are none. */
+export interface OutlineMove {
+  cells: number[];
+  outline: number;
+}
+
+/** Empties the board. */
+export interface ClearMove {
+  clear: true;
+}
+
+export type ParksMove = MarkMove | OutlineMove | ClearMove;
 
 export type GroupKind = 'row' | 'column' | 'region';
 

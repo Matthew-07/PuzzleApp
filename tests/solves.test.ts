@@ -46,13 +46,17 @@ describe('the time spent on a puzzle', () => {
       { at: 0, ...open },
       ...times.map((time) => ({ at: time, ...move })),
     ];
-    expect(findLongestPause(at())).toBeNull();
+    expect(findLongestPause(parks, at())).toBeNull();
     // The moves at 30 and 31 seconds belong together, and the one at 40 doesn't.
-    expect(findLongestPause(at(5000, 30_000, 31_000, 40_000))).toEqual({
+    expect(findLongestPause(parks, at(5000, 30_000, 31_000, 40_000))).toEqual({
       duration: 25_000,
       first: 2,
       last: 3,
     });
+    // Drawing an outline is still thinking.
+    const outline = { type: 'move', move: { outline: 1, cells: [0] } } as const;
+    const noted = [...at(5000), { at: 20_000, ...outline }, ...at(30_000).slice(1)];
+    expect(findLongestPause(parks, noted)).toEqual({ duration: 25_000, first: 3, last: 3 });
   });
 });
 

@@ -27,7 +27,7 @@ export function Review({ module }: { module: AnyPuzzleModule }) {
   }, [logic]);
 
   const longest = useMemo(() => {
-    const pause = recorder && findLongestPause(recorder.solve.events);
+    const pause = recorder && findLongestPause(logic, recorder.solve.events);
     if (!pause) return null;
     return {
       ...pause,

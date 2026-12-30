@@ -53,6 +53,8 @@ export type SolveAction =
   | { type: 'down' | 'up'; x: number; y: number }
   | { type: 'move'; move: unknown }
   | { type: 'undo' | 'redo' }
+  /** The player turned the puzzle's extra tool on or off, such as outlining for Parks. */
+  | { type: 'tool'; on: boolean }
   | { type: 'check'; mistakes: number }
   /** The player went to see the solving steps, and with them the score. */
   | { type: 'steps' }
