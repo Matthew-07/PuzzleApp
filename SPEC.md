@@ -241,32 +241,40 @@ Puzzles that need less than the lowest grade are rejected as too simple.
 
 ### Variants
 
-Start with 7×7 (Easy), 8×8 (Medium), 9×9 (Hard) and 10×10 (Expert). Difficulty depends on techniques and island density as well as size.
+7×7, 9×9 and 11×11, without difficulty levels for now. They have 13, 21 and 31 islands. Islands only ever touch at corners, so cells can be smaller than in other puzzles. At 11×11 they are 33 points wide, which leaves at least 66 between islands in line and 46 between diagonal ones. Smaller boards than 7×7 have hardly any choices, and larger ones need zooming.
 
 ### Input
 
-- Drag from an island towards a neighbour to add a bridge. This is the main input.
-- Tap a bridge, or the gap between two connectable islands, to cycle none → single → double → none.
-- Touch areas are larger than the drawn shapes. If a tap is ambiguous, use the nearest valid gap.
-- Highlight possible neighbours while dragging. Blocked moves show briefly why they are blocked.
-- Islands show three states: unfinished, complete and over the limit. Use more than colour to tell them apart.
-- When every number is satisfied but the network is split, say so.
+- Drag from an island towards a neighbour to add a bridge. It doesn't have to reach the neighbour. Going back to where it started cancels it.
+- Tap a bridge, or the gap between two islands, for the same: none → one → two → none. The second bridge is skipped if either island only needs one.
+- Touch areas are larger than the drawn shapes. A tap goes to the nearest gap. Where two cross, one that has bridges comes first.
+- While dragging, dots show where bridges could go, and the change is blue until the finger is lifted.
+- Bridges can't cross. Trying to makes the one in the way thick and red for a moment.
+- Islands show three states: unfinished, complete (faded, with a thin edge) and over the limit (red, with a thick edge).
+- When every number is right but the islands aren't all connected, say so.
+- Check marks links with more bridges than in the solution. Too few only means that it isn't finished.
+- Keyboard: arrow keys and space, as on other boards. Space on an island picks it, and then the arrow keys build bridges from it.
 
 ### Generation
 
-1. Start with one island. Repeatedly pick an island, direction and length, then add a new island joined by one or two bridges, without crossing anything or placing islands in adjacent cells.
-2. Add some extra bridges between existing islands to form loops.
-3. Set each number from its bridges. Reject sparse or lopsided boards.
-4. Check uniqueness, including the connected-network rule, then grade.
+1. Start with one island. Repeatedly pick an island, direction and length, and add an island there with a bridge to it, without crossing anything or placing islands side by side. Of two such options, take the shorter one, as long bridges block others. Go on until 26% of the cells are islands.
+2. Start again if an outer row or column has no island, or an area of 3×4 cells.
+3. Where there is still room between two islands, add a bridge half of the time, which makes loops. Then double 45% of all bridges.
+4. Solve it with the rules below. Start again if that doesn't finish, or if it does without the rule about connections. About 80% of boards can be finished by only counting, which would make that rule pointless.
 
-### Techniques, easiest first
+It takes 7 milliseconds for 11×11 on a computer, and at most 79 in 1,000 puzzles.
 
-1. An island whose number needs every available bridge.
-2. An island that must have at least one bridge in a given direction.
-3. Rule out directions blocked by crossings or by completed islands.
-4. Avoid closing off a separate group, for example by joining two 1s.
-5. The same isolation reasoning across larger groups.
-6. Short contradiction. Expert only.
+### Solving
+
+The solver keeps the least and the most bridges that each link can have, and narrows them down:
+
+1. **Counting:** what an island's other links can hold decides what is left for each of them.
+2. **Crossing:** a bridge rules out every link across it.
+3. **Connecting:** a link can't have a number of bridges that cuts some islands off from the others, given what follows directly at the two islands it joins. For example, two 1s are never joined.
+
+Everything it finds holds in every solution, so finishing also proves that there is only one, without guessing.
+
+Later: solving steps, hints and difficulty. Useful signs are how many deductions depend on each other, how often the third rule is needed and how many islands it has to take in.
 
 ## 6. Nonograms
 
@@ -409,9 +417,9 @@ Finish and check each stage on a real iPhone before starting the next.
 2. **Parks, K=1:** generator, both solvers, board, undo, saving and Check.
 3. **Parks, K=2:** paired regions, extra techniques and grading. Tune sizes.
 4. **Hints:** the shared two-stage system, using Parks.
-5. **Bridges:** refine the module interface where Parks assumptions leaked in.
+5. **Bridges:** random boards first, then solving steps and difficulty.
 6. **Nonograms:** random grids first, then nicer patterns, solving steps and difficulty.
-7. **Islands:** random boards first, then solving steps and difficulty. Comes before Bridges.
+7. **Islands:** random boards first, then solving steps and difficulty.
 8. **Polish:** statistics, backup, how-to-play pages, accessibility pass.
 
 ## 11. Not in the first version

@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`never changes what a seed gives 1`] = `
+{
+  "numbers": "0:3 2:6 4:3 6:1 14:5 16:6 18:3 20:2 28:3 34:1 37:2 39:2 42:1",
+  "solution": "21221002211111011",
+}
+`;

@@ -1,3 +1,4 @@
+import { bridgesModule } from './bridges/ui/module';
 import { islandsModule } from './islands/ui/module';
 import type { AnyPuzzleModule } from './module';
 import { nonogramsModule } from './nonograms/ui/module';
@@ -32,7 +33,12 @@ export const puzzles: readonly PuzzleInfo[] = [
     otherNames: ['Picross', 'Griddlers', 'Hanjie'],
     module: nonogramsModule,
   },
-  { id: 'bridges', name: 'Bridges', otherNames: ['Hashi', 'Hashiwokakero', 'Atoms'] },
+  {
+    id: 'bridges',
+    name: 'Bridges',
+    otherNames: ['Hashi', 'Hashiwokakero', 'Atoms'],
+    module: bridgesModule,
+  },
 ];
 
 export function findPuzzle(id: string): PuzzleInfo | undefined {

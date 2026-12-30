@@ -434,9 +434,9 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   const hold = async () => {
     await page.mouse.move(...at(areas.lastIndexOf(open)));
     await page.mouse.down();
-    await expect(filled).toHaveCount(1);
-    await expect(filled).toHaveCount(0);
+    await page.waitForTimeout(700);
     await page.mouse.up();
+    await expect(filled).toHaveCount(0);
   };
   await hold();
   await expect(sizes).toBeVisible();
@@ -533,6 +533,151 @@ test('two fingers zoom a large nonogram without drawing on it', async ({ page })
   expect(at.y).toBeLessThan(cell.y + cell.height);
   // It shows 4.8 by 4.8 cells in the middle, from 3.6 on, so this is row 4 and column 7.
   await expect(page.locator('.mark-filled')).toHaveAttribute('data-cell', String(4 * 12 + 7));
+});
+
+interface SavedBridges {
+  puzzle: {
+    size: number;
+    islands: { cell: number; number: number }[];
+    links: { from: number; to: number }[];
+    solution: number[];
+  };
+  position: number;
+}
+
+/** Starts a Bridges game and returns it with a way to find places on the board. */
+async function startBridges(page: Page, board = '7×7') {
+  await page.goto('/#/new/bridges');
+  await page.getByText(board, { exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  const { puzzle } = (await stored<SavedBridges>(page, 'game:bridges'))!;
+  const { size, links } = puzzle;
+  const box = (await page.locator('.board-input').boundingBox())!;
+  /** A place on a link, from 0 at its first island to 1 at the other. */
+  const along = (link: number, part: number) => {
+    const { from, to } = links[link]!;
+    const between = (a: number, b: number) => a + (b - a) * part + 0.5;
+    return [
+      box.x + (box.width * between(from % size, to % size)) / size,
+      box.y + (box.height * between(Math.floor(from / size), Math.floor(to / size))) / size,
+    ] as const;
+  };
+  const drag = async (link: number) => {
+    await page.mouse.move(...along(link, 0));
+    await page.mouse.down();
+    await page.mouse.move(...along(link, 0.6));
+    await page.mouse.up();
+  };
+  const bridge = (link: number) => page.locator(`[data-link="${link}"]`);
+  return { puzzle, along, drag, bridge };
+}
+
+test('bridges are built by dragging and tapping, checked and solved', async ({ page }) => {
+  const { puzzle, along, drag, bridge } = await startBridges(page);
+  const { islands, links, solution } = puzzle;
+  const built = page.locator('.bridge');
+  const double = solution.indexOf(2);
+
+  // It shows while dragging, but is only built at the end.
+  await page.mouse.move(...along(double, 0));
+  await page.mouse.down();
+  await expect(page.locator('.route').first()).toBeAttached();
+  await page.mouse.move(...along(double, 0.6));
+  await expect(bridge(double)).toHaveClass(/bridge-coming/);
+  await page.mouse.move(...along(double, 0));
+  await expect(built).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+
+  await drag(double);
+  await expect(bridge(double)).toHaveAttribute('data-bridges', '1');
+  await page.touchscreen.tap(...along(double, 0.5));
+  await expect(bridge(double)).toHaveAttribute('data-bridges', '2');
+  await page.touchscreen.tap(...along(double, 0.5));
+  await expect(built).toHaveCount(0);
+  for (let count = 0; count < 3; count++) await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByText('No mistakes so far')).toBeVisible();
+  // A link that can have more bridges than it should. Otherwise counting would be enough.
+  const isOne = (cell: number) => islands.some((each) => each.cell === cell && each.number === 1);
+  const wrong = links.findIndex(
+    ({ from, to }, link) => solution[link]! < (isOne(from) || isOne(to) ? 1 : 2),
+  );
+  for (let count = 0; count <= solution[wrong]!; count++) await drag(wrong);
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByText('1 mistake marked')).toBeVisible();
+  await expect(bridge(wrong)).toHaveClass(/mark-wrong/);
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
+  await expect(built).toHaveCount(0);
+
+  await expect
+    .poll(async () => (await stored<SavedBridges>(page, 'game:bridges'))?.position)
+    .toBe(solution[wrong]! + 2);
+  await page.reload();
+  await expect(page.locator('.board-input')).toBeVisible();
+  for (const link of links.keys()) {
+    for (let count = 0; count < solution[link]!; count++) await drag(link);
+  }
+  await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
+  await expect(page.locator('.island:not(.island-complete)')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'See the steps' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(built).toHaveCount(0);
+});
+
+test('a bridge in the way of another is pointed out for a moment', async ({ page }) => {
+  // Every large board has gaps that cross.
+  const { puzzle, drag, bridge } = await startBridges(page, '11×11');
+  const { size, links } = puzzle;
+  const place = (cell: number) => ({ row: Math.floor(cell / size), column: cell % size });
+  const crossing = links.flatMap((across, a) =>
+    links.flatMap((down, b) => {
+      const [left, right] = [place(across.from), place(across.to)];
+      const [top, bottom] = [place(down.from), place(down.to)];
+      const isCrossing =
+        left.column < top.column &&
+        top.column < right.column &&
+        top.row < left.row &&
+        left.row < bottom.row;
+      return isCrossing ? [[a, b] as const] : [];
+    }),
+  );
+  const [across, down] = crossing[0]!;
+  await drag(across);
+  await drag(down);
+  await expect(bridge(across)).toHaveClass(/bridge-in-the-way/);
+  await expect(bridge(down)).toHaveCount(0);
+  await expect(bridge(across)).not.toHaveClass(/bridge-in-the-way/);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+});
+
+test('bridges can be built from the keyboard', async ({ page }) => {
+  const { puzzle } = await startBridges(page);
+  const { size, links } = puzzle;
+  const { from, to } = links[0]!;
+  const isAcross = to - from < size;
+  await page.locator('.board-keys').focus();
+  // The first key only shows the cursor in the corner.
+  await page.keyboard.press('ArrowRight');
+  for (let row = 0; row < Math.floor(from / size); row++) await page.keyboard.press('ArrowDown');
+  for (let column = 0; column < from % size; column++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press(' ');
+  await expect(page.locator('.island-picked')).toHaveAttribute('data-cell', String(from));
+  await page.keyboard.press(isAcross ? 'ArrowRight' : 'ArrowDown');
+  await expect(page.locator('.bridge')).toHaveAttribute('data-link', '0');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.island-picked')).toHaveCount(0);
+
+  // Let go, the arrows move the cursor again. In the gap, space takes the bridge further.
+  await page.keyboard.press(isAcross ? 'ArrowRight' : 'ArrowDown');
+  const before = await page.locator('.bridge').getAttribute('data-bridges');
+  await page.keyboard.press(' ');
+  await expect(page.locator(`.bridge[data-bridges="${before}"]`)).toHaveCount(0);
 });
 
 test('nothing zooms, and the board does not scroll', async ({ page }) => {

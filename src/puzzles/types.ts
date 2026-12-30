@@ -62,8 +62,8 @@ export interface Explanation<Step> {
   score: Score;
 }
 
-/** The mark in a cell, or a note, by its number. */
-export type Mistake = { cell: number } | { note: number };
+/** The mark in a cell, a note, or what links two places, by its number. */
+export type Mistake = { cell: number } | { note: number } | { link: number };
 
 export interface PuzzleLogic<Puzzle, State, Move, PuzzleVariant extends Variant = Variant> {
   id: string;

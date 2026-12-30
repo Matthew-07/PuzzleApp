@@ -208,7 +208,9 @@ export function Play({ name, module, settings }: Props) {
         </BoardSurface>
         <div class="board-below">
           <p class="muted centred board-status" role="status">
-            {mistakes ? describeCheck(mistakes.length) : tool && isToolOn && tool.hint}
+            {mistakes
+              ? describeCheck(mistakes.length)
+              : (tool && isToolOn && tool.hint) || module.describeState?.(game.puzzle, state)}
           </p>
           {Panel && selection !== null && (
             <div class="board-panel">

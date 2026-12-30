@@ -473,6 +473,82 @@ h1 {
   opacity: 0.45;
 }
 
+/* Bridges. */
+.sea {
+  fill: var(--region-2);
+}
+
+.bridge {
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 0.075;
+}
+
+/* While a finger is down: what lifting it adds or takes away. */
+.bridge-coming {
+  stroke: var(--mark-new);
+}
+
+.bridge-going {
+  opacity: 0.25;
+}
+
+/* Thicker as well, so colour isn't the only sign. */
+.bridge:is(.mark-wrong, .bridge-in-the-way) {
+  stroke: var(--mark-wrong);
+  stroke-width: 0.13;
+}
+
+.bridge.mark-new {
+  stroke: var(--mark-new);
+}
+
+/* Where a bridge could go from the island being touched. */
+.route {
+  stroke: var(--mark-new);
+  stroke-width: 0.06;
+  stroke-linecap: round;
+  stroke-dasharray: 0.001 0.16;
+}
+
+.island circle {
+  fill: #fbfaf7;
+  stroke: var(--board-ink);
+  stroke-width: 0.06;
+}
+
+.island text {
+  fill: var(--board-ink);
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+/* Settled islands step back, so that those still to do stand out. */
+.island-complete circle {
+  fill: var(--region-1);
+  stroke-width: 0.035;
+}
+
+.island-complete text {
+  opacity: 0.6;
+  font-weight: 400;
+}
+
+.island-over circle {
+  stroke: var(--mark-wrong);
+  stroke-width: 0.12;
+}
+
+.island-over text {
+  fill: var(--mark-wrong);
+}
+
+.island-picked circle {
+  stroke: var(--mark-new);
+  stroke-width: 0.1;
+}
+
 /* Notes that exactly one of these cells has a piece. The colour is set for each. */
 .outline {
   fill: none;

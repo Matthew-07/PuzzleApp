@@ -86,6 +86,8 @@ export interface PuzzleModule<
   describeVariant(variant: V): string;
   /** The rule to keep on screen while playing. */
   describeRule(puzzle: Puzzle): string;
+  /** Anything about the position that the player should be told without asking. */
+  describeState?(puzzle: Puzzle, state: State): string | null;
   /** The move that empties the board. */
   clearMove(puzzle: Puzzle): Move;
   Board: ComponentType<BoardProps<Puzzle, State, Move>>;
