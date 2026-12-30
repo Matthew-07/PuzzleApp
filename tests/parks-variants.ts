@@ -9,6 +9,7 @@ import {
 import { settle, startProgress } from '../src/puzzles/parks/progress';
 import { advance, rateStep, sum } from '../src/puzzles/parks/score';
 import { gradePuzzle } from '../src/puzzles/parks/grade';
+import { gradedVariants } from '../src/puzzles/parks/graded';
 import { edgeNeighbours } from '../src/puzzles/parks/grid';
 import { isDeduction, pruneSteps } from '../src/puzzles/parks/prune';
 import { createPages } from '../src/puzzles/parks/ui/pages';
@@ -135,8 +136,42 @@ function checkExplained(puzzle: ParksPuzzle, steps: ParksStep[]): void {
   expect(score.build.map(({ step }) => step).sort((a, b) => a - b)).toEqual(easiest.map((_, i) => i));
 }
 
+/** Checks that a puzzle is valid, and that the logical solver explains all of it. */
+export function checkPuzzle(puzzle: ParksPuzzle, { size, k }: { size: number; k: number }) {
+  expect(puzzle).toMatchObject({ size, k });
+  expect(puzzle.regions).toHaveLength(size ** 2);
+  expect(parks.countSolutions(puzzle, 2)).toBe(1);
+
+  const result = parks.solveLogically(puzzle);
+  expect(result.solved).toBe(true);
+  const placed = result.steps.flatMap((step) => step.placed);
+  const eliminated = result.steps.flatMap((step) => step.eliminated);
+  expect(placed.sort((a, b) => a - b)).toEqual(puzzle.solution);
+  expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
+  for (const step of result.steps) {
+    expect(step.placed.length + step.eliminated.length).toBeGreaterThan(0);
+  }
+  checkPages(puzzle, result.steps);
+
+  // Everything has to survive postMessage and IndexedDB.
+  expect(JSON.parse(JSON.stringify({ puzzle, result }))).toEqual({ puzzle, result });
+  return result;
+}
+
+/** How many regions give their pieces away, which only beginners' puzzles have. */
+export function countSmallest(puzzle: ParksPuzzle): number {
+  const sizes = Array.from({ length: puzzle.size }, (_, id) => regionSize(puzzle, id));
+  return sizes.filter((size) => size <= 2 * puzzle.k - 1).length;
+}
+
+/** Slower than the other checks, so not for every puzzle of a full run. */
+export function checkRoutes(puzzle: ParksPuzzle, steps: ParksStep[]): void {
+  checkPruned(puzzle, steps);
+  checkExplained(puzzle, steps);
+}
+
 /**
- * Tests a share of every variant's puzzles: every `parts`-th one, starting from `part`.
+ * Tests a share of every graded variant's puzzles: every `parts`-th one, starting from `part`.
  * Vitest runs test files in parallel, so files with equal shares finish soonest.
  */
 export function testVariants(part: number, parts: number): void {
@@ -146,7 +181,7 @@ export function testVariants(part: number, parts: number): void {
     if (requested) console.log(['Generation time on this computer', ...timings].join('\n'));
   });
 
-  describe.each(parks.variants)('$id', (variant) => {
+  describe.each(gradedVariants)('$id', (variant) => {
     it('makes valid puzzles', () => {
       const times: number[] = [];
       for (let index = part; index < perVariant; index += parts) {
@@ -154,35 +189,10 @@ export function testVariants(part: number, parts: number): void {
         const puzzle = parks.generate(variant.id, `test-${index}`);
         times.push(performance.now() - start);
 
-        expect(puzzle).toMatchObject({ size: variant.size, k: variant.k });
-        expect(puzzle.regions).toHaveLength(variant.size ** 2);
-        expect(parks.countSolutions(puzzle, 2)).toBe(1);
-
-        const sizes = Array.from({ length: variant.size }, (_, id) => regionSize(puzzle, id));
-        const giveaways = sizes.filter((size) => size === variant.k).length;
-        expect(giveaways).toBeLessThanOrEqual(variant.difficulty === 'easy' ? 1 : 0);
-
-        const result = parks.solveLogically(puzzle);
-        expect(result.solved).toBe(true);
+        expect(countSmallest(puzzle)).toBeLessThanOrEqual(variant.difficulty === 'easy' ? 1 : 0);
+        const result = checkPuzzle(puzzle, variant);
         expect(gradePuzzle(result, variant.k)).toBe(variant.difficulty);
-
-        const placed = result.steps.flatMap((step) => step.placed);
-        const eliminated = result.steps.flatMap((step) => step.eliminated);
-        expect(placed.sort((a, b) => a - b)).toEqual(puzzle.solution);
-        expect(eliminated.some((cell) => puzzle.solution.includes(cell))).toBe(false);
-        for (const step of result.steps) {
-          expect(step.placed.length + step.eliminated.length).toBeGreaterThan(0);
-        }
-
-        checkPages(puzzle, result.steps);
-        // Slower than everything else here, so not for every puzzle of a full run.
-        if (index < 50) {
-          checkPruned(puzzle, result.steps);
-          checkExplained(puzzle, result.steps);
-        }
-
-        // Everything has to survive postMessage and IndexedDB.
-        expect(JSON.parse(JSON.stringify({ puzzle, result }))).toEqual({ puzzle, result });
+        if (index < 50) checkRoutes(puzzle, result.steps);
       }
       times.sort((a, b) => a - b);
       const at = (part: number) => times[Math.floor((times.length - 1) * part)]!.toFixed(1);
@@ -191,7 +201,7 @@ export function testVariants(part: number, parts: number): void {
   });
 
   // One of each is enough for these, so every file takes a few of the variants.
-  const share = parks.variants.filter((_, index) => index % parts === part);
+  const share = gradedVariants.filter((_, index) => index % parts === part);
   describe.each(share)('$id seeds and hints', (variant) => {
     it('repeats a puzzle from its seed', () => {
       const puzzle = parks.generate(variant.id, 'same');

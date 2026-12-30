@@ -4,11 +4,16 @@
  * data, so they can be posted between threads and stored in IndexedDB.
  */
 
-export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
+/** From easy to hard. */
+export const difficulties = ['easy', 'medium', 'hard', 'expert', 'extreme'] as const;
+
+export type Difficulty = (typeof difficulties)[number];
 
 /** One choice on the new game screen. Puzzles extend this with their own options. */
 export interface Variant {
   id: string;
+  /** A version of the rules, if the puzzle has several. Each has its own difficulties. */
+  mode: string;
   difficulty: Difficulty;
   size: number;
 }
@@ -66,7 +71,10 @@ export interface PuzzleLogic<
   id: string;
   /** Increase whenever the same seed would give a different puzzle. */
   generatorVersion: number;
+  /** What can be chosen. The puzzles for each are listed in `prepared.ts`. */
   variants: readonly PuzzleVariant[];
+  /** Variants that were offered before, and which one is closest now. */
+  replaced: Readonly<Record<string, string>>;
 
   /** The same variant, seed and generator version always give the same puzzle. */
   generate(variantId: string, seed: string): Puzzle;

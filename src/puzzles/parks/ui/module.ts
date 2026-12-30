@@ -14,7 +14,14 @@ export const parksModule: PuzzleModule<
   ParksPage
 > = {
   logic: parks,
-  describeVariant: ({ size, k }) => `${size}×${size}${k > 1 ? `, ${k} each` : ''}`,
+  modes: {
+    legend: 'Pieces per row',
+    options: [
+      { value: 'k1', label: 'One' },
+      { value: 'k2', label: 'Two' },
+    ],
+  },
+  describeVariant: ({ size }) => `${size}×${size}`,
   describeRule: ({ k }) => `${k} per row, column and region, none touching`,
   clearMove: ({ size }) => ({
     cells: Array.from({ length: size * size }, (_, cell) => cell),

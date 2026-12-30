@@ -19,6 +19,7 @@ npm run test:e2e   # browser tests against a production build
 npm run build      # type check and build into dist/
 npm run solves     # receive recorded solves from the app, see scripts/solves.ts
 npm run analyse    # compare the difficulty scores with the solves in data/solves/
+npm run levels     # find puzzles for every level, see scripts/prepare.ts
 npm run icons      # re-render app icons from public/favicon.svg
 ```
 

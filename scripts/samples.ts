@@ -12,7 +12,7 @@ import { fork } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { seedCharacters } from '../src/game/seed';
-import { parks } from '../src/puzzles/parks';
+import { gradedVariants } from '../src/puzzles/parks/graded';
 import { createRng } from '../src/puzzles/random';
 import { describeSample, type Sample } from '../src/samples/samples';
 
@@ -46,7 +46,7 @@ if (process.send) {
 } else {
   const times = Number(process.argv[2] ?? 1);
   const found = await lookAt(listTasks(times));
-  const chosen = parks.variants.flatMap(({ id }) => {
+  const chosen = gradedVariants.flatMap(({ id }) => {
     const own = found.filter(({ variant }) => variant === id).sort(byScore);
     return times > 0 ? choose(own) : own;
   });

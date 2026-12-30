@@ -11,7 +11,7 @@ describe('describeStep', () => {
     // Stops as soon as every technique has come up.
     for (let index = 0; index < 60 && examples.size < techniques.length; index++) {
       const rng = createRng(`describe/${index}`);
-      const puzzle = createBoard({ id: '', difficulty: 'hard', size: 9, k: 2 }, rng);
+      const puzzle = createBoard({ size: 9, k: 2, maxGiveaways: 0 }, rng);
       for (const step of puzzle ? solveLogically(puzzle).steps : []) {
         const text = describeStep(step, 9);
         expect(text).not.toMatch(/undefined|NaN|null|\s\s|^\s|\s$/);

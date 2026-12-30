@@ -58,6 +58,30 @@ async function startParks(page: Page, difficulty = 'Easy') {
   return { puzzle, centre, tap };
 }
 
+test('starts a puzzle of the chosen level, and then another one', async ({ page }) => {
+  await page.goto('/#/new/parks');
+  await page.getByText('Two', { exact: true }).click();
+  await expect(page.getByText('Easy', { exact: true })).toHaveCount(0);
+  await page.getByText('Extreme', { exact: true }).click();
+  // One piece per row has no Extreme, so this takes the closest there is.
+  await page.getByText('One', { exact: true }).click();
+  await expect(page.getByLabel('Expert')).toBeChecked();
+  await page.getByText('9×9', { exact: true }).click();
+
+  const start = async () => {
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page.locator('.board-input')).toBeVisible();
+    return (await stored<{ seed: string; variantId: string }>(page, 'game:parks'))!;
+  };
+  const first = await start();
+  expect(first.variantId).toBe('k1-expert-9');
+  await page.goto('/#/new/parks');
+  await expect(page.getByLabel('Expert')).toBeChecked();
+  const second = await start();
+  expect(second.variantId).toBe(first.variantId);
+  expect(second.seed).not.toBe(first.seed);
+});
+
 const savedPosition = async (page: Page) =>
   (await stored<SavedGame>(page, 'game:parks'))?.position;
 

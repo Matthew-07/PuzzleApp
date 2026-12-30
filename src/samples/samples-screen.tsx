@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { loadGame, startGame } from '../game/store';
 import type { AnyPuzzleModule } from '../puzzles/module';
-import type { Variant } from '../puzzles/types';
 import { redirect } from '../router';
 import { getValue, setValue } from '../storage/db';
 import { Confirm } from '../ui/confirm';
@@ -25,7 +24,6 @@ let lastFilters = { variant: any, hardest: any, range: any, isBlind: false };
 /** Finds test puzzles by score and by hardest step. Temporary, see `samples.ts`. */
 export function SamplesScreen({ module }: { module: AnyPuzzleModule }) {
   const { logic } = module;
-  const variants: readonly Variant[] = logic.variants;
   const [samples, setSamples] = useState<Sample[] | null>(null);
   const [played, setPlayed] = useState<string[]>([]);
   const [filters, setFilters] = useState(lastFilters);
@@ -75,7 +73,7 @@ export function SamplesScreen({ module }: { module: AnyPuzzleModule }) {
         <Filter
           label="Board"
           value={variant}
-          options={variants.map(({ id }) => id)}
+          options={[...new Set(samples?.map((sample) => sample.variant))]}
           onChange={(value) => change({ variant: value })}
         />
         <Filter

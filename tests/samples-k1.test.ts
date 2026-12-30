@@ -1,4 +1,4 @@
-import { parks } from '../src/puzzles/parks';
+import { gradedVariants } from '../src/puzzles/parks/graded';
 import { checkSamples } from './samples-checks';
 
-checkSamples(parks.variants.filter(({ k }) => k === 1).map(({ id }) => id));
+checkSamples(gradedVariants.filter(({ k }) => k === 1).map(({ id }) => id));

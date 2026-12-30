@@ -36,7 +36,9 @@ export interface StepViewProps<Puzzle, Page> {
 /** Everything the shared screens need to know about a playable puzzle. */
 export interface PuzzleModule<Puzzle, State, Move, Step extends LogicStep, V, Page extends StepPage> {
   logic: AnyPuzzleLogic;
-  /** Short, to tell apart variants of the same difficulty. */
+  /** For choosing between the modes of the variants. */
+  modes: { legend: string; options: { value: string; label: string }[] };
+  /** Short, to tell apart variants of the same mode and difficulty. */
   describeVariant(variant: V): string;
   /** The rule to keep on screen while playing. */
   describeRule(puzzle: Puzzle): string;

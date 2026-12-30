@@ -11,7 +11,7 @@ import {
   waysFor,
   type Progress,
 } from '../src/puzzles/parks/progress';
-import type { Group, ParksVariant } from '../src/puzzles/parks';
+import type { Group } from '../src/puzzles/parks';
 import { createRng } from '../src/puzzles/random';
 import { regionSize } from './parks-variants';
 
@@ -28,10 +28,9 @@ const numberOf = (size: number, { kind, index }: Group) =>
   ['row', 'column', 'region'].indexOf(kind) * size + index;
 
 function boards(size: number, k: number, count: number) {
-  const variant: ParksVariant = { id: '', difficulty: 'hard', size, k };
   const found = [];
   for (let index = 0; found.length < count; index++) {
-    const puzzle = createBoard(variant, createRng(`boards/${size}/${k}/${index}`));
+    const puzzle = createBoard({ size, k, maxGiveaways: 0 }, createRng(`boards/${size}/${k}/${index}`));
     if (puzzle) found.push(puzzle);
   }
   return found;

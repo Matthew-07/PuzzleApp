@@ -11,7 +11,7 @@ const maxAttempts = 50_000;
 const maxRepairMoves = 60;
 
 /**
- * Tries boards until one has a single solution and exactly the requested difficulty.
+ * For the graded variants, see `graded.ts`. Tries boards until one has a single solution and exactly the requested difficulty.
  * Each attempt has its own seed. Attempts are counted rather than timed, so the result
  * doesn't depend on the speed of the device.
  */
@@ -20,11 +20,12 @@ export function generatePuzzle(
   seed: string,
   version: number,
 ): { puzzle: ParksPuzzle; attempts: number } {
-  const { k, difficulty } = variant;
+  const { size, k, difficulty } = variant;
+  const rules: RegionRules = { size, k, maxGiveaways: difficulty === 'easy' ? 1 : 0 };
   const isAllowed = (step: ParksStep) => isWithin(difficulty, k, step);
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const rng = createRng(`parks/${version}/${variant.id}/${seed}/${attempt}`);
-    const puzzle = createBoard(variant, rng);
+    const puzzle = createBoard(rules, rng);
     if (puzzle && gradePuzzle(solveLogically(puzzle, isAllowed), k) === difficulty) {
       return { puzzle, attempts: attempt };
     }
@@ -33,8 +34,8 @@ export function generatePuzzle(
 }
 
 /** Makes a board with one solution, not yet graded. Returns null if repair fails. */
-export function createBoard({ size, k, difficulty }: ParksVariant, rng: Rng): ParksPuzzle | null {
-  const rules: RegionRules = { size, k, maxGiveaways: difficulty === 'easy' ? 1 : 0 };
+export function createBoard(rules: RegionRules, rng: Rng): ParksPuzzle | null {
+  const { size, k } = rules;
   const solution = placePieces(size, k, rng);
   const grown = createRegions(size, k, solution, rng);
   if (!grown || countGiveaways(grown, rules) > rules.maxGiveaways) return null;

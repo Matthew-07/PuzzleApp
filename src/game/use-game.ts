@@ -3,7 +3,7 @@ import type { AnyPuzzleLogic } from '../puzzles/types';
 import { openAction, openRecorder, startRecording, type Recorder } from '../solves/recorder';
 import type { SolveAction } from '../solves/types';
 import { restartGame, type Game } from './game';
-import { loadGame, saveGame, startGame } from './store';
+import { loadGame, saveGame, startNewGame } from './store';
 
 export type GameStatus = 'loading' | 'none' | 'ready' | 'failed';
 
@@ -95,7 +95,7 @@ export function useGame(logic: AnyPuzzleLogic) {
   async function restart(variantId: string): Promise<void> {
     setStatus('loading');
     try {
-      await open(await startGame(logic, variantId));
+      await open(await startNewGame(logic, variantId));
     } catch (error) {
       console.warn('Could not make a puzzle', error);
       setStatus('failed');

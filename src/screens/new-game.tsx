@@ -1,17 +1,31 @@
 import { useEffect, useState } from 'preact/hooks';
-import { loadGame, loadVariant, startGame } from '../game/store';
+import { loadGame, loadVariant, startNewGame } from '../game/store';
 import type { AnyPuzzleModule } from '../puzzles/module';
-import type { Difficulty, Variant } from '../puzzles/types';
+import { difficulties, type Difficulty, type Variant } from '../puzzles/types';
 import { navigate, redirect } from '../router';
 import { Choice } from '../ui/choice';
 import { Screen } from '../ui/screen';
 
-const difficulties: Record<Difficulty, string> = {
+const names: Record<Difficulty, string> = {
   easy: 'Easy',
   medium: 'Medium',
   hard: 'Hard',
   expert: 'Expert',
+  extreme: 'Extreme',
 };
+
+/** The variant with this mode that is most like the wanted one. Difficulty comes first. */
+function findClosest(variants: readonly Variant[], wanted: Omit<Variant, 'id'>): Variant {
+  const distance = ({ mode, difficulty, size }: Variant) => {
+    const levels = difficulties.indexOf(difficulty) - difficulties.indexOf(wanted.difficulty);
+    return [mode === wanted.mode ? 0 : 1, Math.abs(levels), Math.abs(size - wanted.size)];
+  };
+  return variants.reduce((best, each) => {
+    const [a, b] = [distance(each), distance(best)];
+    const first = a.findIndex((value, index) => value !== b[index]);
+    return first >= 0 && a[first]! < b[first]! ? each : best;
+  });
+}
 
 export function NewGame({ name, module }: { name: string; module: AnyPuzzleModule }) {
   const { logic } = module;
@@ -21,7 +35,7 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
   const [status, setStatus] = useState<'choosing' | 'making' | 'failed'>('choosing');
 
   useEffect(() => {
-    void loadVariant(logic.id).then((id) => {
+    void loadVariant(logic).then((id) => {
       const last = variants.find((variant) => variant.id === id);
       if (last) setSelected(last);
     });
@@ -31,7 +45,7 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
   async function start(): Promise<void> {
     setStatus('making');
     try {
-      await startGame(logic, selected.id);
+      await startNewGame(logic, selected.id);
       redirect(`play/${logic.id}`);
     } catch (error) {
       console.warn('Could not make a puzzle', error);
@@ -39,10 +53,11 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
     }
   }
 
-  const offered = (Object.keys(difficulties) as Difficulty[]).filter((difficulty) =>
-    variants.some((variant) => variant.difficulty === difficulty),
-  );
-  const boards = variants.filter((variant) => variant.difficulty === selected.difficulty);
+  const ofMode = variants.filter(({ mode }) => mode === selected.mode);
+  const offered = difficulties.filter((each) => ofMode.some((v) => v.difficulty === each));
+  const boards = ofMode.filter(({ difficulty }) => difficulty === selected.difficulty);
+  const change = (changed: Partial<Variant>) =>
+    setSelected(findClosest(variants, { ...selected, ...changed }));
 
   return (
     <Screen
@@ -66,12 +81,21 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
         </>
       }
     >
+      {module.modes.options.length > 1 && (
+        <Choice
+          legend={module.modes.legend}
+          name="mode"
+          options={module.modes.options}
+          value={selected.mode}
+          onChange={(mode) => change({ mode })}
+        />
+      )}
       <Choice
         legend="Difficulty"
         name="difficulty"
-        options={offered.map((value) => ({ value, label: difficulties[value] }))}
+        options={offered.map((value) => ({ value, label: names[value] }))}
         value={selected.difficulty}
-        onChange={(value) => setSelected(variants.find((v) => v.difficulty === value)!)}
+        onChange={(difficulty) => change({ difficulty })}
       />
       <Choice
         legend="Board"

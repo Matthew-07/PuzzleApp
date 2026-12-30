@@ -17,7 +17,7 @@ import type { ParksLogicResult, ParksStep, Technique } from './types';
  * - Hard: counting and squares.
  * - Expert: linked steps and what-ifs.
  *
- * These are placeholders until the score in `score.ts` is tuned. Changing them changes which puzzles are accepted: increase `generatorVersion`.
+ * Only for the graded variants, see `graded.ts`. The levels go by the score instead.
  */
 export function gradePuzzle({ solved, steps }: ParksLogicResult, k: number): Difficulty | null {
   if (!solved) return null;

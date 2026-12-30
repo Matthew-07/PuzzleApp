@@ -42,15 +42,15 @@ The shared shell owns navigation, undo/redo, saving, timer, settings, hint displ
 - A fast exhaustive solver, which stops at two solutions and is used only to prove uniqueness.
 - A logical solver, which applies human techniques in order from easiest to hardest. It grades difficulty and powers hints.
 
-A generated puzzle is accepted only if it has one solution, the logical solver finishes it, and its grade matches the requested difficulty.
+A generated puzzle is accepted only if it has one solution, the logical solver finishes it, and its difficulty is the one requested.
 
 **Seeds:** generation uses a seeded random number generator, never `Math.random()`. The same seed, options and `generatorVersion` must give the same puzzle. Saves store the full puzzle as well as the seed, so generator changes never break a game in progress.
 
 **Format:** seeds are short, like `k7f-4xp`, and leave out characters that are easily mixed up, because they get copied by hand to report a puzzle. Any other text works as a seed too.
 
-**Attempts:** a generator retries with seeds derived from the original and counts attempts instead of timing them, so the result doesn't depend on the device. Never quietly return an easier puzzle.
+**Attempts:** a generator that grades while the player waits retries with seeds derived from the original, and counts attempts instead of timing them, so the result doesn't depend on the device. Never quietly return an easier puzzle.
 
-**Queue:** generate on demand in the worker. Parks with K=1 takes well under a second (see section 4), so it needs no queue or offline batches. Add a queue only for a puzzle type that measures slow on the iPhone.
+**Prepared puzzles:** if telling how hard a puzzle is takes too long to do on the phone, seeds are found beforehand and listed with their scores. `src/puzzles/prepared.ts` loads the list, and the worker makes the board from its seed at once. The app remembers which seeds were started and picks another at random. After the last one it starts again.
 
 ## 4. Parks
 
@@ -65,16 +65,18 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 
 ### Variants
 
-| Difficulty | One each (K=1) | Two each (K=2) |
-|---|---|---|
-| Easy | 6×6, 7×7 | |
-| Medium | 7×7, 8×8 | 9×9 |
-| Hard | 9×9, 10×10 | 9×9, 10×10 |
-| Expert | | 10×10 |
+| Level | Score | One each (K=1) | Two each (K=2) |
+|---|---|---|---|
+| Easy | 1 to 2 | 6×6, 7×7 | |
+| Medium | 2 to 3 | 7×7, 8×8 | 9×9 |
+| Hard | 3 to 4 | 9×9, 10×10 | 9×9, 10×10 |
+| Expert | 4 to 5.5 | 9×9, 10×10 | 9×9, 10×10 |
+| Extreme | from 5.5 | | 10×10 |
 
+- Levels go by the difficulty score (see below) and mean the same for every board. They were chosen to roughly match how hard puzzles from 1 to 5 felt in recorded solves.
 - Always show the rule on screen, for example "2 per row, column and region".
-- K=2 is not possible on small grids, so offer only the sizes listed.
-- Sizes are starting points. Tune them once generator speed and grading are measured.
+- With K=2 the smallest board is 9×9. Up to 7×7 the pieces don't fit, and on 8×8 only in 2 ways, so every puzzle would have nearly the same solution. On 9×9 there are 664 ways and on 10×10 there are 146,510.
+- Easy is left out for K=2, because so few puzzles are: of 101 solvable 9×9 boards 4 scored below 2, the lowest 1.8.
 
 ### Input
 
@@ -94,13 +96,15 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 2. Grow a connected patch from each piece at random until the grid is full, varying the sizes.
 3. Join neighbouring patches in groups of K to make the regions. Retry if they can't be grouped.
 4. While there is another solution, take a cell holding one of its pieces but none of the intended ones, and move it to a neighbouring region, keeping regions connected. That rules the other solution out. Restart after a set number of moves.
-5. Grade with the logical solver, and restart unless the grade is the one requested.
+5. Solve it with the logical solver, score it, and put it on the list of the level it belongs to.
 
-A region as small as possible (one cell for K=1, a straight line of three for K=2) gives its pieces away. Easy allows one of these, other difficulties none.
+`npm run levels` does this for random seeds until every variant has 200 puzzles, and saves them in `src/puzzles/parks/prepared.json`. A quick score of the easiest route alone first skips boards that can't be for a level that still needs puzzles. The seed only decides the board, not the level, so the lists have to be made again with `npm run levels -- 200 new` whenever the scores, the levels or the way boards are made change. Tests check a few of each.
+
+A region as small as possible (one cell for K=1, a straight line of three for K=2) gives its pieces away. Only 6×6 boards may have one.
 
 Region numbers decide their colours, so they are shuffled. Otherwise the colours would follow the order of the pieces and give the solution away.
 
-Time per puzzle, from 200 puzzles each in Node on a desktop computer (not yet measured on an iPhone):
+Time per puzzle for the graded variants below, from 200 puzzles each in Node on a desktop computer. A board from the lists needs a single attempt, so it takes a few milliseconds.
 
 | Variant | Median | 95% | Worst |
 |---|---|---|---|
@@ -163,9 +167,9 @@ Share of random boards with one solution that these techniques finish, and what 
 
 Every cell is tried, and the what-if with the least effort is used first.
 
-### Grades
+### Grades (temporary)
 
-These are placeholders until the score below is tuned. They don't use it yet.
+Before there were levels, puzzles were graded by the techniques they need. The test puzzles still are, because recorded solves refer to them. They can go together, see `graded.ts`.
 
 | Difficulty | K=1 needs | K=2 needs |
 |---|---|---|
@@ -283,7 +287,7 @@ Start with 5×5 (Easy), 10×10 (Medium and Hard) and 15×15 (Expert). Patterns a
 ### Screens
 
 - **Home:** one large tile per puzzle. It continues the saved game if there is one, with a separate New button.
-- **New game:** size, difficulty and variant. Remembers the last choice.
+- **New game:** pieces per row, difficulty and board. Remembers the last choice. Changing one keeps the others as close as possible.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
 - **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
@@ -331,7 +335,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 
 ## 8. Testing
 
-- For every puzzle type and variant, generate at least 200 puzzles. Check that each has one solution, is solved logically, and matches the requested grade. Run a smaller set on every change and the full set on demand.
+- For every puzzle type and variant, check at least 200 puzzles. Check that each has one solution, is solved logically, and has the requested difficulty (for prepared puzzles, score just a few again). Run a smaller set on every change and the full set on demand.
 - Compare the fast solver with a simple brute-force solver on small boards.
 - Every hint must agree with the unique solution.
 - The same seed, options and version give the same puzzle.
