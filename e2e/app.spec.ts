@@ -334,16 +334,37 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   for (let count = 0; count < 3; count++) await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('.mark-filled, .mark-cross')).toHaveCount(0);
 
+  // A second tap crosses out, and if it is quick, both are one step.
   const blank = Array.from({ length: size * size }, (_, cell) => cell).find((cell) => !solution.includes(cell))!;
   const tap = (cell: number) => page.touchscreen.tap(...at(Math.floor(cell / size), cell % size));
+  const undo = page.getByRole('button', { name: 'Undo' });
   await tap(blank);
   await page.getByRole('button', { name: 'Check' }).click();
   await expect(page.locator('.mark-wrong')).toHaveCount(1);
+  await undo.click();
   await tap(blank);
+  await tap(blank);
+  await expect(crosses).toHaveCount(1);
+  await undo.click();
+  await expect(crosses).toHaveCount(0);
+  await expect(undo).toBeDisabled();
+  await page.getByRole('button', { name: 'Redo' }).click();
+
+  // A drag draws more of what it starts on.
+  const row = Math.floor(blank / size);
+  await page.mouse.move(...at(row, blank % size));
+  await page.mouse.down();
+  await page.mouse.move(...at(row, 0));
+  await page.mouse.move(...at(row, size - 1));
+  await page.mouse.up();
+  await expect(crosses).toHaveCount(size);
+  await expect(filled).toHaveCount(0);
+  await undo.click();
+  await expect(crosses).toHaveCount(1);
 
   await expect
     .poll(async () => (await stored<SavedGame>(page, 'game:nonograms'))?.position)
-    .toBe(2);
+    .toBe(1);
   await page.reload();
   await expect(page.locator('.board-input')).toBeVisible();
   for (const cell of solution) await tap(cell);
@@ -378,6 +399,8 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
     await page.mouse.up();
   };
 
+  const tap = (cell: number) => page.touchscreen.tap(...at(cell));
+
   // Along the top and down the right side: only the area it started in is filled.
   const path = [0, 7, 63];
   const passed = areas.flatMap((_, cell) => (cell < size || cell % size === size - 1 ? [cell] : []));
@@ -389,10 +412,15 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   await drag(...path);
   await expect(crosses).toHaveCount(passed.length);
   await tool.click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await tap(0);
+  await tap(0);
   await drag(...path);
+  await expect(crosses).toHaveCount(passed.length);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(crosses).toHaveCount(0);
 
-  const tap = (cell: number) => page.touchscreen.tap(...at(cell));
   const blank = areas.findIndex((_, cell) => !solution.includes(cell));
   await tap(blank);
   await page.getByRole('button', { name: 'Check' }).click();

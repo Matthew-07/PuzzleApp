@@ -1,21 +1,15 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
-import { cellAt, cellsBetween, toBaseline, type Cell } from '../../../board/geometry';
+import { useId, useMemo } from 'preact/hooks';
+import { cellAt, toBaseline, type Cell } from '../../../board/geometry';
 import { borderPath, gridPath } from '../../../board/lines';
 import { Cross, Filled } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
+import { useFilling } from '../../../board/use-filling';
+import type { FillMark, FillMove, FillState } from '../../filling';
 import type { BoardProps } from '../../module';
-import { applyMove, extendStroke, findFinished, ruledOutCells } from '../play';
-import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
+import { findFinished, ruledOutCells } from '../play';
+import type { IslandsPuzzle } from '../types';
 
 const numberSize = 0.36;
-
-/** A finger or mouse button held down. */
-interface Stroke {
-  pointerId: number;
-  start: number;
-  last: Cell;
-  move: IslandsMove;
-}
 
 export function IslandsBoard({
   puzzle,
@@ -26,19 +20,27 @@ export function IslandsBoard({
   locked,
   isToolOn = false,
   onMove,
-}: BoardProps<IslandsPuzzle, IslandsState, IslandsMove>) {
+}: BoardProps<IslandsPuzzle, FillState, FillMove>) {
   const { size, areas, numbers } = puzzle;
   const clip = useId();
-  const stroke = useRef<Stroke | null>(null);
-  /** The stroke in progress. It becomes a move, and one step to undo, when it ends. */
-  const [preview, setPreview] = useState<IslandsMove | null>(null);
-  const { cursor, hideCursor, keys } = useCursor(size, locked, (cell) => onMove(startMove(cell)));
-
-  const { marks } = preview ? applyMove(puzzle, state, preview) : state;
-  const automatic = useMemo(
-    () => (autoCross ? ruledOutCells(puzzle, marks) : new Set<number>()),
-    [puzzle, marks, autoCross],
-  );
+  const ruledOut = (from: readonly FillMark[]) =>
+    autoCross ? ruledOutCells(puzzle, from) : new Set<number>();
+  const { marks, tap, handlers } = useFilling({
+    puzzle,
+    marks: state.marks,
+    rules: {
+      ruledOut,
+      // Islands never go across a border.
+      canReach: (start, cell) => areas[start] === areas[cell],
+      crossesFirst: isToolOn,
+    },
+    locked,
+    isStraight: false,
+    locate,
+    onMove,
+  });
+  const { cursor, hideCursor, keys } = useCursor(size, locked, tap);
+  const automatic = useMemo(() => ruledOut(marks), [puzzle, marks, autoCross]);
   const finished = useMemo(() => findFinished(puzzle, marks), [puzzle, marks]);
   const wrong = new Set(mistakes.flatMap((mistake) => ('cell' in mistake ? [mistake.cell] : [])));
   /** The cell that shows each area's number, if it has one. */
@@ -47,13 +49,6 @@ export function IslandsBoard({
     [puzzle],
   );
   const borders = useMemo(() => borderPath(size, areas), [puzzle]);
-  const indexOf = ({ row, column }: Cell) => row * size + column;
-
-  /** The first cell of a stroke. One that starts on a mark erases that kind. */
-  function startMove(cell: number): IslandsMove {
-    const mark = state.marks[cell] !== 'empty' ? 'empty' : isToolOn ? 'cross' : 'filled';
-    return extendStroke(puzzle, state, { cells: [], mark }, [cell], cell, autoCross);
-  }
 
   function locate(event: PointerEvent): Cell | null {
     const box = (event.currentTarget as Element).getBoundingClientRect();
@@ -63,39 +58,6 @@ export function IslandsBoard({
       size,
     );
   }
-
-  function follow(next: Stroke | null): void {
-    stroke.current = next;
-    setPreview(next && next.move);
-  }
-
-  function onPointerDown(event: PointerEvent): void {
-    const cell = locate(event);
-    if (locked || !cell || stroke.current || event.button !== 0) return;
-    (event.currentTarget as Element).setPointerCapture(event.pointerId);
-    hideCursor();
-    const start = indexOf(cell);
-    follow({ pointerId: event.pointerId, start, last: cell, move: startMove(start) });
-  }
-
-  function onPointerMove(event: PointerEvent): void {
-    const active = stroke.current;
-    const cell = active?.pointerId === event.pointerId ? locate(event) : null;
-    if (!active || !cell || indexOf(cell) === indexOf(active.last)) return;
-    const passed = cellsBetween(active.last, cell).map(indexOf);
-    const move = extendStroke(puzzle, state, active.move, passed, active.start, autoCross);
-    follow({ ...active, last: cell, move });
-  }
-
-  function onPointerUp(event: PointerEvent): void {
-    const active = stroke.current;
-    if (active?.pointerId !== event.pointerId) return;
-    follow(null);
-    onMove(active.move);
-  }
-
-  // A stroke must not outlive the puzzle it started on, or the tool it started with.
-  useEffect(() => follow(null), [puzzle, isToolOn]);
 
   return (
     <div class="board-keys" {...keys}>
@@ -155,10 +117,11 @@ export function IslandsBoard({
           class="board-input"
           width={size}
           height={size}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={() => follow(null)}
+          {...handlers}
+          onPointerDown={(event) => {
+            hideCursor();
+            handlers.onPointerDown(event);
+          }}
         />
       </svg>
     </div>

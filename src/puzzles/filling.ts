@@ -1,0 +1,121 @@
+/**
+ * For puzzles where the player fills cells and crosses out others: their marks and moves,
+ * and what a tap or stroke does to them.
+ */
+import type { Mistake } from './types';
+
+export type FillMark = 'empty' | 'cross' | 'filled';
+
+export interface FillState {
+  marks: FillMark[];
+}
+
+/** Gives every listed cell the same mark, so one drag is one move. */
+export interface FillMove {
+  cells: number[];
+  mark: FillMark;
+}
+
+interface FillPuzzle {
+  size: number;
+  /** The filled cells, in ascending order. */
+  solution: number[];
+}
+
+/** The parts of `PuzzleLogic` that are the same for all of these puzzles. */
+export const filling = {
+  initialState: ({ size }: FillPuzzle): FillState => ({
+    marks: new Array<FillMark>(size * size).fill('empty'),
+  }),
+
+  applyMove(_puzzle: FillPuzzle, state: FillState, { cells, mark }: FillMove): FillState {
+    return cells.every((cell) => state.marks[cell] === mark)
+      ? state
+      : { marks: paint(state.marks, cells, mark) };
+  },
+
+  /** Crosses are the player's notes and don't matter here. */
+  isComplete({ solution }: FillPuzzle, { marks }: FillState): boolean {
+    const filled = marks.filter((mark) => mark === 'filled').length;
+    return filled === solution.length && solution.every((cell) => marks[cell] === 'filled');
+  },
+
+  /** Filled cells that aren't in the solution, and crosses on cells that are. */
+  findMistakes(puzzle: FillPuzzle, { marks }: FillState): Mistake[] {
+    const solution = new Set(puzzle.solution);
+    return marks.flatMap((mark, cell) =>
+      mark === (solution.has(cell) ? 'cross' : 'filled') ? [{ cell }] : [],
+    );
+  },
+
+  isNote: () => false,
+};
+
+export const clearAll = ({ size }: FillPuzzle): FillMove => ({
+  cells: Array.from({ length: size * size }, (_, cell) => cell),
+  mark: 'empty',
+});
+
+export function paint(marks: readonly FillMark[], cells: readonly number[], mark: FillMark): FillMark[] {
+  const painted = [...marks];
+  for (const cell of cells) painted[cell] = mark;
+  return painted;
+}
+
+/** What the player's touches depend on, besides the marks. */
+export interface FillRules {
+  /** Empty cells with an automatic cross. The player can't change those. */
+  ruledOut(marks: readonly FillMark[]): ReadonlySet<number>;
+  /** Whether a stroke that started in one cell may fill another. */
+  canReach?(start: number, cell: number): boolean;
+  /** Whether the first tap on an empty cell crosses it out instead of filling it. */
+  crossesFirst: boolean;
+}
+
+/** The mark that a tap leaves: filled, then a cross, then empty again. Null for no change. */
+export function markAfterTap(
+  marks: readonly FillMark[],
+  cell: number,
+  { ruledOut, crossesFirst }: FillRules,
+): FillMark | null {
+  const [first, second]: FillMark[] = crossesFirst ? ['cross', 'filled'] : ['filled', 'cross'];
+  const mark = marks[cell]!;
+  if (mark === 'empty') return ruledOut(marks).has(cell) ? null : first!;
+  if (mark === second) return 'empty';
+  // The player's own cross may be hiding an automatic one, which can't be filled.
+  return second === 'filled' && ruledOut(paint(marks, [cell], 'empty')).has(cell)
+    ? 'empty'
+    : second!;
+}
+
+/** What a stroke draws: more of what it starts on, also of automatic crosses. */
+export function markOfStroke(
+  marks: readonly FillMark[],
+  start: number,
+  { ruledOut, crossesFirst }: FillRules,
+): FillMark {
+  const mark = marks[start]!;
+  if (mark !== 'empty') return mark;
+  return crossesFirst || ruledOut(marks).has(start) ? 'cross' : 'filled';
+}
+
+/**
+ * Adds cells to a stroke, one by one. It only changes empty cells, and no automatic crosses,
+ * also when they come up on the way because of what it has drawn so far.
+ */
+export function extendStroke(
+  marks: readonly FillMark[],
+  { cells, mark }: FillMove,
+  start: number,
+  passed: readonly number[],
+  { ruledOut, canReach }: FillRules,
+): FillMove {
+  const longer = [...cells];
+  for (const cell of passed) {
+    if (marks[cell] !== 'empty' || longer.includes(cell)) continue;
+    if (mark === 'filled' && canReach && !canReach(start, cell)) continue;
+    if (ruledOut(paint(marks, longer, mark)).has(cell)) continue;
+    longer.push(cell);
+  }
+  return { cells: longer, mark };
+}

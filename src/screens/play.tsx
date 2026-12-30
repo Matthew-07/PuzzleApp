@@ -66,8 +66,12 @@ export function Play({ name, module, settings }: Props) {
     );
   }
 
-  const move = (next: unknown) =>
-    update((current) => play(logic, current, next), { type: 'move', move: next });
+  const move = (next: unknown, joinsLast = false) =>
+    update((current) => play(logic, current, next, joinsLast), {
+      type: 'move',
+      move: next,
+      ...(joinsLast && { joinsLast }),
+    });
   const showSteps = () => {
     recorder?.add({ type: 'steps' });
     navigate(`steps/${logic.id}`);

@@ -1,25 +1,17 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
-import { cellsBetween, toBaseline, type Cell } from '../../../board/geometry';
+import { useEffect, useId, useMemo } from 'preact/hooks';
+import { toBaseline, type Cell } from '../../../board/geometry';
 import { Cross, Filled } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
+import { useFilling } from '../../../board/use-filling';
 import { useZoom } from '../../../board/use-zoom';
+import type { FillMark, FillMove, FillState } from '../../filling';
 import type { BoardProps } from '../../module';
-import { applyMove, extendStroke, findSettled, ruledOutCells } from '../play';
-import type { Mark, NonogramMove, NonogramPuzzle, NonogramState } from '../types';
+import { findSettled, ruledOutCells } from '../play';
+import type { NonogramPuzzle } from '../types';
 import { Clues, measureClues } from './clues';
 
 /** On smaller boards the cells are large enough as they are. */
 export const canZoom = (size: number) => size >= 12;
-
-/** A finger or mouse button held down. */
-interface Stroke {
-  pointerId: number;
-  start: Cell;
-  /** Which way it goes, decided by the first other cell it reaches. */
-  along: 'row' | 'column' | null;
-  /** With every cell it has passed, also after turning back. */
-  move: NonogramMove;
-}
 
 export function NonogramBoard({
   puzzle,
@@ -30,21 +22,25 @@ export function NonogramBoard({
   locked,
   isToolOn = false,
   onMove,
-}: BoardProps<NonogramPuzzle, NonogramState, NonogramMove>) {
+}: BoardProps<NonogramPuzzle, FillState, FillMove>) {
   const { size } = puzzle;
   const clip = useId();
-  const stroke = useRef<Stroke | null>(null);
-  /** The stroke in progress. It becomes a move, and one step to undo, when it ends. */
-  const [preview, setPreview] = useState<Stroke | null>(null);
-  const { cursor, hideCursor, keys } = useCursor(size, locked, (cell) => onMove(startMove(cell)));
-  const zoom = useZoom(size, canZoom(size) && !locked, () => follow(null));
+  const zoom = useZoom(size, canZoom(size) && !locked, () => draw.cancel());
   const { view } = zoom;
-
-  const { marks } = preview ? applyMove(puzzle, state, preview.move) : state;
-  const automatic = useMemo(
-    () => (autoCross ? ruledOutCells(puzzle, marks) : new Set<number>()),
-    [puzzle, marks, autoCross],
-  );
+  const ruledOut = (from: readonly FillMark[]) =>
+    autoCross ? ruledOutCells(puzzle, from) : new Set<number>();
+  const draw = useFilling({
+    puzzle,
+    marks: state.marks,
+    rules: { ruledOut, crossesFirst: isToolOn },
+    locked,
+    isStraight: true,
+    locate,
+    onMove,
+  });
+  const { marks, stroke } = draw;
+  const { cursor, hideCursor, keys } = useCursor(size, locked, draw.tap);
+  const automatic = useMemo(() => ruledOut(marks), [puzzle, marks, autoCross]);
   const settled = useMemo(
     () => findSettled(puzzle, marks.map((mark, cell) => (automatic.has(cell) ? 'cross' : mark))),
     [puzzle, marks, automatic],
@@ -52,14 +48,6 @@ export function NonogramBoard({
   const wrong = new Set(mistakes.flatMap((mistake) => ('cell' in mistake ? [mistake.cell] : [])));
   const { left, top } = useMemo(() => measureClues(puzzle), [puzzle]);
   const lines = useMemo(() => linePaths(size), [size]);
-  const indexOf = ({ row, column }: Cell) => row * size + column;
-
-  /** The first cell of a stroke. One that starts on a mark erases that kind. */
-  function startMove(cell: number): NonogramMove {
-    const from = state.marks[cell]!;
-    const mark = from !== 'empty' ? 'empty' : isToolOn ? 'cross' : 'filled';
-    return extendStroke(puzzle, state, { cells: [], mark }, [cell], from, autoCross);
-  }
 
   /** The closest cell in view, so that a stroke can go past the edge of the board. */
   function locate(event: PointerEvent): Cell {
@@ -72,45 +60,12 @@ export function NonogramBoard({
     };
   }
 
-  function follow(next: Stroke | null): void {
-    stroke.current = next;
-    setPreview(next);
-  }
-
   function onPointerDown(event: PointerEvent): void {
-    if (locked || stroke.current || event.button !== 0 || zoom.isZooming()) return;
-    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    if (zoom.isZooming()) return;
     hideCursor();
-    const start = locate(event);
-    const move = startMove(indexOf(start));
-    follow({ pointerId: event.pointerId, start, along: null, move });
+    draw.handlers.onPointerDown(event);
   }
 
-  function onPointerMove(event: PointerEvent): void {
-    const active = stroke.current;
-    if (active?.pointerId !== event.pointerId) return;
-    const { start, move } = active;
-    const at = locate(event);
-    const [rows, columns] = [Math.abs(at.row - start.row), Math.abs(at.column - start.column)];
-    if (!active.along && rows + columns === 0) return;
-    const along = active.along ?? (columns >= rows ? 'row' : 'column');
-    const end = along === 'row' ? { ...start, column: at.column } : { ...start, row: at.row };
-    const passed = cellsBetween(start, end).map(indexOf);
-    const from = state.marks[indexOf(start)]!;
-    const longer = extendStroke(puzzle, state, move, passed, from, autoCross);
-    if (along === active.along && longer.cells.length === move.cells.length) return;
-    follow({ ...active, along, move: longer });
-  }
-
-  function onPointerUp(event: PointerEvent): void {
-    const active = stroke.current;
-    if (active?.pointerId !== event.pointerId) return;
-    follow(null);
-    onMove(active.move);
-  }
-
-  // A stroke must not outlive the puzzle it started on, or the tool it started with.
-  useEffect(() => follow(null), [puzzle, isToolOn]);
   // A solved puzzle is there to be looked at.
   useEffect(zoom.showAll, [puzzle, locked]);
 
@@ -152,9 +107,9 @@ export function NonogramBoard({
           </g>
         </g>
         <rect class="board-outline" width={size} height={size} rx="0.2" />
-        {preview?.along && preview.move.mark !== 'empty' && preview.move.cells.length > 0 && (
+        {stroke?.along && stroke.move.cells.length > 0 && (
           <text class="stroke-length" x={-left / 2} y={-top / 2 + 1.1 * toBaseline}>
-            {measureRun(marks, preview, size)}
+            {measureRun(marks, stroke.along, stroke.move, size)}
           </text>
         )}
         {/* Input is measured against this rectangle, which matches the cells in view exactly. */}
@@ -163,10 +118,8 @@ export function NonogramBoard({
           class="board-input"
           width={size}
           height={size}
+          {...draw.handlers}
           onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={() => follow(null)}
         />
       </svg>
     </div>
@@ -174,7 +127,12 @@ export function NonogramBoard({
 }
 
 /** How long the run is that the stroke is part of, with the marks that were already there. */
-function measureRun(marks: readonly Mark[], { along, move }: Stroke, size: number): number {
+function measureRun(
+  marks: readonly FillMark[],
+  along: 'row' | 'column',
+  move: FillMove,
+  size: number,
+): number {
   const last = move.cells.at(-1)!;
   const [row, column] = [Math.floor(last / size), last % size];
   const line = Array.from({ length: size }, (_, at) =>

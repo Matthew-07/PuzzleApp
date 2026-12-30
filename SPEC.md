@@ -280,8 +280,10 @@ Clues list the lengths of filled runs in each row and column, in order, with at 
 
 ### Input
 
-- A ✕ button switches between filling and crossing out. Tap or drag to paint.
-- A stroke that starts on an empty cell paints. One that starts on a mark erases marks of that kind. It never changes cells that look different from the first one.
+- Taps go from empty to filled to ✕ and back to empty. Quick taps on the same cell are one step to undo.
+- A drag draws more of what it starts on: it fills from an empty or filled cell, and crosses out from a ✕, also an automatic one. It only changes empty cells.
+- A ✕ button makes taps and drags on empty cells cross out first, and fill second. If recordings show that it is hardly used, it can go.
+- This is shared by all puzzles with filled cells, see `src/puzzles/filling.ts` and `src/board/use-filling.ts`.
 - Each stroke stays in the row or column it starts moving along. It can go both ways from where it started, and everything it passes stays painted.
 - While dragging, the empty corner next to the clues shows how long the run is.
 - Numbers are faded once the player is done with them, right or wrong: all of a line once its runs match, and before that those counted from either edge, as long as every cell up to there is known and each run has a ✕ behind it.
@@ -317,8 +319,8 @@ Nikoli publishes this puzzle as Shimaguni.
 
 ### Input
 
-- As in Nonograms: a ✕ button switches between filling and crossing out, and a stroke that starts on a mark erases that kind.
-- A stroke can go in any direction. One that fills stays in the area it started in, as islands never cross a border.
+- Taps, drags and the ✕ button work as in Nonograms.
+- A drag can go in any direction. One that fills stays in the area it started in, as islands never cross a border.
 - A number is faded once its area has one island of that size, right or wrong.
 - Optional auto-✕ next to islands in other areas, and in areas that match their number. As elsewhere, they can't be painted over.
 

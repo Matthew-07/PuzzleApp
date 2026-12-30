@@ -15,7 +15,8 @@ export interface BoardProps<Puzzle, State, Move> {
   locked: boolean;
   /** Whether touches use the puzzle's `tool` instead of making marks. */
   isToolOn?: boolean;
-  onMove: (move: Move) => void;
+  /** `joinsLast` makes the move part of the one before it, so that undo takes both back. */
+  onMove: (move: Move, joinsLast?: boolean) => void;
   /** With the tool on: the move that removes what is selected, or null if nothing is. */
   onSelect?: (removal: Move | null) => void;
 }

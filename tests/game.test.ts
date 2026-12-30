@@ -55,6 +55,21 @@ describe('a game', () => {
     expect(undo(done)).toBe(done);
   });
 
+  it('takes back a move together with one that joined it', () => {
+    const piece = { cells: [0], mark: 'piece' } as const;
+    const first = play(parks, start, cross(1));
+    const joined = play(parks, play(parks, first, cross(0)), piece, true);
+    expect(joined.moves).toEqual([cross(1), piece]);
+    expect(marksOf(undo(joined))).toEqual(marksOf(first));
+    // Together they may come to nothing.
+    const nothing = play(parks, joined, { cells: [0], mark: 'empty' }, true);
+    expect(nothing.moves).toEqual(first.moves);
+    // After undoing there is nothing to join.
+    const undone = undo(play(parks, first, cross(0)));
+    expect(play(parks, undone, piece, true).moves).toEqual([cross(1), piece]);
+    expect(play(parks, start, piece, true).moves).toEqual([piece]);
+  });
+
   it('can start again, also from a position that undo never goes behind', () => {
     const { solution } = puzzle as ParksPuzzle;
     const done = play(parks, start, { cells: solution, mark: 'piece' });

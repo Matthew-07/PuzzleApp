@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { edgeNeighbours, isConnected } from '../src/puzzles/cells';
 import { islands, type IslandsPuzzle } from '../src/puzzles/islands';
-import { extendStroke, findFinished, ruledOutCells } from '../src/puzzles/islands/play';
+import { findFinished, ruledOutCells } from '../src/puzzles/islands/play';
 import { createLayout, solveByAreas } from '../src/puzzles/islands/solve';
 
 const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
@@ -187,22 +187,5 @@ describe('playing', () => {
     expect([...ruledOutCells(puzzle, mark([0], 'filled').marks)]).toEqual([]);
     expect([...ruledOutCells(puzzle, mark([5], 'filled').marks)]).toEqual([4]);
     expect([...ruledOutCells(puzzle, mark([0, 3], 'filled').marks)]).toEqual([1, 4, 6]);
-  });
-
-  it('fills only the area it started in, and never automatic crosses', () => {
-    const paint = (passed: number[], autoCross: boolean, kind: 'cross' | 'filled' = 'filled') =>
-      extendStroke(puzzle, start, { cells: [], mark: kind }, passed, passed[0]!, autoCross).cells;
-    expect(paint([2, 1, 4, 5], false)).toEqual([2, 5]);
-    expect(paint([2, 1, 4, 5], false, 'cross')).toEqual([2, 1, 4, 5]);
-    expect(paint([3, 0, 1], false)).toEqual([3, 0, 1]);
-    expect(paint([3, 0, 1], true)).toEqual([3, 0]); // Two are enough there.
-  });
-
-  it('only changes cells like the first one, and each of them once', () => {
-    const state = mark([1], 'cross', mark([0, 5], 'filled'));
-    const extend = (kind: 'empty' | 'filled', passed: number[]) =>
-      extendStroke(puzzle, state, { cells: [], mark: kind }, passed, passed[0]!, false).cells;
-    expect(extend('filled', [3, 0, 1, 3])).toEqual([3]);
-    expect(extend('empty', [0, 1, 4, 5])).toEqual([0, 5]); // Erasing can cross borders.
   });
 });

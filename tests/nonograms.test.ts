@@ -8,7 +8,7 @@ import {
   solveLine,
   type Known,
 } from '../src/puzzles/nonograms/lines';
-import { extendStroke, findSettled, ruledOutCells } from '../src/puzzles/nonograms/play';
+import { findSettled, ruledOutCells } from '../src/puzzles/nonograms/play';
 
 const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
 
@@ -139,23 +139,6 @@ describe('playing', () => {
     expect([...ruledOutCells(puzzle, start.marks)]).toEqual([3, 4, 5]);
     const { marks } = mark([0, 1], 'filled');
     expect([...ruledOutCells(puzzle, marks)]).toEqual([2, 3, 4, 5, 7]);
-  });
-
-  it('never paints over automatic crosses, also those that appear on the way', () => {
-    const paint = (passed: number[], autoCross: boolean, kind: 'cross' | 'filled' = 'filled') =>
-      extendStroke(puzzle, start, { cells: [], mark: kind }, passed, 'empty', autoCross).cells;
-    expect(paint([0, 1, 2], false)).toEqual([0, 1, 2]);
-    expect(paint([0, 1, 2], true)).toEqual([0, 1]); // Two are enough for the first row.
-    expect(paint([0, 3, 6], true)).toEqual([0, 6]); // The middle row stays blank.
-    expect(paint([0, 3, 6], true, 'cross')).toEqual([0, 6]);
-  });
-
-  it('only changes cells like the first one, and each of them once', () => {
-    const state = mark([1], 'cross', mark([2], 'filled'));
-    const extend = (kind: 'empty' | 'filled', from: 'empty' | 'filled') =>
-      extendStroke(puzzle, state, { cells: [], mark: kind }, [0, 1, 2, 0], from, false).cells;
-    expect(extend('filled', 'empty')).toEqual([0]);
-    expect(extend('empty', 'filled')).toEqual([2]);
   });
 });
 

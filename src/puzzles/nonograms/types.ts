@@ -6,15 +6,3 @@ export interface NonogramPuzzle {
   /** The filled cells, in ascending order. */
   solution: number[];
 }
-
-export type Mark = 'empty' | 'cross' | 'filled';
-
-export interface NonogramState {
-  marks: Mark[];
-}
-
-/** Gives every listed cell the same mark, so one drag is one move. */
-export interface NonogramMove {
-  cells: number[];
-  mark: Mark;
-}

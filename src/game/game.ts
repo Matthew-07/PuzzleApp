@@ -57,9 +57,21 @@ export function currentState(logic: AnyPuzzleLogic, game: Game): unknown {
   );
 }
 
-/** Makes a move, dropping any that were undone. A finished game no longer changes. */
-export function play(logic: AnyPuzzleLogic, game: Game, move: unknown): Game {
+/**
+ * Makes a move, dropping any that were undone. If it `joinsLast`, it takes the place of the
+ * move before it, unless that was undone. A finished game no longer changes.
+ */
+export function play(
+  logic: AnyPuzzleLogic,
+  game: Game,
+  move: unknown,
+  joinsLast = false,
+): Game {
   if (game.completed) return game;
+  if (joinsLast && canUndo(game) && !canRedo(game)) {
+    const shorter = { ...game, moves: game.moves.slice(0, -1), position: game.position - 1 };
+    return play(logic, shorter, move);
+  }
   const before = currentState(logic, game);
   const after = logic.applyMove(game.puzzle, before, move);
   if (after === before) return game;
