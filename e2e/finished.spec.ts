@@ -8,6 +8,7 @@ const puzzles = [
   { id: 'sudoku', size: 9, toMoves: write },
   { id: 'skyscrapers', size: 8, toMoves: write },
   { id: 'calcudoku', size: 8, toMoves: write },
+  { id: 'killer', size: 9, toMoves: write },
 ];
 
 function fill(solution: number[]): unknown[] {
