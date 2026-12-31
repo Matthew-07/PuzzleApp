@@ -1,0 +1,32 @@
+/* The colours behind the pictures on the home screen, for puzzles added since the first four. */
+[data-puzzle='sudoku'] .tile-art {
+  background: var(--region-2);
+}
+
+[data-puzzle='killer'] .tile-art {
+  background: var(--region-5);
+}
+
+[data-puzzle='skyscrapers'] .tile-art {
+  background: var(--region-3);
+}
+
+[data-puzzle='calcudoku'] .tile-art {
+  background: var(--region-7);
+}
+
+[data-puzzle='slitherlink'] .tile-art {
+  background: var(--region-8);
+}
+
+[data-puzzle='galaxies'] .tile-art {
+  background: var(--region-4);
+}
+
+[data-puzzle='lits'] .tile-art {
+  background: var(--region-10);
+}
+
+[data-puzzle='light-up'] .tile-art {
+  background: var(--region-7);
+}

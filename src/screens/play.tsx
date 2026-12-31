@@ -46,6 +46,10 @@ export function Play({ name, module, settings }: Props) {
     () => game && currentState(logic, game),
     [logic, game?.puzzle, game?.setup, game?.moves, game?.position],
   );
+  const conflicts = useMemo(
+    () => (game && state ? (logic.findConflicts?.(game.puzzle, state) ?? []) : []),
+    [logic, game?.puzzle, state],
+  );
 
   useEffect(() => {
     if (status === 'none') redirect(`new/${logic.id}`);
@@ -204,6 +208,7 @@ export function Play({ name, module, settings }: Props) {
             puzzle={game.puzzle}
             state={state}
             mistakes={mistakes ?? []}
+            conflicts={conflicts}
             autoCross={settings.autoCross}
             locked={game.completed}
             isToolOn={isToolOn}

@@ -62,8 +62,13 @@ export interface Explanation<Step> {
   score: Score;
 }
 
-/** The mark in a cell, a note, or what links two places, by its number. */
-export type Mistake = { cell: number } | { note: number } | { link: number };
+/** The mark in a cell, a note, what links two places, the edge of a cell or a clue, by its number. */
+export type Mistake =
+  | { cell: number }
+  | { note: number }
+  | { link: number }
+  | { edge: number }
+  | { clue: number };
 
 export interface PuzzleLogic<Puzzle, State, Move, PuzzleVariant extends Variant = Variant> {
   id: string;
@@ -83,6 +88,12 @@ export interface PuzzleLogic<Puzzle, State, Move, PuzzleVariant extends Variant 
   isComplete(puzzle: Puzzle, state: State): boolean;
   /** What the player did that contradicts the solution. */
   findMistakes(puzzle: Puzzle, state: State): Mistake[];
+  /**
+   * Everything involved where the player's marks break a rule in plain sight, such as two equal
+   * digits in a row. This is shown at once, so it must follow from applying one rule once, and
+   * never depend on the solution. What only turns out wrong after several steps is left out.
+   */
+  findConflicts?(puzzle: Puzzle, state: State): Mistake[];
   /** Whether a move only writes something down, without getting closer to the solution. */
   isNote(move: Move): boolean;
 }

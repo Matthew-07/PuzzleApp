@@ -1,0 +1,38 @@
+/*
+ * Broken rules that show at once. A calm amber ring, while what Check finds is red and changes
+ * the mark itself. The ring is there without its colour too.
+ */
+:root {
+  --conflict: #b06a12;
+  --conflict-soft: rgb(214 140 40 / 20%);
+  /* For text on the page instead of on a board. */
+  --conflict-on-page: #8d530b;
+}
+
+:root[data-theme='dark'] {
+  --conflict-on-page: #e2a95c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --conflict-on-page: #e2a95c;
+  }
+}
+
+.conflict-cell {
+  fill: var(--conflict-soft);
+  stroke: var(--conflict);
+  stroke-width: 0.06;
+  pointer-events: none;
+}
+
+/* A clue or number that isn't met. */
+.conflict-text {
+  fill: var(--conflict);
+  text-decoration: underline;
+}
+
+/* A line that shouldn't be there. */
+.conflict-line {
+  stroke: var(--conflict);
+}

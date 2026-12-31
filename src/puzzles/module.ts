@@ -9,6 +9,8 @@ export interface BoardProps<Puzzle, State, Move> {
   since?: State;
   /** What to point out as wrong, after the player asks. */
   mistakes: readonly Mistake[];
+  /** Where the marks break a rule in plain sight, from the logic's `findConflicts`. */
+  conflicts?: readonly Mistake[];
   /** Draw crosses that follow from the player's marks. */
   autoCross: boolean;
   /** Ignore input, once the puzzle is solved. */

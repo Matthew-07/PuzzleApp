@@ -364,7 +364,31 @@ Everything the solvers find holds in every solution, so finishing also proves th
 
 Later: solving steps, hints and difficulty. Useful signs are how many islands have to be compared at once, and how often. Following an idea over three areas would give a level above hard.
 
-## 8. Shared interface
+## 8. Sudoku and Killer Sudoku
+
+Not built yet.
+
+## 9. Skyscrapers and Calcudoku
+
+Not built yet.
+
+## 10. Slitherlink
+
+Not built yet.
+
+## 11. Galaxies
+
+Not built yet.
+
+## 12. LITS
+
+Not built yet.
+
+## 13. Light Up
+
+Not built yet.
+
+## 14. Shared interface
 
 ### Screens
 
@@ -386,6 +410,7 @@ Later: solving steps, hints and difficulty. Useful signs are how many islands ha
 - Save after every move. Reopening the app returns to the exact position.
 - One current game per puzzle type. Starting another moves it to the history, so nothing is lost. If nothing was done in it, it is dropped.
 - **Check** marks mistakes on request. Mistakes are never flagged automatically.
+- **Broken rules** that anyone can see at a glance, such as two equal digits in a row, are pointed out at once in the newer puzzles (`findConflicts`). They only depend on the rules and the player's marks, never on the solution, and look different from what Check shows. Whatever takes several steps to find out is left to the player.
 - **Hints** come in two stages: first highlight where to look and name the technique, then explain and offer to apply the step. If the board contains a mistake, point that out first.
 - Timer hidden by default. Clear asks for confirmation, and can be undone like any other move.
 
@@ -416,7 +441,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 - **Matching moves to steps:** `scripts/match-steps.ts` finds the easiest explanation for each move after a pause: one step, or up to three worked out before marking anything. Chains are rated as a puzzle with just those steps would be, so a hard step only explains a move if simple ones can't do so more easily. It shows what would have been easiest to see, not what the player saw.
 - **Before asking others to share theirs:** say what is recorded and why, let them have it deleted, and find somewhere to send it that is always on.
 
-## 9. Testing
+## 15. Testing
 
 - For every puzzle type and variant, check at least 200 puzzles. Check that each has one solution, is solved logically, and has the requested difficulty (for prepared puzzles, score just a few again). Run a smaller set on every change and the full set on demand.
 - Compare the fast solver with a simple brute-force solver on small boards.
@@ -426,7 +451,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 - Saving and loading gives back an identical game.
 - Benchmark generation. Initial target: a typical wait under 2 seconds on a recent iPhone when the queue is empty.
 
-## 10. Build order
+## 16. Build order
 
 Finish and check each stage on a real iPhone before starting the next.
 
@@ -439,6 +464,6 @@ Finish and check each stage on a real iPhone before starting the next.
 7. **Islands:** random boards first, then solving steps and difficulty.
 8. **Polish:** statistics, backup, how-to-play pages, accessibility pass.
 
-## 11. Not in the first version
+## 17. Not in the first version
 
 Daily puzzles, picture nonograms, other puzzle types, cloud sync, accounts, and App Store release. Avoid choices that would make these hard to add.
