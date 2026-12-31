@@ -1,0 +1,32 @@
+/* Boards are light in both themes, like those of the other puzzles. */
+:root {
+  --loop-paper: #ebe7e0;
+  --loop-inside: #d9c4d3;
+}
+
+.loop-paper {
+  fill: var(--loop-paper);
+}
+
+.loop-inside {
+  fill: var(--loop-inside);
+}
+
+.loop-point {
+  fill: var(--board-ink);
+  opacity: 0.55;
+}
+
+.loop-number {
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.loop-number:not(.conflict-text) {
+  fill: var(--board-ink);
+}
+
+.loop-number-finished {
+  opacity: 0.35;
+}

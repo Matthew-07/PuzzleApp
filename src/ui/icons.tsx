@@ -119,6 +119,12 @@ const tileArt: Record<string, ComponentChildren> = {
       <path d="M9.5 19h5m-3.5 2.5h2" />
     </>
   ),
+  slitherlink: (
+    <>
+      <path d="M4 4h10.7v5.3H20V20H9.3v-5.3H4z" />
+      <path d="M20 4h.01M4 20h.01M9.3 9.3h.01M14.7 14.7h.01" stroke-width="2.6" />
+    </>
+  ),
 };
 
 export const PuzzleIcon = ({ id }: { id: string }) => <Icon>{tileArt[id]}</Icon>;

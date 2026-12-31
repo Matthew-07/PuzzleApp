@@ -4,6 +4,7 @@ import { lightUpModule } from './light-up/ui/module';
 import type { AnyPuzzleModule } from './module';
 import { nonogramsModule } from './nonograms/ui/module';
 import { parksModule } from './parks/ui/module';
+import { slitherlinkModule } from './slitherlink/ui/module';
 
 export interface PuzzleInfo {
   id: string;
@@ -45,6 +46,12 @@ export const puzzles: readonly PuzzleInfo[] = [
     name: 'Light Up',
     otherNames: ['Akari', 'Bijutsukan'],
     module: lightUpModule,
+  },
+  {
+    id: 'slitherlink',
+    name: 'Slitherlink',
+    otherNames: ['Loop the Loop', 'Fences', 'Loopy'],
+    module: slitherlinkModule,
   },
 ];
 

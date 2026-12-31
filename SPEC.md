@@ -379,7 +379,60 @@ Not built yet.
 
 ## 10. Slitherlink
 
-Not built yet.
+Also called Loop the Loop, Fences and Loopy.
+
+### Rules
+
+- Draw one closed loop along the edges of cells. It never branches, crosses or touches itself.
+- A number tells how many of a cell's four edges are part of the loop. Cells without a number can have any.
+
+### Variants
+
+7×7, 9×9 and 11×11, without difficulty levels for now. The last two can be zoomed with two fingers, because an edge is about as hard to hit as a cell on a board 1.4 times as wide.
+
+### Marking edges
+
+Shared by puzzles with marks on edges: `src/puzzles/edges.ts`, `src/board/use-edges.ts` and `src/board/edge-touch.ts`, with the limits.
+
+- Taps cycle an edge through line, ✕ and empty, as with cells in Nonograms and Islands. A quick second tap is part of the same step, and stays with that edge even if it lands a bit off.
+- A tap goes to the nearest edge that can be marked. The board has some room around it, so that its outside can be touched too.
+- A drag goes along the grid from point to point, around corners too, and a finger can stray about half a cell. The first edge changes as with a tap, and the others get the same mark if they are empty. A drag from a ✕ only erases ✕s.
+- Going back the same way takes edges off again, so that a wrong turn can be put right before the finger is lifted.
+- A drag that starts near a grid point starts there, and not on whichever edge is nearest. Near the end of a line it goes on from that end, instead of changing the last edge.
+- The change is blue, with a wide pale band that shows around the finger, until the finger is lifted.
+- Keyboard: the arrow keys move over the cells, and W, A, S and D mark the edges around one.
+
+### Input and display
+
+- Numbers fade once they have their lines, and a 0 once it has its ✕s.
+- Broken rules show at once: a number with too many lines, three lines at a point, and a loop that is closed while something is missing.
+- Automatic crosses, off by default, appear around numbers that have their lines, at points with two lines, and where a line would come to a dead end. Such crosses can lead to others.
+- Check marks lines that aren't in the solution, and ✕s where there is one.
+- The inside of the loop gets its colour only once the puzzle is solved, as telling inside from outside is a technique.
+
+### Generation
+
+1. Grow the inside of the loop from one cell. Mostly add cells that touch only one other, which makes the loop long and winding. Never leave a hole or touch at a corner only, so that there is always one loop.
+2. Start again if the simplest rules can't solve it with all numbers.
+3. Take away numbers in random order while the simplest rules can still solve it.
+4. Take away up to half as many more as the board is wide while all rules can. Start again if the simplest rules still finish, or can't draw a single line.
+
+Steps 3 and 4 are separate because with all rules from the start, the simplest ones couldn't draw a line on about half of the boards. That would be a hard start. A little under half of the numbers are left.
+
+### Solving
+
+The simplest rules:
+
+1. **Counting:** a number has that many lines around it, and a grid point two or none.
+2. **One loop:** an edge that would close a loop is out, unless that finishes the puzzle.
+
+And then:
+
+3. **Corners:** how many lines the two edges at a corner of a cell can have together. It depends on the number, the other edges at that point, and so on the next cell diagonally. This covers a 3 in the corner of the board, and 2s in a diagonal row between 3s.
+
+Everything it finds holds in every solution, so finishing also proves that there is only one, without guessing.
+
+Later: levels and solving steps. Useful signs are how often corners are needed. Telling inside from outside, which the solver doesn't use yet, could be for a level above.
 
 ## 11. Galaxies
 
