@@ -139,6 +139,21 @@ const tileArt: Record<string, ComponentChildren> = {
       <path d="M6.6 6.3 8 5.4v4.4M15 6.6a1.5 1.5 0 1 1 2.6 1.1L15 9.8h3M8.3 18.8v-4.4l-2.6 3.1h3.4" stroke-width="1.4" />
     </>
   ),
+  skyscrapers: (
+    <>
+      <path d="M3 21h18" />
+      <path d="M4.5 21v-6.5h4V21m0-9.5v-8h5.5V21M14 9h5.5v12" />
+      <path d="M11.2 7v.01m0 3.5v.01m0 3.5v.01m0 3.5v.01m5.5-5v.01m0 3.5v.01" />
+    </>
+  ),
+  calcudoku: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M12 3v9m-9 0h18m-9 0v9" />
+      {/* +, −, × and ÷. */}
+      <path d="M7.5 5.7v3.6M5.7 7.5h3.6m5.4 0h3.6M6.2 15.2l2.6 2.6m0-2.6-2.6 2.6m8.5-1.3h3.6m-1.8-2.1v.01m0 4.2v.01" stroke-width="1.5" />
+    </>
+  ),
 };
 
 export const PuzzleIcon = ({ id }: { id: string }) => <Icon>{tileArt[id]}</Icon>;

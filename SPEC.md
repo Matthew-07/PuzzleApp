@@ -405,8 +405,6 @@ Not built yet.
 
 ## 9. Skyscrapers and Calcudoku
 
-The boards aren't built yet, only the logic. Both use the shared number parts in `src/puzzles/numbers.ts`, `candidates.ts` and `cages.ts`.
-
 ### Rules
 
 - In both, every row and column of an N×N board has the numbers 1 to N once.
@@ -417,13 +415,21 @@ The boards aren't built yet, only the logic. Both use the shared number parts in
 
 5×5, 6×6, 7×7 and 8×8 for both, without difficulty levels for now. No digits are given, and no cage has only one cell. 4×4 is over too quickly.
 
+### Input and display
+
+Digits and notes are entered as in Sudoku, see above. That includes the keys, the tints, and notes that disappear with automatic crosses.
+
+- **Skyscrapers:** a tap on a clue marks it as used, and another takes that back. It leaves the selected cell alone. The whole square beside the row or column can be touched, and sliding off it cancels. Marks can be undone and are saved, and clearing the board clears them.
+- Used clues are faded, and so are those that are plainly right. Wrong ones are amber and underlined. The numbers are about 20 points high at every size.
+- With clues on every side, cells are 56, 49, 43 and 39 points wide, from 5×5 to 8×8. Buildings are plain digits for now.
+- **Calcudoku:** thick borders around the cages, and what they have to make in the corner of their first cell. Selecting a cell doesn't tint its cage, as digits can repeat there. Cells are 72, 60, 52 and 45 points wide.
+- Everything fits on an iPhone 16 Pro without scrolling. Two lines of rules are the most there is room for.
+
 ### Broken rules that show at once
 
 - Equal digits in a row or column.
 - **Skyscrapers:** a clue is judged once everything from it up to the tallest building is filled, as nothing behind that can be seen, or once more buildings can be seen than it says. Only the clue is pointed out. If two buildings on the way are equal, it waits until that is put right.
 - **Calcudoku:** a cage that is full with the wrong result, or whose + or × is already over its number.
-
-The player can mark a clue as used. That can be undone and is saved, and clearing the board clears it. Clues that are plainly right count as used by themselves.
 
 ### Generation
 

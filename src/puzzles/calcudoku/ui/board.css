@@ -1,0 +1,6 @@
+.cage-labels {
+  fill: var(--board-ink);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

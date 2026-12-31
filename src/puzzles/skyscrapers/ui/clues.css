@@ -1,0 +1,26 @@
+/* Clues are on the page and not on the board, so they need the colours of its text. */
+.tower-clues {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.tower-clue {
+  fill: var(--text);
+}
+
+.tower-clue-used {
+  fill: var(--text-muted);
+  opacity: 0.45;
+}
+
+.tower-clue-wrong {
+  fill: var(--conflict-on-page);
+  text-decoration: underline;
+}
+
+/* The whole square beside the line, as the number alone is small to hit. */
+.tower-clue-touch {
+  fill: transparent;
+}

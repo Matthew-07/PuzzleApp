@@ -1,10 +1,12 @@
 import { bridgesModule } from './bridges/ui/module';
+import { calcudokuModule } from './calcudoku/ui/module';
 import { galaxiesModule } from './galaxies/ui/module';
 import { islandsModule } from './islands/ui/module';
 import { lightUpModule } from './light-up/ui/module';
 import type { AnyPuzzleModule } from './module';
 import { nonogramsModule } from './nonograms/ui/module';
 import { parksModule } from './parks/ui/module';
+import { skyscrapersModule } from './skyscrapers/ui/module';
 import { slitherlinkModule } from './slitherlink/ui/module';
 import { sudokuModule } from './sudoku/ui/module';
 
@@ -60,6 +62,18 @@ export const puzzles: readonly PuzzleInfo[] = [
     name: 'Sudoku',
     otherNames: ['Number Place', 'Nanpure'],
     module: sudokuModule,
+  },
+  {
+    id: 'skyscrapers',
+    name: 'Skyscrapers',
+    otherNames: ['Towers', 'Building Heights', 'Wolkenkratzer'],
+    module: skyscrapersModule,
+  },
+  {
+    id: 'calcudoku',
+    name: 'Calcudoku',
+    otherNames: ['KenKen', 'Mathdoku', 'KenDoku'],
+    module: calcudokuModule,
   },
   {
     id: 'galaxies',
