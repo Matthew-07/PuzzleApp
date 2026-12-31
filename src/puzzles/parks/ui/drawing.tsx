@@ -12,11 +12,13 @@ interface Props {
   label: string;
   /** If given, every other cell is dimmed. */
   focus?: ReadonlySet<number>;
+  /** What lies on the regions, below the grid. */
+  ground?: ComponentChildren;
   children: ComponentChildren;
 }
 
 /** The grid and its regions, with marks and input drawn on top by the caller. */
-export function Drawing({ puzzle, label, focus, children }: Props) {
+export function Drawing({ puzzle, label, focus, ground, children }: Props) {
   const { size } = puzzle;
   const clip = useId();
   const cells = useMemo(
@@ -47,6 +49,7 @@ export function Drawing({ puzzle, label, focus, children }: Props) {
       </clipPath>
       <g clip-path={`url(#${clip})`}>
         {cells}
+        {ground}
         {focus &&
           puzzle.regions.map((_, cell) =>
             focus.has(cell) ? null : (

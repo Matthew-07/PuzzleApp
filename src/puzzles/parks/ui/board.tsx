@@ -5,6 +5,7 @@ import type { BoardProps } from '../../module';
 import { applyMove, ruledOutCells, visibleOutlines } from '../play';
 import type { Mark, ParksMove, ParksPuzzle, ParksState } from '../types';
 import { columnOf, Drawing, MarkShape, rowOf } from './drawing';
+import { Flower, Grass } from './meadow';
 import { connectionPath, findLevels, outlinePath } from './outlines';
 
 const nextMark: Record<Mark, Mark> = { empty: 'cross', cross: 'piece', piece: 'empty' };
@@ -163,7 +164,13 @@ export function ParksBoard({
 
   return (
     <div class="board-keys" {...keys}>
-      <Drawing puzzle={puzzle} label={`Parks board, ${size} by ${size}`}>
+      <Drawing
+        puzzle={puzzle}
+        label={`Parks board, ${size} by ${size}`}
+        ground={
+          <Grass puzzle={puzzle} isGrown={(cell) => marks[cell] !== 'empty' || automatic.has(cell)} />
+        }
+      >
         {outlines.map(({ id, colour, left }, index) => {
           const isSelected = id === current?.id;
           const inset = 0.12 + 0.125 * levels[index]!;
@@ -190,9 +197,12 @@ export function ParksBoard({
           const shared = { key: cell, cell, size };
           const isNew = since && since.marks[cell] !== mark;
           const look = wrong.has(cell) ? 'mark-wrong' : isNew ? 'mark-new' : '';
-          if (mark !== 'empty') return <MarkShape {...shared} kind={mark} look={look} />;
-          return automatic.has(cell) ? (
-            <MarkShape {...shared} kind="cross" look="mark-automatic" />
+          // A cross that is pointed out keeps its shape, which is easier to see than a flower.
+          if (mark === 'piece' || (mark === 'cross' && look)) {
+            return <MarkShape {...shared} kind={mark} look={look} />;
+          }
+          return mark === 'cross' || automatic.has(cell) ? (
+            <Flower key={cell} puzzle={puzzle} cell={cell} isAutomatic={mark === 'empty'} />
           ) : null;
         })}
         {cursor !== null && (

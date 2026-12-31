@@ -87,7 +87,7 @@ const savedPosition = async (page: Page) =>
 
 test('a drag is one move, which undo and redo treat as a whole', async ({ page }) => {
   const { centre } = await startParks(page);
-  const crosses = page.locator('.mark-cross');
+  const crosses = page.locator('.mark-flower');
   await page.mouse.move(centre(0).x, centre(0).y);
   await page.mouse.down();
   await page.mouse.move(centre(4).x, centre(4).y); // One jump, as in a fast swipe.
@@ -122,13 +122,13 @@ test('a game survives closing the app, offline', async ({ page, context }) => {
   await expect.poll(() => savedPosition(page)).toBe(1);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
-  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  await expect(page.locator('.mark-flower')).toHaveCount(1);
 
   await context.setOffline(true);
   await page.goto('/');
   await page.reload();
   await page.getByRole('button', { name: /Continue/ }).click();
-  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  await expect(page.locator('.mark-flower')).toHaveCount(1);
 
   // Making another puzzle needs the worker, which has to work offline too.
   await page.getByRole('button', { name: 'Back' }).click();
@@ -136,7 +136,7 @@ test('a game survives closing the app, offline', async ({ page, context }) => {
   await expect(page.getByText('Your game in progress moves to the history.')).toBeVisible();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.board-input')).toBeVisible();
-  await expect(page.locator('.mark-cross')).toHaveCount(0);
+  await expect(page.locator('.mark-flower')).toHaveCount(0);
 });
 
 test('outlines cells, also separate ones, and undoes and removes that', async ({ page }) => {
@@ -157,7 +157,7 @@ test('outlines cells, also separate ones, and undoes and removes that', async ({
   await expect(page.getByText('exactly one tree')).toBeVisible();
   await drag(0, 1);
   await expect(outlines).toHaveCount(1);
-  await expect(page.locator('.mark-cross')).toHaveCount(0);
+  await expect(page.locator('.mark-flower')).toHaveCount(0);
   await tap(3);
   await expect.poll(cellsOf).toEqual([0, 1, 3]);
   await expect(page.locator('.outline-connection')).not.toHaveAttribute('d', '');
@@ -176,7 +176,7 @@ test('outlines cells, also separate ones, and undoes and removes that', async ({
   const before = await outlines.first().getAttribute('d');
   await page.getByRole('button', { name: 'Outline', exact: true }).click();
   await tap(1);
-  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  await expect(page.locator('.mark-flower')).toHaveCount(1);
   await expect(outlines.first()).not.toHaveAttribute('d', before!);
 
   await expect.poll(() => savedPosition(page)).toBe(4);
@@ -284,9 +284,9 @@ test('the board works from the keyboard', async ({ page }) => {
   await startParks(page);
   await page.locator('.board-keys').focus();
   for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', ' ']) await page.keyboard.press(key);
-  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  await expect(page.locator('.mark-flower')).toHaveCount(1);
   // The first key only shows the cursor in the corner.
-  await expect(page.locator('.mark-cross')).toHaveAttribute('data-cell', '7');
+  await expect(page.locator('.mark-flower')).toHaveAttribute('data-cell', '7');
 });
 
 test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }) => {
@@ -407,7 +407,7 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
       box.y + (box.height * (Math.floor(cell / size) + 0.5)) / size,
     ] as const;
   const filled = page.locator('.mark-filled');
-  const crosses = page.locator('.mark-cross');
+  const crosses = page.locator('.mark-sea');
   const drag = async (...cells: number[]) => {
     await page.mouse.move(...at(cells[0]!));
     await page.mouse.down();
@@ -502,6 +502,8 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   for (const cell of solution) if (!island.includes(cell)) await tap(cell);
   await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
   await expect(page.locator('.area-number:not(.area-number-finished)')).toHaveCount(0);
+  // The rest turns into sea, although automatic crosses are off.
+  await expect(crosses).toHaveCount(areas.length - solution.length);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(filled).toHaveCount(0);
 });
@@ -809,6 +811,10 @@ test('a solve is recorded only when asked, with answers, and can be sent', async
   }
   // The time stays hidden until after the question that it could sway.
   await expect(page.locator('.finish-title')).toHaveText('Solved');
+  // Nothing covers the finished board.
+  const board = (await page.locator('svg.board').boundingBox())!;
+  const finish = (await page.locator('.footer').boundingBox())!;
+  expect(board.y + board.height).toBeLessThanOrEqual(finish.y);
   await page.locator('.finish').getByText('4', { exact: true }).click();
   await expect(page.locator('.finish-title')).toHaveText(/^Solved in \d/);
   await page.getByRole('button', { name: 'Add details' }).click();
@@ -872,7 +878,7 @@ test('the history shows past games with their steps, and goes on with them', asy
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   await tap(0);
-  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  await expect(page.locator('.mark-flower')).toHaveCount(1);
   const unfinished = await page.locator('.code').textContent();
   await page.goto('/#/new/parks');
   await expect(page.getByText('Your game in progress moves to the history.')).toBeVisible();

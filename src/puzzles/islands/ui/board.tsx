@@ -5,11 +5,12 @@ import { Cross } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
 import { canZoom, useZoom } from '../../../board/use-zoom';
-import type { FillMark } from '../../filling';
 import type { BoardProps } from '../../module';
+import { filling, type FillMark } from '../../filling';
 import { findFinished, findNeighbours, knownSizes, ruledOutCells, shownSizes } from '../play';
 import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
 import { Land } from './land';
+import { Sea } from './sea';
 import { Sizes } from './sizes';
 import { Surroundings } from './surroundings';
 
@@ -95,6 +96,9 @@ export function IslandsBoard({
     mistakes.flatMap((mistake) => ('note' in mistake ? [mistake.note] : [])),
   );
   const borders = useMemo(() => borderPath(size, areas), [puzzle]);
+  const isLand = (cell: number) => marks[cell] === 'filled';
+  // Without automatic crosses, the player doesn't have to cross out the rest.
+  const isSolved = useMemo(() => filling.isComplete(puzzle, { marks: [...marks] }), [puzzle, marks]);
 
   function lookOf(cell: number): string {
     if (wrong.has(cell)) return 'mark-wrong';
@@ -137,27 +141,24 @@ export function IslandsBoard({
           <rect width={size} height={size} rx="0.4" />
         </clipPath>
         <g clip-path={`url(#${clip})`}>
-          <rect class="sea" width={size} height={size} />
           <g transform={`scale(${view.scale}) translate(${-view.x} ${-view.y})`}>
-            {selection !== null && neighbours && (
-              <Surroundings size={size} areas={areas} area={selection} neighbours={neighbours} />
-            )}
-            <Land
+            <Sea
               size={size}
               areas={areas}
-              isLand={(cell) => marks[cell] === 'filled'}
-              lookOf={lookOf}
-            />
+              isLand={isLand}
+              isSea={(cell) => isSolved || marks[cell] === 'cross' || automatic.has(cell)}
+            >
+              {selection !== null && neighbours && (
+                <Surroundings size={size} areas={areas} area={selection} neighbours={neighbours} />
+              )}
+            </Sea>
+            <Land size={size} areas={areas} isLand={isLand} lookOf={lookOf} />
             {/* Above the islands, so that their cells can be counted. */}
             <path class="board-grid" d={gridPath(size)} />
+            {/* Water says that a cell is crossed out. One that is pointed out gets a cross too. */}
             {marks.map((mark, cell) => {
-              if (mark === 'filled' || (mark === 'empty' && !automatic.has(cell))) return null;
-              return (
-                // Out of the way of a number.
-                <g key={cell} transform={labels.has(cell) ? 'translate(0.13 0.13)' : undefined}>
-                  <Cross cell={cell} size={size} look={mark === 'cross' ? lookOf(cell) : 'mark-automatic'} />
-                </g>
-              );
+              const look = mark === 'cross' && lookOf(cell);
+              return look ? <Cross key={cell} cell={cell} size={size} look={look} /> : null;
             })}
             <path class="board-borders" d={borders} />
             {[...labels].map(([cell, { area, sizes }]) => {
