@@ -97,7 +97,7 @@ test('LITS can be drawn, crossed out, checked and solved', async ({ page }) => {
 
 test('LITS crosses out the rest of an area by itself if asked', async ({ page }) => {
   await page.goto('/#/settings');
-  await page.getByText('Automatic crosses').click();
+  await page.getByText('Automatic marks').click();
   const { puzzle, tap, drag, pieceOf } = await start(page, '10×10');
   const { areas } = puzzle;
   for (const cell of pieceOf(0)) await tap(cell);

@@ -138,7 +138,7 @@ test('shows equal digits at once, and other mistakes only with Check', async ({ 
 
 test('leaves out notes that a digit rules out, with automatic crosses', async ({ page }) => {
   await page.goto('/#/settings');
-  await page.getByText('Automatic crosses').click();
+  await page.getByText('Automatic marks').click();
   const { solution, open, tap, key, notesAt } = await startSudoku(page);
   const [cell, beside] = open.flatMap((a) =>
     open.filter((b) => b > a && Math.floor(a / 9) === Math.floor(b / 9)).map((b) => [a, b]),

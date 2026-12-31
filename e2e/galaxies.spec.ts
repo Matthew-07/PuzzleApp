@@ -122,7 +122,7 @@ test('the opposite border comes along only with automatic crosses', async ({ pag
   await expect(line(edge)).toHaveCount(0);
 
   await page.goto('/#/settings');
-  await page.getByText('Automatic crosses').click();
+  await page.getByText('Automatic marks').click();
   await page.goto('/#/play/galaxies');
   await expect(page.locator('.board-input')).toBeVisible();
   await tap(edge);

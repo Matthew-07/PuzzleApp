@@ -44,7 +44,7 @@ async function startCalcudoku(page: Page, board = '5×5') {
 
 test('solves a board, and says what each cage has to make', async ({ page }) => {
   const { solution, cages, write } = await startCalcudoku(page);
-  await expect(page.locator('.cage-labels text')).toHaveCount(cages.length);
+  await expect(page.locator('.cage-label')).toHaveCount(cages.length);
   for (const { cells, operation, target } of cages) {
     await expect(page.locator(`[data-label="${cells[0]}"]`)).toHaveText(`${target}${operation}`);
   }

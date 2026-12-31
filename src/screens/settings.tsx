@@ -26,9 +26,9 @@ export function SettingsScreen({ settings, onChange }: Props) {
       />
       <label class="switch">
         <span>
-          <strong>Automatic crosses</strong>
-          <span class="muted">Cross out cells that your marks rule out: around trees in Parks, beside islands in
-            Islands, and in finished lines in Nonograms.</span>
+          <strong>Automatic marks</strong>
+          <span class="muted">Cross out what your marks rule out, such as cells in finished lines and areas,
+            and hide notes that a digit rules out. In Galaxies, add the opposite border.</span>
         </span>
         <input
           type="checkbox"

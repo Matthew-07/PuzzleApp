@@ -133,7 +133,7 @@ test('broken rules show at once, and automatic crosses only if wanted', async ({
   await expect(page.locator('.mark-automatic')).toHaveCount(0);
 
   await page.goto('/#/settings');
-  await page.getByText('Automatic crosses').click();
+  await page.getByText('Automatic marks').click();
   await page.goto('/#/play/slitherlink');
   await expect(line(edges[0])).toBeAttached();
   // At least those that lead away from the loop.

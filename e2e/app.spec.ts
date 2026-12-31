@@ -263,7 +263,7 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
 
 test('automatic crosses follow the pieces', async ({ page }) => {
   await page.goto('/#/settings');
-  await page.getByText('Automatic crosses').click();
+  await page.getByText('Automatic marks').click();
   await expect.poll(() => stored(page, 'settings')).toMatchObject({ autoCross: true });
   const { tap } = await startParks(page);
   await tap(0);

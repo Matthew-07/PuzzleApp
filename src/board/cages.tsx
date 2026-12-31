@@ -54,7 +54,6 @@ export function CageOutlines({ size, cages }: OutlinesProps) {
   return <path class="cage-outline" d={cages.map(({ cells }) => cageOutline(size, cells)).join('')} />;
 }
 
-const labelSize = 0.22;
 /** In the first cell, the label makes way for the round corner of the board. */
 const besideCorner = 0.06;
 
@@ -64,10 +63,12 @@ interface LabelsProps {
   labels: readonly { cell: number; text: string }[];
   /** The numbers of those to point out. */
   broken?: ReadonlySet<number>;
+  /** In cells. */
+  textSize?: number;
 }
 
 /** The numbers of cages, in the corners that digits leave free with `hasLabels`. */
-export function CageLabels({ size, labels, broken }: LabelsProps) {
+export function CageLabels({ size, labels, broken, textSize = 0.22 }: LabelsProps) {
   return (
     <>
       {labels.map(({ cell, text }, index) => {
@@ -78,9 +79,9 @@ export function CageLabels({ size, labels, broken }: LabelsProps) {
             key={cell}
             class={broken?.has(index) ? 'cage-label conflict-text' : 'cage-label'}
             data-label={cell}
-            style={{ fontSize: `${labelSize}px` }}
+            style={{ fontSize: `${textSize}px` }}
             x={(cell % size) + 0.11 + aside}
-            y={top + labelSize * (0.5 + toBaseline)}
+            y={top + textSize * (0.5 + toBaseline)}
           >
             {text}
           </text>

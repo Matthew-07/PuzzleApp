@@ -2,7 +2,7 @@
 
 A personal, ad-free puzzle app with several logic puzzles behind one consistent, well-made interface. All puzzles are computer generated.
 
-Launch puzzles: **Parks** (also called Star Battle or Queens), **Bridges** (also called Hashi or Atoms), **Nonograms** and **Islands** (also called Shimaguni). More will be added later.
+Launch puzzles: **Parks** (also called Star Battle or Queens), **Bridges** (also called Hashi or Atoms), **Nonograms** and **Islands** (also called Shimaguni). Added since, still without difficulty levels except for Sudoku: **Sudoku**, **Killer Sudoku**, **Skyscrapers**, **Calcudoku**, **Slitherlink**, **Galaxies**, **LITS** and **Light Up**. Other names are in their sections.
 
 ## 1. Core rules
 
@@ -383,7 +383,7 @@ The same for every puzzle where cells get a digit, also Skyscrapers and Calcudok
 - A finger can slide to the cell it wants. With a digit picked up, sliding away cancels.
 - The eraser erases the digit in the selected cell, or else its notes. If there is nothing to erase, it offers to clear the board. Notes are kept under a digit and come back without it.
 - The cells that can't have the same digit as the selected one are tinted, and so are equal digits. Equal notes are bold. A digit that is there often enough has a fainter key.
-- With automatic crosses, notes that a digit rules out aren't drawn and can't be written. They come back if the digit goes.
+- With automatic marks, notes that a digit rules out aren't drawn and can't be written. They come back if the digit goes.
 - Equal digits that can't be are pointed out at once. **Check** marks wrong digits, but never notes, as those can be about one of several cells. A line of text says so if the board is full but wrong.
 - On a keyboard, arrows move, digits write, shift with a digit writes a note, backspace erases and escape lets go.
 - The play screen leaves less room between things for these puzzles, so that all of it fits on an iPhone 16 Pro without scrolling. The rule can't be longer than two lines, or the text below the board longer than one.
@@ -404,7 +404,7 @@ The solver keeps the digits that each cell can still have (`src/puzzles/candidat
 The rules of Sudoku, and dashed cages that add up to the small number in their corner, without equal digits. No digit is given. 9×9, and 6×6 with boxes of two rows by three columns. Also known as Sumdoku, Addoku and Samunanpure.
 
 - Pointed out at once: equal digits in a row, column, box or cage, and cages that can't get their sum any more. Those are over it, or already have it with cells left to fill, or are full without it.
-- Tints, equal digits and automatic crosses count the cage as well as the row, column and box.
+- Tints, equal digits and automatic marks count the cage as well as the row, column and box.
 
 **The solver** adds these to the steps of Sudoku, and never guesses:
 
@@ -431,7 +431,7 @@ One solution is also counted without the solver in the tests, by a separate sear
 
 ### Input and display
 
-Digits and notes are entered as in Sudoku, see above. That includes the keys, the tints, and notes that disappear with automatic crosses.
+Digits and notes are entered as in Sudoku, see above. That includes the keys, the tints, and notes that disappear with automatic marks.
 
 - **Skyscrapers:** a tap on a clue marks it as used, and another takes that back. It leaves the selected cell alone. The whole square beside the row or column can be touched, and sliding off it cancels. Marks can be undone and are saved, and clearing the board clears them.
 - Used clues are faded, and so are those that are plainly right. Wrong ones are amber and underlined. The numbers are about 20 points high at every size.
@@ -510,7 +510,7 @@ Shared by puzzles with marks on edges: `src/puzzles/edges.ts`, `src/board/use-ed
 
 - Numbers fade once they have their lines, and a 0 once it has its ✕s.
 - Broken rules show at once: a number with too many lines, three lines at a point, and a loop that is closed while something is missing.
-- Automatic crosses, off by default, appear around numbers that have their lines, at points with two lines, and where a line would come to a dead end. Such crosses can lead to others.
+- With automatic marks, off by default, crosses appear around numbers that have their lines, at points with two lines, and where a line would come to a dead end. Such crosses can lead to others.
 - Check marks lines that aren't in the solution, and ✕s where there is one.
 - The inside of the loop gets its colour only once the puzzle is solved, as telling inside from outside is a technique.
 
@@ -557,7 +557,7 @@ Also called Tentai Show, Spiral Galaxies and Sym-a-Pix.
 - Edges are marked as in Slitherlink. The outside of the board and edges at a dot can't have a border, and leave their room to the others.
 - A ✕ means that the cells on both sides belong together. Most of the logic is about which dot a cell belongs to, and borders alone can't show that.
 - A finished galaxy gets a soft colour, different from its neighbours. That only means that it follows the rules, not that it is right. Cells that ✕s join to a dot get a paler one.
-- With automatic crosses on, marking an edge of a cell that is known to belong to a dot also marks the opposite edge: a dot is on that cell, or ✕s join them. These are ordinary marks and part of the same move, so undoing takes both back, and saved games don't depend on the setting. They go through line, ✕ and empty together, and never replace a different mark.
+- With automatic marks on, marking an edge of a cell that is known to belong to a dot also marks the opposite edge: a dot is on that cell, or ✕s join them. These are ordinary marks and part of the same move, so undoing takes both back, and saved games don't depend on the setting. They go through line, ✕ and empty together, and never replace a different mark.
 - Broken rules show at once: cells that are cut off from every dot, or from the cell opposite them around the only dot they have. A region with several dots isn't wrong, only unfinished.
 - When every galaxy is right and there are borders inside some, a line says so.
 - Check marks borders that aren't in the solution, and ✕s where there is one.

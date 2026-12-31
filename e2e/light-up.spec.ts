@@ -116,7 +116,7 @@ test('broken rules show at once, and mistakes only with Check', async ({ page })
 
 test('automatic crosses go beside finished numbers, and lit cells take no bulb', async ({ page }) => {
   await page.goto('/#/settings');
-  await page.getByText('Automatic crosses').click();
+  await page.getByText('Automatic marks').click();
   const game = await start(page);
   const { size, solution } = game.puzzle;
   const automatic = page.locator('.mark-automatic');
