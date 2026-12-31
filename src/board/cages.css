@@ -1,0 +1,18 @@
+.cage-outline {
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 0.026;
+  stroke-dasharray: 0.075 0.05;
+  opacity: 0.75;
+}
+
+.cage-label {
+  fill: var(--board-ink);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cage-label.conflict-text {
+  fill: var(--conflict);
+}

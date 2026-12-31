@@ -401,7 +401,21 @@ The solver keeps the digits that each cell can still have (`src/puzzles/candidat
 
 ### Killer Sudoku
 
-Not built yet.
+The rules of Sudoku, and dashed cages that add up to the small number in their corner, without equal digits. No digit is given. 9×9, and 6×6 with boxes of two rows by three columns. Also known as Sumdoku, Addoku and Samunanpure.
+
+- Pointed out at once: equal digits in a row, column, box or cage, and cages that can't get their sum any more. Those are over it, or already have it with cells left to fill, or are full without it.
+- Tints, equal digits and automatic crosses count the cage as well as the row, column and box.
+
+**The solver** adds these to the steps of Sudoku, and never guesses:
+
+- Which digits still fit in a cage, and which ones it needs, so that they can't be elsewhere in a row, column or box that has all their places.
+- Totals: a row, column or box adds up to 45, or 21 on 6×6. If one or two cells are left after taking away whole cages, their sum is known. The same goes for one or two cells that cages reach out with. This also looks at up to half of the board at once, as rows, columns or boxes side by side.
+
+**Generation** starts with a random full board and random cages of two to five cells. Those hardly ever leave one solution, so they are repaired: a cell that stays open moves to a cage beside its own or trades places. The change is kept if no more digits are left open than before. After 150 changes it starts again.
+
+There are no difficulties yet. Useful signs would be the hardest total that is needed, and how large the cages are.
+
+One solution is also counted without the solver in the tests, by a separate search (`tests/killer-count.ts`).
 
 ## 9. Skyscrapers and Calcudoku
 

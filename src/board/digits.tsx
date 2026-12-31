@@ -1,6 +1,8 @@
 import { toBaseline } from './geometry';
 
 const digitSize = 0.62;
+/** Smaller and out of the way of a label in the corner. */
+const besideLabel = { size: 0.54, x: 0.55, y: 0.61 };
 
 interface DigitProps {
   digit: number;
@@ -15,14 +17,15 @@ interface DigitProps {
 
 /** The digit of a cell. */
 export function Digit({ digit, cell, size, isGiven, isWrong, hasLabels }: DigitProps) {
+  const { size: textSize, x, y } = hasLabels ? besideLabel : { size: digitSize, x: 0.5, y: 0.5 };
   const looks = ['digit', isGiven && 'digit-given', isWrong && 'digit-wrong'];
   return (
     <text
       class={looks.filter(Boolean).join(' ')}
       data-cell={cell}
-      style={{ fontSize: `${digitSize}px` }}
-      x={(cell % size) + 0.5}
-      y={Math.floor(cell / size) + (hasLabels ? 0.55 : 0.5) + digitSize * toBaseline}
+      style={{ fontSize: `${textSize}px` }}
+      x={(cell % size) + x}
+      y={Math.floor(cell / size) + y + textSize * toBaseline}
     >
       {digit}
     </text>
@@ -43,10 +46,11 @@ interface NotesProps {
 /** Small digits, each always in the same place of the cell. */
 export function Notes({ notes, cell, size, equalTo, hasLabels }: NotesProps) {
   const rows = Math.ceil(size / perRow);
-  const top = hasLabels ? 0.27 : 0.07;
-  const height = (0.95 - top) / rows;
+  // Inside the line around a cage, if there are labels.
+  const [top, bottom] = hasLabels ? [0.3, 0.9] : [0.07, 0.95];
+  const height = (bottom - top) / rows;
   // Not much larger on boards with few digits, or they would look like answers.
-  const textSize = Math.min(0.27, height * 0.98);
+  const textSize = Math.min(0.27, hasLabels ? height * 1.05 : height * 0.98);
   return (
     <g data-notes={cell}>
       {notes.map((digit) => {

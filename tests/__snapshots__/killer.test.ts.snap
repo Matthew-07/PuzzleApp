@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`killer sudoku 6x6 > gives the same puzzle for the same seed 1`] = `
+"
+AABBBB
+ACDEEF
+GCDEFF
+GGDEHF
+GJJIHK
+GLLIIK
+12 10 9 12 16 16 16 7 14 4 3 7
+"
+`;
+
+exports[`killer sudoku 9x9 > gives the same puzzle for the same seed 1`] = `
+"
+AABCCCDDD
+EEBFGGHHI
+JEBFKKKHI
+JEBMMMMNI
+JLOMPPNNQ
+JLOOPVQQQ
+RSSTUVVVV
+RRSTUUUXX
+RRSTTUWWX
+9 22 19 13 17 8 7 12 22 22 14 7 28 6 20 10 26 30 15 17 32 26 9 14
+"
+`;

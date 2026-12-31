@@ -131,6 +131,14 @@ const tileArt: Record<string, ComponentChildren> = {
       <path d="M20 4h.01M4 20h.01M9.3 9.3h.01M14.7 14.7h.01" stroke-width="2.6" />
     </>
   ),
+  killer: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M12 3v18M3 12h18" stroke-opacity="0.35" />
+      <path d="M5.6 5.6h12.8v4H9.6v8.8h-4z" stroke-dasharray="2 2.1" stroke-width="1.5" />
+      <path d="M15.6 15.4v3.6M13.8 17.2h3.6" />
+    </>
+  ),
   sudoku: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="3" />

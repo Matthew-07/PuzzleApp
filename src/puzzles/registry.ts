@@ -2,6 +2,7 @@ import { bridgesModule } from './bridges/ui/module';
 import { calcudokuModule } from './calcudoku/ui/module';
 import { galaxiesModule } from './galaxies/ui/module';
 import { islandsModule } from './islands/ui/module';
+import { killerModule } from './killer/ui/module';
 import { lightUpModule } from './light-up/ui/module';
 import type { AnyPuzzleModule } from './module';
 import { nonogramsModule } from './nonograms/ui/module';
@@ -62,6 +63,12 @@ export const puzzles: readonly PuzzleInfo[] = [
     name: 'Sudoku',
     otherNames: ['Number Place', 'Nanpure'],
     module: sudokuModule,
+  },
+  {
+    id: 'killer',
+    name: 'Killer Sudoku',
+    otherNames: ['Sumdoku', 'Addoku', 'Samunanpure'],
+    module: killerModule,
   },
   {
     id: 'skyscrapers',

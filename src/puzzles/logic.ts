@@ -2,6 +2,7 @@ import { bridges } from './bridges';
 import { calcudoku } from './calcudoku';
 import { galaxies } from './galaxies';
 import { islands } from './islands';
+import { killer } from './killer';
 import { lightUp } from './light-up';
 import { nonograms } from './nonograms';
 import { parks } from './parks';
@@ -21,6 +22,7 @@ const logics: readonly AnyPuzzleLogic[] = [
   skyscrapers,
   calcudoku,
   sudoku,
+  killer,
   galaxies,
 ];
 
