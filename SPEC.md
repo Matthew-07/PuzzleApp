@@ -30,6 +30,7 @@ Launch puzzles: **Parks** (also called Star Battle or Queens), **Bridges** (also
 - Keep drag targets away from the left screen edge, where swiping can navigate back.
 - Do not rely on vibration, which may not be available.
 - Pause the timer and save when the app goes into the background.
+- Once a puzzle is solved, the whole board stays in view. The rule and the line below the board go away, to make room for what there is to press.
 
 ## 3. Architecture
 
@@ -86,7 +87,7 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 - Dragging from an empty cell marks ✕s. Dragging from a ✕ clears ✕s. Dragging never changes a piece.
 - Optional auto-✕ (off by default). Placing a piece marks its neighbours. Rows, columns and regions are marked only once they contain all K pieces.
 - Removing a piece also removes the ✕s it added automatically, unless another piece still justifies them. Never remove ✕s the player placed.
-- Automatic ✕s have thinner lines than the player's, but aren't fainter, as they mean the same. They can't be changed by a tap or drag. Where one would be, a tap on the player's own ✕ only takes that away.
+- Automatic ✕s are slightly smaller than the player's, but aren't fainter, as they mean the same. They can't be changed by a tap or drag. Where one would be, a tap on the player's own ✕ only takes that away.
 
 **Outlines** are notes that exactly one of some cells has a piece. They matter most for K=2, such as for splitting a region in two. A button turns outlining on and off, as drags already draw ✕s.
 
@@ -99,6 +100,7 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 
 ### Display
 
+- On the board a ✕ is a small flower in a pale tone of its park, so that the trees stand out. Cells with a tree or flower have blades of grass and are slightly darker, and open ones stay plain, so that it is easy to see what is left. Steps show ✕s as crosses, and so does any ✕ that is pointed out, such as a mistake.
 - Pieces are drawn as trees, and are called that in the app. Mistakes are red with a dark edge.
 - Regions differ by colour and by thick borders, so colour is never the only cue.
 - Outlines are dashed, a little inside the edges of their cells, and further in where they share cells. Each has one of six colours, whichever is used least. Only the selected one shows dotted lines between separate parts, as those are distracting. Wrong ones get a solid line.
@@ -337,12 +339,12 @@ Nikoli publishes this puzzle as Shimaguni.
 
 - Taps and drags work as in Nonograms, but without the ✕ button.
 - The player can write down which sizes an area without a number can have. Holding a cell opens a row of numbers for its area below the board, up to its number of cells, and so does a tap while the button for sizes is on. Doing the same again closes it, as does touching an empty part of the screen or playing on. Several are shown small, in the corner where given sizes go. A single one counts as the area's number, so it fades and leads to automatic ✕ in the same way. **Check** points out areas whose sizes leave out the right one.
-- While the sizes of an area are open, the areas around it are a deeper blue, with an edge towards the rest of the board, and their known sizes are circled. They can wind far away, and so can their numbers. What the sizes rule out is left to the player, and the rest of the board doesn't change, as it may matter as well.
+- While the sizes of an area are open, the areas around it are a purplish blue that stands out from the water, with an edge towards the rest of the board, and their known sizes are circled. They can wind far away, and so can their numbers. What the sizes rule out is left to the player, and the rest of the board doesn't change, as it may matter as well.
 - An area without a number shows the size of its island once each of its cells is filled or crossed out, also automatically. Not if the island is in pieces, or if the player wrote down other sizes.
 - A drag can go in any direction. One that fills stays in the area it started in, as islands never cross a border.
 - A number is faded once its area has one island of that size, right or wrong.
 - Optional auto-✕ next to islands in other areas, in areas that match their number, and on cells that crosses cut off from what is filled in their area. As elsewhere, they can't be painted over.
-- The board is the sea. Filled cells of an area that share an edge grow together into a green island with a sandy shore. The grid stays visible on top, so that cells can be counted. Mistakes are red squares on the island.
+- The board is the sea. Cells that are crossed out, also automatically, are deeper water with waves, and open ones are paler. Here and there a boat or animal takes the place of the waves. Where is decided from the board, without the solution. Once the puzzle is solved, everything around the islands is deep water. Only a ✕ that is pointed out, such as a mistake, is drawn as a cross. Filled cells of an area that share an edge grow together into a green island with a sandy shore. The grid stays visible on top, so that cells can be counted. Mistakes are red squares on the island.
 - Islands come to life as they grow (`src/puzzles/islands/ui/scenery/`). The grass has lighter and darker patches with irregular outlines. A single cell gets a hut, bushes or a rock. Larger islands get homes, ponds, fields and trees, and from 4 cells on one sight, such as a windmill or a telescope. Large ones, such as a castle or a golf course, come from 6 cells on and stay well away from the shore, so only where an island is wide enough.
   - Things are few, spread by chance with room around them, and not in line with the cells. Order comes from within them, as in a hamlet or an orchard.
   - What could stand on each area is decided from the board before anything is filled in, without the solution. An island shows the ideas it has room for. So the same island always looks the same, also after undo or reopening. While it grows, things stay where they are, except where a more important or larger one needs the room.

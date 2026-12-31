@@ -368,7 +368,7 @@ h1 {
 }
 
 /* As easy to see as the player's own, because they mean the same, but thinner. */
-.mark-automatic {
+.mark-cross.mark-automatic {
   stroke-width: 0.045;
   opacity: 0.8;
 }
@@ -387,6 +387,30 @@ h1 {
   fill: var(--mark-wrong);
   stroke: var(--board-ink);
   stroke-width: 0.07;
+}
+
+/* Parks. On the board, flowers are crosses. They set --park to the colour of their region. */
+.park-grown {
+  fill: color-mix(in srgb, var(--park) 85%, var(--park-shade));
+}
+
+.park-blades {
+  fill: none;
+  stroke: color-mix(in srgb, var(--park) 56%, var(--park-blades));
+  stroke-width: 0.02;
+  stroke-linecap: round;
+}
+
+.mark-flower {
+  fill: color-mix(in srgb, var(--park) 46%, var(--park-petals));
+  stroke: color-mix(in srgb, var(--park) 62%, var(--park-lines));
+  stroke-width: 0.036;
+  paint-order: stroke;
+}
+
+.flower-heart {
+  fill: color-mix(in srgb, var(--park) 38%, var(--park-hearts));
+  stroke: none;
 }
 
 /* What the step being explained adds. */
@@ -455,6 +479,23 @@ h1 {
 
 .meadow-dark {
   fill: var(--meadow-dark);
+}
+
+/* Cells that may still have land are paler. */
+.sea-open {
+  fill: var(--sea-open);
+}
+
+.sea-known {
+  fill: var(--sea-known);
+}
+
+.waves {
+  fill: none;
+  stroke: #f6fafc;
+  stroke-width: 0.034;
+  stroke-linecap: round;
+  opacity: 0.9;
 }
 
 /* Waits a moment, because cells are often filled on the way to a cross. */
@@ -537,19 +578,24 @@ h1 {
 }
 
 /* The area whose sizes are open, those around it, and where they end. */
-.area-selected,
-.area-edge {
-  fill: var(--sea-deepest);
+.area-selected {
+  fill: var(--sizes);
 }
 
+/* Lets through which cells are known to be sea. */
 .area-beside {
-  fill: var(--sea-deep);
+  fill: var(--sizes);
+  opacity: 0.6;
+}
+
+.area-edge {
+  fill: var(--sizes-edge);
 }
 
 /* Behind the sizes that the selected area can't have. */
 .size-circle {
   fill: #fbfaf7;
-  stroke: var(--mark-new);
+  stroke: var(--sizes-edge);
   stroke-width: 0.035;
 }
 
@@ -566,7 +612,7 @@ h1 {
   opacity: 0.7;
 }
 
-/* Bridges and Islands. */
+/* Bridges. */
 .sea {
   fill: var(--sea);
 }
@@ -801,6 +847,29 @@ h1 {
   margin-bottom: var(--space-3);
   font: 600 20px var(--font-title);
   text-align: center;
+}
+
+/* On a short screen, such as in a browser tab, so that the finished board still fits above. */
+@media (max-height: 760px) {
+  .content:has(+ .footer .finish) {
+    padding-top: var(--space-1);
+  }
+
+  .footer:has(.finish) {
+    padding: var(--space-1) var(--space-3) var(--space-3);
+  }
+
+  .finish-title {
+    margin-bottom: var(--space-1);
+  }
+
+  .finish .segmented legend {
+    padding-block: var(--space-1);
+  }
+
+  .finish .text-button {
+    min-height: 44px;
+  }
 }
 
 .confirm {

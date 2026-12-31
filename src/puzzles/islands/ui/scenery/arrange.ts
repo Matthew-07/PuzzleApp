@@ -2,6 +2,7 @@ import { edgeNeighbours } from '../../../cells';
 import { createRng, type Rng } from '../../../random';
 import { boxOf, createGround, overlaps } from './ground';
 import { farInland, kinds, type Kind, type KindName } from './kinds';
+import { takeTurns } from './turns';
 
 /** One thing on an island: where its foot is, in cells, and a number that decides its details. */
 export interface Item {
@@ -151,13 +152,6 @@ function createIdeas(
     // So that no island stays empty.
     ...fill(single, clumps),
   ];
-}
-
-/** Gives the options one by one in a random order, and then starts again. */
-function takeTurns<T>(options: readonly T[], rng: Rng): () => T {
-  const order = rng.shuffle([...options]);
-  let turn = 0;
-  return () => order[turn++ % order.length]!;
 }
 
 /** Filled cells of one area that are joined by their edges. */

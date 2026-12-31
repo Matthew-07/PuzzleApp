@@ -218,7 +218,8 @@ export function Play({ name, module, settings }: Props) {
 
   return (
     <Screen title={name} back settings footer={footer} isTight={Pad !== undefined}>
-      <p class="muted centred">{module.describeRule(game.puzzle)}</p>
+      {/* Leaves room to look at the whole board, above everything there is to press at the end. */}
+      {!game.completed && <p class="muted centred">{module.describeRule(game.puzzle)}</p>}
       {/* Hidden while paused, as looking at it would be playing. */}
       <div class={`board-area ${isPaused ? 'board-hidden' : ''}`}>
         <BoardSurface
@@ -241,11 +242,13 @@ export function Play({ name, module, settings }: Props) {
           />
         </BoardSurface>
         <div class="board-below">
-          <p class="muted centred board-status" role="status">
-            {mistakes
-              ? describeCheck(mistakes.length)
-              : (tool && isToolOn && tool.hint) || module.describeState?.(game.puzzle, state)}
-          </p>
+          {!game.completed && (
+            <p class="muted centred board-status" role="status">
+              {mistakes
+                ? describeCheck(mistakes.length)
+                : (tool && isToolOn && tool.hint) || module.describeState?.(game.puzzle, state)}
+            </p>
+          )}
           {Panel && selection !== null && (
             <div class="board-panel">
               <Panel puzzle={game.puzzle} state={state} selection={selection} onMove={move} />

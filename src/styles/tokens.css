@@ -31,8 +31,12 @@
 
   /* What the boards show. */
   --sea: #c2dbe8;
-  --sea-deep: #9dc2de;
-  --sea-deepest: #6192bf;
+  /* In Islands: where there may be land, and where there is none. */
+  --sea-open: #d5e6ee;
+  --sea-known: #a9cee2;
+  /* The area whose sizes are open and those around it, which have to stand out on both. */
+  --sizes: #7f93e3;
+  --sizes-edge: #3f55b8;
   --sand: #ecdfae;
   --grass: #74a368;
   --meadow-light: #7eac70;
@@ -41,6 +45,12 @@
   --leaves-shade: #33623f;
   --trunk: #6d533d;
   --trunk-shade: #463425;
+  /* Mixed with the colour of a park, for what grows there. */
+  --park-shade: #3f5a45;
+  --park-blades: #2f6238;
+  --park-petals: #fffdf6;
+  --park-hearts: #b08434;
+  --park-lines: #2f3a36;
 
   /* For outlines. Each has to stand out on every region, also where they overlap. */
   --outline-0: #174f91;
