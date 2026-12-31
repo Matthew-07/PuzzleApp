@@ -125,6 +125,14 @@ const tileArt: Record<string, ComponentChildren> = {
       <path d="M20 4h.01M4 20h.01M9.3 9.3h.01M14.7 14.7h.01" stroke-width="2.6" />
     </>
   ),
+  sudoku: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M12 3v18M3 12h18" />
+      {/* 1, 2 and 4. */}
+      <path d="M6.6 6.3 8 5.4v4.4M15 6.6a1.5 1.5 0 1 1 2.6 1.1L15 9.8h3M8.3 18.8v-4.4l-2.6 3.1h3.4" stroke-width="1.4" />
+    </>
+  ),
 };
 
 export const PuzzleIcon = ({ id }: { id: string }) => <Icon>{tileArt[id]}</Icon>;

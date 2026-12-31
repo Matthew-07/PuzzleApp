@@ -5,6 +5,7 @@ import type { AnyPuzzleModule } from './module';
 import { nonogramsModule } from './nonograms/ui/module';
 import { parksModule } from './parks/ui/module';
 import { slitherlinkModule } from './slitherlink/ui/module';
+import { sudokuModule } from './sudoku/ui/module';
 
 export interface PuzzleInfo {
   id: string;
@@ -52,6 +53,12 @@ export const puzzles: readonly PuzzleInfo[] = [
     name: 'Slitherlink',
     otherNames: ['Loop the Loop', 'Fences', 'Loopy'],
     module: slitherlinkModule,
+  },
+  {
+    id: 'sudoku',
+    name: 'Sudoku',
+    otherNames: ['Number Place', 'Nanpure'],
+    module: sudokuModule,
   },
 ];
 
