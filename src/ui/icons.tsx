@@ -113,6 +113,12 @@ const tileArt: Record<string, ComponentChildren> = {
       <path d="M10 10h4v4h-4zM4 4h4v4H4zM16 16h4v4h-4z" fill="currentColor" />
     </>
   ),
+  'light-up': (
+    <>
+      <path d="M9 16c0-2.6-3.5-3.6-3.5-7.5a6.5 6.5 0 0 1 13 0C18.5 12.4 15 13.4 15 16Z" />
+      <path d="M9.5 19h5m-3.5 2.5h2" />
+    </>
+  ),
 };
 
 export const PuzzleIcon = ({ id }: { id: string }) => <Icon>{tileArt[id]}</Icon>;

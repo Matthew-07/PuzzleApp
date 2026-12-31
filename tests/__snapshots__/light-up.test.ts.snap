@@ -1,0 +1,76 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`never changes what a seed gives 1`] = `
+{
+  "size": 8,
+  "solution": [
+    1,
+    4,
+    14,
+    26,
+    35,
+    45,
+    50,
+    60,
+    63,
+  ],
+  "walls": [
+    {
+      "cell": 2,
+      "number": 1,
+    },
+    {
+      "cell": 8,
+      "number": null,
+    },
+    {
+      "cell": 10,
+      "number": 0,
+    },
+    {
+      "cell": 11,
+      "number": 0,
+    },
+    {
+      "cell": 16,
+      "number": null,
+    },
+    {
+      "cell": 21,
+      "number": 0,
+    },
+    {
+      "cell": 23,
+      "number": null,
+    },
+    {
+      "cell": 40,
+      "number": 0,
+    },
+    {
+      "cell": 42,
+      "number": 1,
+    },
+    {
+      "cell": 47,
+      "number": 0,
+    },
+    {
+      "cell": 52,
+      "number": 1,
+    },
+    {
+      "cell": 53,
+      "number": null,
+    },
+    {
+      "cell": 55,
+      "number": 1,
+    },
+    {
+      "cell": 61,
+      "number": 1,
+    },
+  ],
+}
+`;

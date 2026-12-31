@@ -1,0 +1,89 @@
+:root {
+  --light: #f7ebbd;
+  --dark: #b9c0ca;
+  --wall: #474c56;
+  --bulb: #e0a93a;
+}
+
+/* A bright board would dazzle. */
+:root[data-theme='dark'] {
+  --light: #e9dcae;
+  --dark: #98a1ae;
+  --wall: #383d46;
+  --bulb: #d9a441;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --light: #e9dcae;
+    --dark: #98a1ae;
+    --wall: #383d46;
+    --bulb: #d9a441;
+  }
+}
+
+.dark-cells {
+  fill: var(--dark);
+}
+
+.lit-cells {
+  fill: var(--light);
+}
+
+.walls {
+  fill: var(--wall);
+}
+
+.wall-number {
+  fill: #ffffff;
+  font: 600 0.58px var(--font-body);
+  text-anchor: middle;
+}
+
+.wall-number-finished {
+  opacity: 0.5;
+}
+
+.bulb {
+  stroke: var(--board-ink);
+  stroke-width: 0.05;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bulb-glass {
+  fill: var(--bulb);
+}
+
+.bulb-base {
+  fill: none;
+}
+
+/* Mistakes also get thicker, so colour isn't the only sign. */
+.bulb.mark-wrong {
+  stroke-width: 0.09;
+}
+
+.bulb.mark-wrong .bulb-glass {
+  fill: var(--mark-wrong);
+}
+
+.bulb.mark-new .bulb-glass {
+  fill: var(--mark-new);
+}
+
+/* Between bulbs that shine on each other. */
+.clash {
+  stroke-width: 0.09;
+  stroke-dasharray: 0.16 0.14;
+}
+
+/* The usual amber is too close to the light, and too dark for a wall. */
+.light-up-conflicts {
+  --conflict: #97480a;
+  --conflict-soft: rgb(205 100 20 / 38%);
+}
+
+.wall-conflicts {
+  --conflict: #f0b45c;
+}

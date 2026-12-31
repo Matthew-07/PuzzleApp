@@ -391,7 +391,55 @@ Not built yet.
 
 ## 13. Light Up
 
-Not built yet.
+Also called Akari, or Bijutsukan in Japan.
+
+### Rules
+
+- Every open cell has to be lit. A bulb lights its own cell and all it can see in the four directions, up to a wall or the edge.
+- No bulb shines on another.
+- A number on a wall is how many bulbs are directly beside it. Not every wall has one.
+
+### Variants
+
+8×8, 10×10 and 12×12, the last with zoom, without difficulty levels for now. On 7×7 more than a third of the boards take only the simplest steps.
+
+### Input
+
+- Taps go from empty to bulb to ✕ and back to empty, as in Nonograms.
+- A drag never places bulbs, because those in line would shine on each other (`fillsOne` in `filling.ts`). From an empty cell or a bulb it crosses out, and from a ✕ it erases. If it reaches no cell that can be crossed out, such as when slipping onto a wall, it counts as a tap.
+- Walls can't be marked. A drag that starts on one crosses out.
+- The light changes when the finger is lifted. Otherwise whole lines would flash at the start of each drag, where the first cell has a bulb for a moment.
+- Numbers are faded once they have their bulbs, right or wrong. A 0 only is once every cell beside it is lit or crossed out, or it would be faded from the start.
+- Bulbs that shine on each other are pointed out at once, with a dashed line between them, and so are numbers with too many bulbs. Both use a stronger amber than other puzzles, to stand out from the light.
+- Once all numbers are right, a line below the board says how many cells are still dark.
+- Optional auto-✕ in dark cells beside numbers that have all their bulbs. Lit cells don't get any, as the light says the same. With the setting on, neither can be marked.
+
+### Generation
+
+1. Place walls at random until 22% of the cells have one, always two at a time, so that half a turn leaves them as they are. No 2×2 blocks, and no open cell that sees no other. With 15% hardly any board has a single solution.
+2. Put bulbs in random dark cells until everything is lit.
+3. Solve it with all numbers shown, and start again if that doesn't finish.
+4. Leave out numbers in random order as long as the solver still finishes. A little over half of the walls keep theirs.
+5. Start again if the direct steps below are enough, as in Bridges.
+
+It takes 3, 11 and 31 milliseconds in a typical case on a computer, and at most 0.3 seconds in 500 boards of the largest size.
+
+### Solving
+
+**Direct steps:**
+
+1. **Lit:** a lit cell has no bulb.
+2. **Number:** one with all its bulbs has no others beside it, and one that needs all its open cells gets bulbs there.
+3. **Only place:** a dark cell that can only be lit from one place has a bulb there.
+
+**Others:**
+
+4. **Blocked:** a bulb can't go where it would leave a cell dark for good, or a number short, by what it lights and the numbers it completes. Nothing is followed further.
+5. **Two numbers:** if one needs at least as many bulbs in the cells they share as the other can have, the other has none elsewhere, and all other open cells of the first have bulbs.
+
+Everything they find holds in every solution, so finishing also proves that there is only one.
+
+Later: solving steps, hints and difficulty. How often a bulb has to be imagined is a useful sign, and how far away the cell is that would stay dark. Following an idea over several steps would give a harder level, but hardly any more boards.
 
 ## 14. Shared interface
 

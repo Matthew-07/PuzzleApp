@@ -1,5 +1,6 @@
 import { bridgesModule } from './bridges/ui/module';
 import { islandsModule } from './islands/ui/module';
+import { lightUpModule } from './light-up/ui/module';
 import type { AnyPuzzleModule } from './module';
 import { nonogramsModule } from './nonograms/ui/module';
 import { parksModule } from './parks/ui/module';
@@ -38,6 +39,12 @@ export const puzzles: readonly PuzzleInfo[] = [
     name: 'Bridges',
     otherNames: ['Hashi', 'Hashiwokakero', 'Atoms'],
     module: bridgesModule,
+  },
+  {
+    id: 'light-up',
+    name: 'Light Up',
+    otherNames: ['Akari', 'Bijutsukan'],
+    module: lightUpModule,
   },
 ];
 

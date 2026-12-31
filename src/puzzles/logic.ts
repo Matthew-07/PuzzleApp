@@ -1,11 +1,12 @@
 import { bridges } from './bridges';
 import { islands } from './islands';
+import { lightUp } from './light-up';
 import { nonograms } from './nonograms';
 import { parks } from './parks';
 import type { AnyExplainedLogic, AnyPuzzleLogic } from './types';
 
 /** The logic of every playable puzzle, without anything that needs a page. */
-const logics: readonly AnyPuzzleLogic[] = [parks, islands, nonograms, bridges];
+const logics: readonly AnyPuzzleLogic[] = [parks, islands, nonograms, bridges, lightUp];
 
 export function findLogic(id: string): AnyPuzzleLogic {
   const logic = logics.find((candidate) => candidate.id === id);
