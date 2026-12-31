@@ -1,0 +1,48 @@
+/* Marks on the edges of cells, see `edges.tsx`. */
+.edge-line {
+  stroke: var(--board-ink);
+  stroke-width: 0.12;
+  stroke-linecap: round;
+}
+
+.edge-cross {
+  stroke: var(--board-ink);
+  stroke-width: 0.05;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+.edge-cross.mark-automatic {
+  stroke-width: 0.03;
+}
+
+/* What the finger is about to change. Wide enough to be seen around it. */
+.edge-touched {
+  stroke: var(--mark-new);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0.14;
+}
+
+:is(.edge-line, .edge-cross).edge-coming {
+  stroke: var(--mark-new);
+  opacity: 1;
+}
+
+:is(.edge-line, .edge-cross).mark-new {
+  stroke: var(--mark-new);
+}
+
+:is(.edge-line, .edge-cross).mark-wrong {
+  stroke: var(--mark-wrong);
+}
+
+/* Mistakes also get thicker, so colour isn't the only sign. */
+.edge-line.mark-wrong {
+  stroke-width: 0.19;
+}
+
+.edge-cross.mark-wrong {
+  stroke-width: 0.09;
+}
