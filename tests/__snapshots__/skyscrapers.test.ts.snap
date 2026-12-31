@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`5x5 > never changes what a seed gives 1`] = `
+{
+  "clues": "42.2.2.11.4....3..22",
+  "solution": "1235434512451232143553241",
+}
+`;
+
+exports[`6x6 > never changes what a seed gives 1`] = `
+{
+  "clues": "2.3..52.21...13.422..5..",
+  "solution": "421365132654265431316542543126654213",
+}
+`;
+
+exports[`7x7 > never changes what a seed gives 1`] = `
+{
+  "clues": "....4..5.1234..46..533.42.4.",
+  "solution": "5143762627451313576247562431463125737261452415376",
+}
+`;
+
+exports[`8x8 > never changes what a seed gives 1`] = `
+{
+  "clues": "3.8...2.26.4254.3.3353...44..3..",
+  "solution": "5321748612345678476382156872315421876543854617327658432134152867",
+}
+`;

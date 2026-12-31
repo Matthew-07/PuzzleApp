@@ -375,7 +375,61 @@ Not built yet.
 
 ## 9. Skyscrapers and Calcudoku
 
-Not built yet.
+The boards aren't built yet, only the logic. Both use the shared number parts in `src/puzzles/numbers.ts`, `candidates.ts` and `cages.ts`.
+
+### Rules
+
+- In both, every row and column of an N×N board has the numbers 1 to N once.
+- **Skyscrapers** (also called Towers): the numbers are the heights of buildings. A clue outside the board tells how many of them can be seen from there, looking along the row or column. A building hides all lower ones behind it. Not every place has a clue.
+- **Calcudoku** (also called KenKen or Mathdoku, but KenKen is a trademark): the board is divided into cages. The digits of a cage make its number with its sign. − and ÷ are only for two cells, whichever way around works. A cage can have a digit twice, though not in the same row or column.
+
+### Variants
+
+5×5, 6×6, 7×7 and 8×8 for both, without difficulty levels for now. No digits are given, and no cage has only one cell. 4×4 is over too quickly.
+
+### Broken rules that show at once
+
+- Equal digits in a row or column.
+- **Skyscrapers:** a clue is judged once everything from it up to the tallest building is filled, as nothing behind that can be seen, or once more buildings can be seen than it says. Only the clue is pointed out. If two buildings on the way are equal, it waits until that is put right.
+- **Calcudoku:** a cage that is full with the wrong result, or whose + or × is already over its number.
+
+The player can mark a clue as used. That can be undone and is saved, and clearing the board clears it. Clues that are plainly right count as used by themselves.
+
+### Generation
+
+**Skyscrapers:** beyond 5×5 hardly any random board has one solution, even with every clue (4% at 6×6, nearly none at 7×7). So the buildings are changed until it does.
+
+1. Fill the board at random, and solve as far as possible with all 4N clues.
+2. While something is open, pick a cell that is, and trade its building with one beside it in another row or column. Trade on along those two until neither has a height twice. Keep the change if no more is open than before.
+3. Start again after 40×N changes in a row without getting closer.
+4. Take away clues in random order as long as the solver still finishes, down to 2N. Going lower didn't make boards take more thinking.
+
+**Calcudoku:** random boards with random cages and signs, until the solver finishes one. Cages have 2, 3 or 4 cells (35, 40 and 25%). With some of 5 cells hardly any 8×8 works. ÷ is used for half of the pairs that allow it, since few do. Numbers over 999 are left out, as they don't fit in the corner of a cell.
+
+Time in the app's worker, in WebKit on a busy laptop, 40 boards each:
+
+| | Skyscrapers, median | Worst | Calcudoku, median | Worst |
+|---|---|---|---|---|
+| 5×5 | 6 ms | 164 ms | 5 ms | 182 ms |
+| 6×6 | 12 ms | 83 ms | 10 ms | 96 ms |
+| 7×7 | 48 ms | 191 ms | 22 ms | 140 ms |
+| 8×8 | 244 ms | 1.7 s | 40 ms | 411 ms |
+
+### Solving
+
+Always the easiest step that finds something, on the digits each cell can still have:
+
+1. **Known:** a digit goes from the rest of its row and column.
+2. **Skyscrapers, limits:** a high clue keeps tall buildings away from it, and a 1 has the tallest right there.
+   **Calcudoku, cages:** a cell only keeps digits that are part of some way to fill its cage.
+3. **Only place:** a digit with one place left in a row or column is there.
+4. **Skyscrapers, counting what is seen:** for one clue at a time, a height goes if the clue can't come out right with it there, whatever the other cells turn out to be. For example, a 3 can't stand where at least four would then be seen.
+   **Calcudoku, needed:** a digit that a cage has in a row or column whichever way it is filled goes from the rest of that.
+5. **Pairs:** two cells that only have the same two digits, or two digits that only have the same two places. Calcudoku also uses three.
+
+Whatever this finds holds in every solution, so a board that it finishes has only one and takes no guessing. Trying everything confirms that in the tests, except on some of the largest boards, where it takes too long.
+
+Later: solving steps, hints and difficulty.
 
 ## 10. Slitherlink
 

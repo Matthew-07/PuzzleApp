@@ -1,8 +1,10 @@
 import { bridges } from './bridges';
+import { calcudoku } from './calcudoku';
 import { islands } from './islands';
 import { lightUp } from './light-up';
 import { nonograms } from './nonograms';
 import { parks } from './parks';
+import { skyscrapers } from './skyscrapers';
 import { slitherlink } from './slitherlink';
 import type { AnyExplainedLogic, AnyPuzzleLogic } from './types';
 
@@ -14,6 +16,8 @@ const logics: readonly AnyPuzzleLogic[] = [
   bridges,
   lightUp,
   slitherlink,
+  skyscrapers,
+  calcudoku,
 ];
 
 export function findLogic(id: string): AnyPuzzleLogic {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { createNumberGrid, randomDigits } from '../src/puzzles/candidates';
 import { createRng } from '../src/puzzles/random';
+import {
+  skyscrapers,
+  type SkyscrapersPuzzle,
+  type SkyscrapersState,
+} from '../src/puzzles/skyscrapers';
 import {
   clueLimits,
   countSeen,
@@ -7,14 +13,12 @@ import {
   findSightlines,
   fitClues,
 } from '../src/puzzles/skyscrapers/clues';
-import {
-  findUsedClues,
-  findWrongClues,
-  judgeClues,
-  markClue,
-} from '../src/puzzles/skyscrapers/play';
-import type { SkyscrapersPuzzle, SkyscrapersState } from '../src/puzzles/skyscrapers/types';
+import { swapHeights } from '../src/puzzles/skyscrapers/generate';
+import { findConflicts, findUsedClues, judgeClues } from '../src/puzzles/skyscrapers/play';
+import { createSolver } from '../src/puzzles/skyscrapers/solve';
 import { findSkyscrapers } from './count-skyscrapers';
+
+const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
 
 /** Digits as one text, with a dot for an empty cell or a missing clue. */
 const read = (text: string) =>
@@ -33,13 +37,7 @@ const stateWith = (values: string, done: number[] = []): SkyscrapersState => ({
 /** Random boards with some of their clues. Most have several solutions. */
 function randomClues(size: number, seed: string): (number | null)[] {
   const rng = createRng(seed);
-  const orders = Array.from({ length: size }, (_, row) =>
-    Array.from({ length: size }, (_, column) => ((row + column) % size) + 1),
-  );
-  const [rows, columns, heights] = [0, 1, 2].map(() => rng.shuffle([...orders.keys()]));
-  const board = rows!.flatMap((row) =>
-    columns!.map((column) => heights![orders[row]![column]! - 1]! + 1),
-  );
+  const board = randomDigits(createNumberGrid(size), rng);
   const share = 20 + rng.int(60);
   return findClues(size, board).map((clue) => (rng.int(100) < share ? clue : null));
 }
@@ -124,17 +122,18 @@ describe('fitClues', () => {
   it('says when it finds nothing', () => {
     expect(narrowRow(fitClues, 2, ['3', '12', '4', '12']).hasChanged).toBe(false);
   });
+});
 
-  it.each([4, 5])('never removes a height that some solution has, with heights up to %i', (size) => {
+describe('solving', () => {
+  it.each([4, 5])('never rules out a height that some solution has, with heights up to %i', (size) => {
+    const solve = createSolver(size);
     let several = 0;
     for (let index = 0; index < 150; index++) {
       const some = randomClues(size, `clues-${index}`);
       const solutions = findSkyscrapers(size, some, 3000)!;
       if (solutions.length > 1) several++;
-      const candidates = new Uint16Array(size * size).fill((1 << size) - 1);
-      const sightlines = findSightlines(size);
-      const deductions = [clueLimits(sightlines, some), fitClues(sightlines, some)];
-      while (deductions.some((deduce) => deduce(candidates)));
+      const { isSolved, candidates } = solve(some);
+      if (isSolved) expect(solutions).toHaveLength(1);
       for (const heights of solutions) {
         const lost = heights.filter((height, cell) => !(candidates[cell]! & (1 << (height - 1))));
         expect(lost).toEqual([]);
@@ -145,19 +144,87 @@ describe('fitClues', () => {
   });
 });
 
-describe('marking clues', () => {
-  it('marks and takes back, in order', () => {
-    const start = stateWith('................');
-    const marked = markClue(markClue(start, { clue: 5, done: true }), { clue: 2, done: true });
+describe.each(skyscrapers.variants)('$id', ({ id, size }) => {
+  it('gives puzzles with one solution that need no guesses', () => {
+    const solve = createSolver(size);
+    let counted = 0;
+    for (let index = 0; index < count; index++) {
+      const puzzle = skyscrapers.generate(id, `test-${index}`);
+      expect(solve(puzzle.clues).isSolved).toBe(true);
+      const seen = findClues(size, puzzle.solution);
+      expect(puzzle.clues.filter((clue, at) => clue !== null && clue !== seen[at])).toEqual([]);
+      expect(puzzle.clues.filter((clue) => clue !== null).length).toBeGreaterThanOrEqual(2 * size);
+      // Larger boards take too long to try everything. Those rely on the solver being right.
+      if (size > 7 || (size === 7 && index >= 10)) continue;
+      const solutions = findSkyscrapers(size, puzzle.clues, 2, size === 7 ? 3_000_000 : Infinity);
+      if (solutions === null) continue;
+      expect(solutions).toEqual([puzzle.solution]);
+      counted++;
+    }
+    if (size < 7) expect(counted).toBe(count);
+  });
+
+  it('gives the same puzzle for the same seed only', () => {
+    expect(skyscrapers.generate(id, 'a')).toEqual(skyscrapers.generate(id, 'a'));
+    expect(skyscrapers.generate(id, 'a')).not.toEqual(skyscrapers.generate(id, 'b'));
+  });
+
+  it('never changes what a seed gives', () => {
+    // If this fails on purpose, increase the generator version.
+    const { solution, clues } = skyscrapers.generate(id, 'k7f-4xp');
+    const write = (all: (number | null)[]) => all.map((each) => each ?? '.').join('');
+    expect({ solution: write(solution), clues: write(clues) }).toMatchSnapshot();
+  });
+});
+
+it('changes boards without having a height twice in a line', () => {
+  const rng = createRng('swaps');
+  const { groups } = createNumberGrid(6);
+  let board = randomDigits(createNumberGrid(6), rng);
+  for (let index = 0; index < 200; index++) {
+    const cell = rng.int(36);
+    const next = swapHeights(6, board, cell, rng);
+    expect(next[cell]).not.toBe(board[cell]);
+    for (const group of groups) expect(new Set(group.map((each) => next[each])).size).toBe(6);
+    board = next;
+  }
+});
+
+describe('playing', () => {
+  const start = skyscrapers.initialState(puzzle);
+  const mark = (state: SkyscrapersState, clue: number, done: boolean) =>
+    skyscrapers.applyMove(puzzle, state, { clue, done });
+
+  it('marks clues and takes that back, in order', () => {
+    const marked = mark(mark(start, 5, true), 2, true);
     expect(marked.done).toEqual([2, 5]);
-    expect(markClue(marked, { clue: 5, done: false }).done).toEqual([2]);
+    expect(mark(marked, 5, false).done).toEqual([2]);
     expect(start.done).toEqual([]);
+    expect(skyscrapers.isNote({ clue: 5, done: true })).toBe(true);
   });
 
   it('returns the same state if nothing changes', () => {
-    const state = stateWith('................', [3]);
-    expect(markClue(state, { clue: 3, done: true })).toBe(state);
-    expect(markClue(state, { clue: 4, done: false })).toBe(state);
+    const state = mark(start, 3, true);
+    expect(mark(state, 3, true)).toBe(state);
+    expect(mark(state, 4, false)).toBe(state);
+    expect(skyscrapers.applyMove(puzzle, start, { clear: true })).toBe(start);
+    expect(skyscrapers.applyMove(puzzle, state, { cell: 0, value: null })).toBe(state);
+  });
+
+  it('keeps marked clues while playing, and clears them with the rest', () => {
+    const marked = mark(start, 3, true);
+    const played = skyscrapers.applyMove(puzzle, marked, { cell: 0, value: 4 });
+    expect(played.done).toEqual([3]);
+    expect(skyscrapers.applyMove(puzzle, played, { clear: true })).toEqual(start);
+    expect(skyscrapers.applyMove(puzzle, marked, { clear: true })).toEqual(start);
+  });
+
+  it('is complete with the solution, and Check finds wrong heights', () => {
+    const solved = { ...start, values: [...solution] };
+    expect(skyscrapers.isComplete(puzzle, solved)).toBe(true);
+    const wrong = skyscrapers.applyMove(puzzle, solved, { cell: 6, value: 1 });
+    expect(skyscrapers.isComplete(puzzle, wrong)).toBe(false);
+    expect(skyscrapers.findMistakes(puzzle, wrong)).toEqual([{ cell: 6 }]);
   });
 });
 
@@ -177,25 +244,32 @@ describe('judging clues', () => {
     expect(judge('123. .... .... ....', 0)).toBe('wrong');
     expect(judge('1243 .... .... ....', 0)).toBe('wrong');
     // Both the row and the column of the 4 want to see more.
-    expect(findWrongClues(puzzle, stateWith('4... .... .... ....'))).toEqual([{ clue: 0 }, { clue: 8 }]);
+    expect(findConflicts(puzzle, stateWith('4... .... .... ....'))).toEqual([{ clue: 0 }, { clue: 8 }]);
   });
 
   it('leaves equal buildings to the rule about those', () => {
     expect(judge('1134 .... .... ....', 0)).toBeNull();
+    expect(findConflicts(puzzle, stateWith('1.1. .... .... ....'))).toEqual([{ cell: 0 }, { cell: 2 }]);
   });
 
   it('says nothing about missing clues', () => {
     const without = { ...puzzle, clues: clues.map(() => null) };
-    expect(findWrongClues(without, stateWith('4321 4321 4321 4321'))).toEqual([]);
+    expect(findConflicts(without, stateWith('4321 .... .... ....'))).toEqual([]);
   });
 
-  it('never finds anything wrong in a part of the solution', () => {
+  it('never finds anything wrong in a part of a solution', () => {
     const rng = createRng('parts');
-    for (let index = 0; index < 500; index++) {
-      const values = solution.map((height) => (rng.int(100) < 60 ? height : null));
-      expect(findWrongClues(puzzle, { values, notes: [], done: [] })).toEqual([]);
+    for (const { id } of skyscrapers.variants) {
+      const board = skyscrapers.generate(id, 'parts');
+      const all = { ...board, clues: findClues(board.size, board.solution) };
+      for (let index = 0; index < 200; index++) {
+        const share = rng.int(101);
+        const values = all.solution.map((height) => (rng.int(100) < share ? height : null));
+        expect(findConflicts(all, { values, notes: [], done: [] })).toEqual([]);
+      }
+      const full = { values: all.solution };
+      expect(judgeClues(all, full)).toEqual(all.clues.map(() => 'right'));
     }
-    expect(judgeClues(puzzle, { values: solution })).toEqual(clues.map(() => 'right'));
   });
 
   it('fades clues that are right or marked as used', () => {

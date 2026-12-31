@@ -1,15 +1,4 @@
-// These two will come from ../numbers, once that is merged.
-export interface NumberPuzzle {
-  /** Cells in a row, and the highest number. */
-  size: number;
-  /** The number of each cell. */
-  solution: number[];
-}
-
-export interface NumberState {
-  values: (number | null)[];
-  notes: number[][];
-}
+import type { NumberMove, NumberPuzzle, NumberState } from '../numbers';
 
 /** The height of the building in each cell is its number. */
 export interface SkyscrapersPuzzle extends NumberPuzzle {
@@ -30,3 +19,5 @@ export interface ClueMove {
   clue: number;
   done: boolean;
 }
+
+export type SkyscrapersMove = NumberMove | ClueMove;

@@ -1,9 +1,26 @@
+import { createNumberGrid } from '../candidates';
+import { findEqualDigits, numbers, type NumberState } from '../numbers';
 import type { Mistake } from '../types';
 import { findSightlines } from './clues';
-import type { ClueMove, NumberState, SkyscrapersPuzzle, SkyscrapersState } from './types';
+import type { ClueMove, SkyscrapersMove, SkyscrapersPuzzle, SkyscrapersState } from './types';
 
-/** Returns the same object if the clue is already marked that way, so undo can skip it. */
-export function markClue(state: SkyscrapersState, { clue, done }: ClueMove): SkyscrapersState {
+export const initialState = (puzzle: SkyscrapersPuzzle): SkyscrapersState => ({
+  ...numbers.initialState(puzzle),
+  done: [],
+});
+
+/** Returns the same object if the move changes nothing, so undo can skip it. */
+export function applyMove(
+  puzzle: SkyscrapersPuzzle,
+  state: SkyscrapersState,
+  move: SkyscrapersMove,
+): SkyscrapersState {
+  if ('clue' in move) return markClue(state, move);
+  const next = numbers.applyMove(puzzle, state, move);
+  return 'clear' in move && state.done.length > 0 ? { ...next, done: [] } : next;
+}
+
+function markClue(state: SkyscrapersState, { clue, done }: ClueMove): SkyscrapersState {
   if (state.done.includes(clue) === done) return state;
   const others = state.done.filter((each) => each !== clue);
   return { ...state, done: done ? [...others, clue].sort((a, b) => a - b) : others };
@@ -40,9 +57,11 @@ export function judgeClues(
   });
 }
 
-/** Clues that are plainly wrong. Only the clue itself, as its cells are easy to find from there. */
-export const findWrongClues = (puzzle: SkyscrapersPuzzle, state: SkyscrapersState): Mistake[] =>
-  judgeClues(puzzle, state).flatMap((verdict, clue) => (verdict === 'wrong' ? [{ clue }] : []));
+/** For a clue that is plainly wrong only the clue itself, as its cells are easy to find from there. */
+export const findConflicts = (puzzle: SkyscrapersPuzzle, state: SkyscrapersState): Mistake[] => [
+  ...findEqualDigits(state, createNumberGrid(puzzle.size).peers),
+  ...judgeClues(puzzle, state).flatMap((verdict, clue) => (verdict === 'wrong' ? [{ clue }] : [])),
+];
 
 /** The clues to fade: those marked as used, and those that are plainly right. */
 export const findUsedClues = (puzzle: SkyscrapersPuzzle, state: SkyscrapersState): Set<number> =>
