@@ -479,7 +479,7 @@ Also called Loop the Loop, Fences and Loopy.
 Shared by puzzles with marks on edges: `src/puzzles/edges.ts`, `src/board/use-edges.ts` and `src/board/edge-touch.ts`, with the limits.
 
 - Taps cycle an edge through line, ✕ and empty, as with cells in Nonograms and Islands. A quick second tap is part of the same step, and stays with that edge even if it lands a bit off.
-- A tap goes to the nearest edge that can be marked. In the very middle of a cell it does nothing, as it isn't clear which edge is meant. The board has some room around it if its outside can be marked.
+- A tap goes to the nearest edge that can be marked. In the very middle of a cell it does nothing, as any edge could be meant. In the very middle of a cell it does nothing, as it isn't clear which edge is meant. The board has some room around it if its outside can be marked.
 - A drag goes along the grid from point to point, around corners too, and a finger can stray about half a cell. The first edge changes as with a tap, and the others get the same mark if they are empty. A drag from a ✕ only erases ✕s.
 - Going back the same way takes edges off again, so that a wrong turn can be put right before the finger is lifted.
 - A drag that starts near a grid point starts there, and not on whichever edge is nearest. Near the end of a line it goes on from that end, instead of changing the last edge.
