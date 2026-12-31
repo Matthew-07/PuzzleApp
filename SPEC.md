@@ -555,9 +555,11 @@ Also called Tentai Show, Spiral Galaxies and Sym-a-Pix.
 ### Input and display
 
 - Edges are marked as in Slitherlink. The outside of the board and edges at a dot can't have a border, and leave their room to the others.
+- Borders are solid green lines, and so is the outside of the board, as it is a border as well. The other edges are dashed, because they can still become borders, unlike the lines in puzzles where cells are marked.
 - A ✕ means that the cells on both sides belong together. Most of the logic is about which dot a cell belongs to, and borders alone can't show that.
 - A finished galaxy gets a soft colour, different from its neighbours. That only means that it follows the rules, not that it is right. Cells that ✕s join to a dot get a paler one.
 - With automatic marks on, marking an edge of a cell that is known to belong to a dot also marks the opposite edge: a dot is on that cell, or ✕s join them. These are ordinary marks and part of the same move, so undoing takes both back, and saved games don't depend on the setting. They go through line, ✕ and empty together, and never replace a different mark.
+- The setting also shows borders that must be there because the opposite edge is on the outside of the board, or already had a border before the cell was known to belong to the dot. These aren't marks: they can't be changed, and go away when what they follow from does. If they are the last ones missing, they are added as a move, so that the puzzle is solved.
 - Broken rules show at once: cells that are cut off from every dot, or from the cell opposite them around the only dot they have. A region with several dots isn't wrong, only unfinished.
 - When every galaxy is right and there are borders inside some, a line says so.
 - Check marks borders that aren't in the solution, and ✕s where there is one.
@@ -601,7 +603,7 @@ Nikoli first published this puzzle as Nuruomino.
 ### Input
 
 - Taps and drags work as in Islands. A drag that fills stays in the area it started in.
-- Filled cells of an area that share an edge grow together. They are grey until they are one of the four pieces, right or wrong. Then they get the colour and the letter of that piece, so colour is never the only cue.
+- Filled cells of an area that share an edge grow together. They are grey until they are one of the four pieces, right or wrong. Then they get the colour of that piece. There are no letters on them, as the shape tells the same as the colour.
 - Broken rules show at once: a full 2×2 square, an area with more than four filled cells or with four that aren't a piece, and equal pieces that touch.
 - Optional auto-✕ in the rest of areas with four filled cells, and on the last cell of a 2×2 square. As elsewhere, they can't be painted over.
 

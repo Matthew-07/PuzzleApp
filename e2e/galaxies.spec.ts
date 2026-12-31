@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cellsOfEdge, edgesOfCell, placeOfEdge } from '../src/puzzles/edges';
+import { cellsOfEdge, countEdges, edgesOfCell, placeOfEdge } from '../src/puzzles/edges';
+import type { FillMark } from '../src/puzzles/filling';
 import { cellsAtDot, findOpenEdges, oppositeEdge } from '../src/puzzles/galaxies/dots';
+import { findImplied } from '../src/puzzles/galaxies/play';
 
 interface SavedGame {
   puzzle: { size: number; dots: { x: number; y: number }[]; solution: number[] };
@@ -101,35 +103,53 @@ test('a cell cut off from every dot is pointed out', async ({ page }) => {
   await expect(page.locator('.conflict-cell')).toHaveCount(0);
 });
 
-test('the opposite border comes along only with automatic crosses', async ({ page }) => {
+test('opposite borders come along only with automatic marks', async ({ page }) => {
   const { puzzle, tap, line, open } = await start(page);
-  const { size, dots } = puzzle;
+  const { size, dots, solution } = puzzle;
+  const lines = page.locator('.edge-line');
+  const setAutomatic = async () => {
+    await page.goto('/#/settings');
+    await page.getByText('Automatic marks').click();
+    await page.goto('/#/play/galaxies');
+    await expect(page.locator('.board-input')).toBeVisible();
+  };
+  const none = new Array<FillMark>(countEdges(size)).fill('empty');
+  const implied = findImplied(puzzle, none);
+  expect(implied.size).toBeGreaterThan(0);
   // An edge beside a dot where the opposite edge can have a border too.
-  const pairs = dots.flatMap((dot) =>
-    cellsAtDot(size, dot).flatMap((cell) =>
-      edgesOfCell(size, cell).flatMap((edge) => {
-        const opposite = oppositeEdge(size, dot, edge);
-        const isPair = opposite !== null && open.has(edge) && open.has(opposite);
-        return isPair ? [[edge, opposite] as const] : [];
-      }),
-    ),
-  );
-  const [edge, opposite] = pairs[0]!;
+  const isFree = (edge: number | null) => edge !== null && open.has(edge) && !implied.has(edge);
+  const [edge, opposite] = dots
+    .flatMap((dot) =>
+      cellsAtDot(size, dot).flatMap((cell) =>
+        edgesOfCell(size, cell).map((each) => [each, oppositeEdge(size, dot, each)!] as const),
+      ),
+    )
+    .find((pair) => pair.every(isFree))!;
   await tap(edge);
   await expect(line(edge)).toBeAttached();
-  await expect(line(opposite)).toHaveCount(0);
+  await expect(lines).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(line(edge)).toHaveCount(0);
+  await expect(lines).toHaveCount(0);
 
-  await page.goto('/#/settings');
-  await page.getByText('Automatic marks').click();
-  await page.goto('/#/play/galaxies');
-  await expect(page.locator('.board-input')).toBeVisible();
+  await setAutomatic();
+  // Those opposite the outside of the board are there from the start, and can't be changed.
+  await expect(lines).toHaveCount(implied.size);
+  const [first] = implied;
+  await tap(first!);
+  await expect(line(first!)).toBeAttached();
   await tap(edge);
   await expect(line(edge)).toBeAttached();
   await expect(line(opposite)).toBeAttached();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('.edge-line')).toHaveCount(0);
+  await expect(line(edge)).toHaveCount(0);
+  await expect(lines).toHaveCount(implied.size);
+
+  // Automatic borders count for solving it.
+  for (const each of solution) if ((await line(each).count()) === 0) await tap(each);
+  await expect(page.getByText(/^Solved in/)).toBeVisible();
+  await expect(lines).toHaveCount(solution.length);
+  await setAutomatic();
+  await expect(lines).toHaveCount(solution.length);
 });
 
 test('crosses give cells the colour of their dot', async ({ page }) => {

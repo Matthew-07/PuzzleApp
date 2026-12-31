@@ -64,20 +64,19 @@ test('LITS can be drawn, crossed out, checked and solved', async ({ page }) => {
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(crosses(page)).toHaveCount(0);
 
-  // A piece gets its letter with the fourth cell.
-  const letters = page.locator('.lits-letter');
+  // A piece gets its colour with the fourth cell.
+  const coloured = page.locator('.lits-L, .lits-I, .lits-T, .lits-S');
   const [last, ...others] = pieceOf(0);
   for (const cell of others) await tap(cell);
-  await expect(letters).toHaveCount(0);
+  await expect(coloured).toHaveCount(0);
   await tap(last!);
-  await expect(letters).toHaveCount(1);
-  await expect(letters).toHaveText(/^[LITS]$/);
+  await expect(coloured).toHaveCount(4);
   await expect(page.locator('.conflict-cell')).toHaveCount(0);
 
   // One cell too many shows at once, and only that one is wrong when checked.
   const extra = areas.findIndex((area, cell) => area === 0 && !solution.includes(cell));
   await tap(extra);
-  await expect(letters).toHaveCount(0);
+  await expect(coloured).toHaveCount(0);
   await expect(page.locator(`.conflict-cell[data-conflict="${extra}"]`)).toHaveCount(1);
   await page.getByRole('button', { name: 'Check' }).click();
   await expect(page.getByText('1 mistake marked')).toBeVisible();
@@ -88,11 +87,11 @@ test('LITS can be drawn, crossed out, checked and solved', async ({ page }) => {
   // It is still there after closing the app.
   await expect.poll(async () => (await storedGame(page)).position).toBe(4);
   await page.reload();
-  await expect(letters).toHaveCount(1);
+  await expect(coloured).toHaveCount(4);
 
   for (const cell of solution) if (areas[cell] !== 0) await tap(cell);
   await expect(page.getByText(/^Solved in/)).toBeVisible();
-  await expect(letters).toHaveCount(Math.max(...areas) + 1);
+  await expect(coloured).toHaveCount(solution.length);
 });
 
 test('LITS crosses out the rest of an area by itself if asked', async ({ page }) => {

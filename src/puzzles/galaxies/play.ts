@@ -107,6 +107,29 @@ export function addOpposites(puzzle: GalaxiesPuzzle, marks: Marks, move: EdgeMov
 }
 
 /**
+ * The edges without a mark that must have a border, because the opposite edge of the same galaxy
+ * has one or is on the outside of the board. This also finds those that follow from others here.
+ */
+export function findImplied({ size, dots }: Board, marks: Marks): Set<number> {
+  const openEdges = findOpenEdges(size, dots);
+  const owners = findOwners({ size, dots }, marks);
+  const implied = new Set<number>();
+  const isBorder = (edge: number) =>
+    marks[edge] === 'filled' || cellsOfEdge(size, edge).includes(null);
+  const borders = new Set([...marks.keys()].filter(isBorder));
+  for (const edge of borders) {
+    for (const cell of cellsOfEdge(size, edge)) {
+      const owner = cell === null ? null : owners[cell]!;
+      const opposite = owner === null ? null : oppositeEdge(size, dots[owner]!, edge);
+      if (opposite === null || !openEdges.has(opposite) || marks[opposite] !== 'empty') continue;
+      implied.add(opposite);
+      borders.add(opposite);
+    }
+  }
+  return implied;
+}
+
+/**
  * One of six colours for each galaxy, so that neighbours differ. In any set of galaxies one has at
  * most five neighbours, as on every map. So if those with the fewest neighbours among the rest are
  * put aside one by one, and coloured in reverse order, there is always a colour left.

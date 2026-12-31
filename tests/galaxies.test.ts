@@ -11,6 +11,7 @@ import {
 } from '../src/puzzles/galaxies/dots';
 import {
   addOpposites,
+  findImplied,
   findJoined,
   findRegions,
   hasLooseBorders,
@@ -270,6 +271,44 @@ describe('playing', () => {
     expect(add(right(4), 'cross', both)).toEqual([right(3), right(4)]);
     const other = mark([right(3)], 'cross');
     expect(add(right(4), 'filled', other)).toEqual([right(4)]);
+  });
+
+  it('mirrors the outside of the board and borders beside cells that belong to a dot', () => {
+    const implied = (state = start) => sorted([...findImplied(puzzle, state.marks)]);
+    // Below the pair at the top, on both sides of the single cell, and above the last row's middle.
+    expect(implied()).toEqual(sorted([right(1), 3, 4, 5, 7]));
+    // Joining the first cell of the last row to its dot brings the borders above the whole row.
+    const joined = mark([edgesOfCell(3, 7)[3], right(7)], 'cross');
+    expect(implied(joined)).toEqual(sorted([right(1), 3, 4, 5, 6, 7, 8]));
+    // Marks of the player stay as they are.
+    expect(implied(mark([3], 'cross'))).not.toContain(3);
+    expect(implied(mark(puzzle.solution, 'filled'))).toEqual([]);
+  });
+
+  it('only mirrors to where the solution has a border', () => {
+    let [found, atStart] = [0, 0];
+    for (let index = 0; index < 60; index++) {
+      const { id } = galaxies.variants[index % 3]!;
+      const random = galaxies.generate(id, `implied-${index}`);
+      const rng = createRng(`implied-${index}`);
+      const borders = new Set(random.solution);
+      const open = rng.shuffle([...findOpenEdges(random.size, random.dots)]);
+      let state = galaxies.initialState(random);
+      atStart += findImplied(random, state.marks).size;
+      for (const share of [0, 0.2, 0.5, 1]) {
+        for (const edge of open.slice(0, Math.round(share * open.length))) {
+          const as = borders.has(edge) ? 'filled' : 'cross';
+          state = galaxies.applyMove(random, state, { edges: [edge], mark: as });
+        }
+        for (const edge of findImplied(random, state.marks)) {
+          expect(borders.has(edge)).toBe(true);
+          found++;
+        }
+      }
+      expect(findImplied(random, state.marks).size).toBe(0);
+    }
+    expect(atStart).toBeGreaterThan(60);
+    expect(found).toBeGreaterThan(atStart * 2);
   });
 
   it('only adds what the solution has too', () => {

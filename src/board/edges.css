@@ -1,6 +1,6 @@
 /* Marks on the edges of cells, see `edges.tsx`. */
 .edge-line {
-  stroke: var(--board-ink);
+  stroke: var(--edge-line, var(--board-ink));
   stroke-width: 0.12;
   stroke-linecap: round;
 }

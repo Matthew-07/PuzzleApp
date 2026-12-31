@@ -28,7 +28,8 @@ export function SettingsScreen({ settings, onChange }: Props) {
         <span>
           <strong>Automatic marks</strong>
           <span class="muted">Cross out what your marks rule out, such as cells in finished lines and areas,
-            and hide notes that a digit rules out. In Galaxies, add the opposite border.</span>
+            and hide notes that a digit rules out. In Galaxies, add the opposite border, also
+            of the edge of the board.</span>
         </span>
         <input
           type="checkbox"

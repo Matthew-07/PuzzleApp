@@ -37,14 +37,6 @@
   fill: var(--lits-S);
 }
 
-.lits-letter {
-  fill: var(--board-ink);
-  font-family: var(--font-body);
-  font-size: 0.5px;
-  font-weight: 700;
-  text-anchor: middle;
-}
-
 .lits-pointer.mark-wrong {
   fill: var(--mark-wrong);
 }

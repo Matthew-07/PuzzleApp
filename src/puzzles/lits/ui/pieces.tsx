@@ -1,4 +1,3 @@
-import { toBaseline } from '../../../board/geometry';
 import type { FillMark } from '../../filling';
 import type { Piece } from '../play';
 import type { LitsPuzzle } from '../types';
@@ -20,7 +19,7 @@ interface Props {
 
 /**
  * Filled cells: those of one area that share an edge grow together. Once they are a piece, they
- * get the colour and the letter of its shape.
+ * get the colour of its shape.
  */
 export function Pieces({ puzzle: { size, areas }, marks, pieces, lookOf }: Props) {
   const filled = marks.flatMap((mark, cell) => (mark === 'filled' ? [cell] : []));
@@ -63,27 +62,6 @@ export function Pieces({ puzzle: { size, areas }, marks, pieces, lookOf }: Props
         const look = lookOf(cell);
         return look && <rect key={cell} class={`lits-pointer ${look}`} {...place(cell, pointer)} />;
       })}
-      {pieces.map((piece, area) => {
-        if (!piece) return null;
-        const cell = findMiddle(size, piece.cells);
-        return (
-          <text key={area} class="lits-letter" x={x(cell) + 0.5} y={y(cell) + 0.5 + 0.5 * toBaseline}>
-            {piece.shape}
-          </text>
-        );
-      })}
     </>
   );
-}
-
-/** The first of the cells that has the most others beside it, where a letter looks at home. */
-function findMiddle(size: number, cells: readonly number[]): number {
-  const besideIt = (cell: number) =>
-    cells.filter(
-      (other) =>
-        Math.abs((cell % size) - (other % size)) +
-          Math.abs(Math.floor(cell / size) - Math.floor(other / size)) ===
-        1,
-    ).length;
-  return cells.reduce((best, cell) => (besideIt(cell) > besideIt(best) ? cell : best));
 }

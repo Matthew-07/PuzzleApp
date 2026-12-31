@@ -2,6 +2,7 @@
 :root {
   --space: #edeae4;
   --dot: #ffffff;
+  --galaxy-border: #2e7d4f;
   --galaxy-0: #bfb4dc;
   --galaxy-1: #a9cdd1;
   --galaxy-2: #e3cf9c;
@@ -12,6 +13,24 @@
 
 .space {
   fill: var(--space);
+}
+
+/* The outside of the board is a border too, so it looks like those that the player draws. */
+.galaxies {
+  --edge-line: var(--galaxy-border);
+}
+
+.galaxies .board-outline {
+  stroke: var(--galaxy-border);
+  stroke-width: 0.12;
+}
+
+/* Dashed, as these edges can still become borders. */
+.galaxies .board-grid {
+  stroke: rgb(0 0 0 / 34%);
+  stroke-width: 0.04;
+  stroke-dasharray: 0.09 0.11;
+  stroke-dashoffset: 0.045;
 }
 
 .galaxy {
