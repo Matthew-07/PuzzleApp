@@ -57,6 +57,16 @@ export function Play({ name, module, settings }: Props) {
     [game?.puzzle, game?.completed, isToolOn, isPaused],
   );
   useEffect(() => {
+    if (selection === null) return;
+    /** Touching anything that does nothing itself closes the panel. */
+    const close = ({ target }: Event) => {
+      const isInUse = (target as Element).closest('.board-surface, .board-panel, button');
+      if (!isInUse) setSelection(null);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [selection === null]);
+  useEffect(() => {
     setFelt(recorder ? (findAnswer(recorder.solve.events, 'felt') ?? null) : null);
   }, [recorder]);
   useEffect(() => {

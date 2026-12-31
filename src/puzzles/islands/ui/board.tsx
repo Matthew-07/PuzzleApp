@@ -28,11 +28,14 @@ export function IslandsBoard({
   const ruledOut = (from: readonly FillMark[]) =>
     autoCross ? ruledOutCells(puzzle, from, known) : new Set<number>();
 
-  /** Opens the panel for the area of a cell, unless its size is given. */
+  /**
+   * Opens the panel for the area of a cell, unless its size is given. Closes it if it was open
+   * for that area: for a hold, that is when the finger came down, although that closed it.
+   */
   function select(cell: number): boolean {
     const area = areas[cell]!;
     const isOpen = numbers[area] === null;
-    onSelect?.(isOpen ? area : null);
+    onSelect?.(isOpen && area !== selection ? area : null);
     return isOpen && onSelect !== undefined;
   }
 

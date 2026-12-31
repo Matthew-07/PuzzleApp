@@ -431,12 +431,23 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   const other = numbers.lastIndexOf(null);
   const right = solution.filter((cell) => areas[cell] === open).length;
   const sizes = page.getByRole('group', { name: 'Possible sizes of this island' });
-  await page.mouse.move(...at(areas.lastIndexOf(open)));
-  await page.mouse.down();
-  await expect(filled).toHaveCount(1);
+  const hold = async () => {
+    await page.mouse.move(...at(areas.lastIndexOf(open)));
+    await page.mouse.down();
+    await expect(filled).toHaveCount(1);
+    await expect(filled).toHaveCount(0);
+    await page.mouse.up();
+  };
+  await hold();
   await expect(sizes).toBeVisible();
+  // Holding it again closes them, and so does touching an empty part of the screen.
+  await hold();
+  await expect(sizes).toBeHidden();
+  await hold();
+  await page.getByRole('heading', { name: 'Islands' }).click();
+  await expect(sizes).toBeHidden();
   await expect(filled).toHaveCount(0);
-  await page.mouse.up();
+  await hold();
   const wrongSize = right === 1 ? 2 : 1;
   await sizes.getByRole('button', { name: String(wrongSize), exact: true }).click();
   await page.getByRole('button', { name: 'Check' }).click();
