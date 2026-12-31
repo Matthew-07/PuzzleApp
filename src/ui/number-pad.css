@@ -1,0 +1,52 @@
+.number-pad {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.number-row {
+  display: flex;
+  justify-content: center;
+  margin: 0 -2px;
+}
+
+/* The gaps between the keys are part of them, so that a touch there isn't lost. */
+.number-key {
+  flex: 1;
+  max-width: 72px;
+  height: 52px;
+  padding: 0 2px;
+}
+
+.number-key span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--surface-strong);
+  font-size: 25px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.number-key-note {
+  height: 44px;
+}
+
+.number-key-note span {
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* Still works, in case one of them is wrong. */
+.number-key-finished span {
+  color: var(--text-muted);
+  opacity: 0.45;
+}
+
+.number-key[aria-pressed='true'] span {
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: 1;
+}

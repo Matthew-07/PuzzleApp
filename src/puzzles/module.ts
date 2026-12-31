@@ -1,4 +1,5 @@
 import type { ComponentType } from 'preact';
+import type { Entry } from './numbers';
 import type { AnyExplainedLogic, AnyPuzzleLogic, LogicStep, Mistake, Rating } from './types';
 
 /** What a board needs from the play screen. It draws the state and reports moves. */
@@ -24,6 +25,9 @@ export interface BoardProps<Puzzle, State, Move> {
   /** What the puzzle's `Panel` is open for, by a number of its own, or null if it is closed. */
   selection?: number | null;
   onSelect?: (selection: number | null) => void;
+  /** For puzzles with a `Pad`: the cell or digit that the next touch is about. */
+  entry?: Entry | null;
+  onEntry?: (entry: Entry | null) => void;
 }
 
 /**
@@ -48,6 +52,16 @@ export interface PanelProps<Puzzle, State, Move> {
   puzzle: Puzzle;
   state: State;
   selection: number;
+  onMove: (move: Move) => void;
+}
+
+/** Number keys below the board, which are always there while playing. */
+export interface PadProps<Puzzle, State, Move> {
+  puzzle: Puzzle;
+  state: State;
+  autoCross: boolean;
+  entry: Entry | null;
+  onEntry: (entry: Entry | null) => void;
   onMove: (move: Move) => void;
 }
 
@@ -100,6 +114,9 @@ export interface PuzzleModule<
   tool?: BoardTool;
   /** Open while the board has a `selection`. */
   Panel?: ComponentType<PanelProps<Puzzle, State, Move>>;
+  Pad?: ComponentType<PadProps<Puzzle, State, Move>>;
+  /** With a `Pad`: the move that erases what is selected, or null to offer to clear the board. */
+  findEraseMove?(puzzle: Puzzle, state: State, entry: Entry | null): Move | null;
   /** Something a player could have spotted, as an example of an answer. */
   spottedExample: string;
   /** Missing if the app can't explain how to solve it yet. */

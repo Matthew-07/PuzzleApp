@@ -371,6 +371,34 @@ Later: solving steps, hints and difficulty. Useful signs are how many islands ha
 
 ## 8. Sudoku and Killer Sudoku
 
+### Entering numbers
+
+The same for every puzzle where cells get a digit, also Skyscrapers and Calcudoku. The code is in `src/puzzles/numbers.ts`, `src/board/number-board.tsx` and `src/ui/number-pad.tsx`.
+
+- Two rows of keys are always there, right above the controls. The large ones write a digit, the small ones below write it as a note. So there is no button for notes that has to be switched all the time.
+- Cell first and digit first both work, without a setting. A tap on a cell selects it, and keys then write there. With nothing selected, a key picks up its digit or note, and every empty cell that is tapped gets it. Doing the same again lets go.
+- The same digit again erases it. With a digit picked up, a tap on another filled cell selects that cell instead of writing over it. If a given digit is selected, keys are picked up.
+- A finger can slide to the cell it wants. With a digit picked up, sliding away cancels.
+- The eraser erases the digit in the selected cell, or else its notes. If there is nothing to erase, it offers to clear the board. Notes are kept under a digit and come back without it.
+- The cells that can't have the same digit as the selected one are tinted, and so are equal digits. Equal notes are bold. A digit that is there often enough has a fainter key.
+- With automatic crosses, notes that a digit rules out aren't drawn and can't be written. They come back if the digit goes.
+- Equal digits that can't be are pointed out at once. **Check** marks wrong digits, but never notes, as those can be about one of several cells. A line of text says so if the board is full but wrong.
+- On a keyboard, arrows move, digits write, shift with a digit writes a note, backspace erases and escape lets go.
+- The play screen leaves less room between things for these puzzles, so that all of it fits on an iPhone 16 Pro without scrolling. The rule can't be longer than two lines, or the text below the board longer than one.
+
+### Sudoku
+
+Every row, column and 3×3 box has the digits 1 to 9. Only 9×9, as 6×6 is nearly always trivial. Also known as Number Place, which is what most Japanese publishers call it, as Sudoku is a trademark there.
+
+- **Medium** puzzles only need the two simplest steps: a cell with one digit left, and a digit with one place left in a row, column or box.
+- **Hard** puzzles need at least three harder steps: overlaps of a box and a line, pairs, triples, X-wings and swordfish. Of random boards, 86% need none, so medium and hard are made separately.
+
+Generation starts with a random full board and takes digits away in random order, as long as the solver can still finish with the steps of the level. Digits go in pairs, so that the pattern is the same upside down. This always gives a board, usually with 24 to 30 digits. Hard ones start again until enough harder steps are needed, eleven times on average.
+
+The solver keeps the digits that each cell can still have (`src/puzzles/candidates.ts`) and only removes what no solution has. So finishing proves that there is one solution.
+
+### Killer Sudoku
+
 Not built yet.
 
 ## 9. Skyscrapers and Calcudoku

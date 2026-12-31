@@ -1,0 +1,77 @@
+:root {
+  --number-paper: #fbfaf7;
+  --number-own: #1b5698;
+  --number-note: #54585f;
+  --number-selected: #a9c8e2;
+  --number-equal: #cfdfec;
+  --number-near: #ebeff1;
+}
+
+/* Boards stay light in the dark, but not as bright. */
+:root[data-theme='dark'] {
+  --number-paper: #dcdcd6;
+  --number-own: #174a85;
+  --number-note: #43474e;
+  --number-selected: #8db3d3;
+  --number-equal: #b5cadb;
+  --number-near: #cbd0d2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --number-paper: #dcdcd6;
+    --number-own: #174a85;
+    --number-note: #43474e;
+    --number-selected: #8db3d3;
+    --number-equal: #b5cadb;
+    --number-near: #cbd0d2;
+  }
+}
+
+.number-paper {
+  fill: var(--number-paper);
+}
+
+.cell-selected {
+  fill: var(--number-selected);
+}
+
+.cell-equal {
+  fill: var(--number-equal);
+}
+
+.cell-near {
+  fill: var(--number-near);
+}
+
+.digit,
+.digit-note {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.digit {
+  fill: var(--number-own);
+  font-weight: 500;
+}
+
+/* Heavier as well, so that colour isn't the only sign. */
+.digit-given {
+  fill: var(--board-ink);
+  font-weight: 700;
+}
+
+.digit-wrong {
+  fill: var(--mark-wrong);
+  text-decoration: underline;
+}
+
+.digit-note {
+  fill: var(--number-note);
+}
+
+.digit-note-equal {
+  fill: var(--number-own);
+  font-weight: 800;
+}

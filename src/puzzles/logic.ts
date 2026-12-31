@@ -6,6 +6,7 @@ import { nonograms } from './nonograms';
 import { parks } from './parks';
 import { skyscrapers } from './skyscrapers';
 import { slitherlink } from './slitherlink';
+import { sudoku } from './sudoku';
 import type { AnyExplainedLogic, AnyPuzzleLogic } from './types';
 
 /** The logic of every playable puzzle, without anything that needs a page. */
@@ -18,6 +19,7 @@ const logics: readonly AnyPuzzleLogic[] = [
   slitherlink,
   skyscrapers,
   calcudoku,
+  sudoku,
 ];
 
 export function findLogic(id: string): AnyPuzzleLogic {

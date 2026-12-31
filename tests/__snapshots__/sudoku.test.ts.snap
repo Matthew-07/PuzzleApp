@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`sudoku 9x9 > gives the same puzzle for the same seed 1`] = `
+"
+..4.2..9.
+5.81.6..7
+.......82
+.6......8
+.43.1.26.
+9......1.
+27.......
+4..7.18.6
+.3..5.4..
+"
+`;
+
+exports[`sudoku hard-9x9 > gives the same puzzle for the same seed 1`] = `
+"
+1.49....5
+..9....6.
+2....4.9.
+4..8.3.2.
+.8.2.7.4.
+.2.4.5..6
+.1.3....9
+.4....6..
+5....27.4
+"
+`;

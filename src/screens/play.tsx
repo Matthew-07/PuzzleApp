@@ -11,6 +11,7 @@ import {
 } from '../game/game';
 import { useGame } from '../game/use-game';
 import type { AnyPuzzleModule } from '../puzzles/module';
+import type { Entry } from '../puzzles/numbers';
 import type { Mistake } from '../puzzles/types';
 import { navigate, redirect } from '../router';
 import type { Settings } from '../settings/settings';
@@ -30,7 +31,7 @@ interface Props {
 }
 
 export function Play({ name, module, settings }: Props) {
-  const { logic, Board, Panel, tool } = module;
+  const { logic, Board, Pad, Panel, tool } = module;
   const { game, status, update, restart, playAgain, isPaused, setPaused, recorder } =
     useGame(logic);
   const [felt, setFelt] = useState<number | null>(null);
@@ -42,6 +43,8 @@ export function Play({ name, module, settings }: Props) {
   const [removal, setRemoval] = useState<unknown>(null);
   /** What the panel is open for. */
   const [selection, setSelection] = useState<number | null>(null);
+  /** With a pad: the cell or digit that the next touch is about. */
+  const [entry, setEntry] = useState<Entry | null>(null);
   const state = useMemo(
     () => game && currentState(logic, game),
     [logic, game?.puzzle, game?.setup, game?.moves, game?.position],
@@ -57,10 +60,10 @@ export function Play({ name, module, settings }: Props) {
   useEffect(() => setMistakes(null), [state]);
   useEffect(() => setIsToolOn(false), [game?.puzzle, game?.completed]);
   // Before anything else can be touched, or a quick tap on the board would be undone by it.
-  useLayoutEffect(
-    () => setSelection(null),
-    [game?.puzzle, game?.completed, isToolOn, isPaused],
-  );
+  useLayoutEffect(() => {
+    setSelection(null);
+    setEntry(null);
+  }, [game?.puzzle, game?.completed, isToolOn, isPaused]);
   useEffect(() => {
     if (selection === null) return;
     /** Touching anything that does nothing itself closes the panel. */
@@ -101,6 +104,7 @@ export function Play({ name, module, settings }: Props) {
   const removeLabel = isToolOn ? tool?.removeLabel : undefined;
   const clearMove = module.clearMove(game.puzzle);
   const isEmpty = logic.applyMove(game.puzzle, state, clearMove) === state;
+  const eraseMove = module.findEraseMove?.(game.puzzle, state, entry) ?? null;
 
   const footer = game.completed ? (
     <div class="finish">
@@ -152,52 +156,68 @@ export function Play({ name, module, settings }: Props) {
       Continue
     </button>
   ) : (
-    <div class="controls">
-      <button
-        class="control"
-        aria-label={removeLabel ?? 'Clear'}
-        disabled={removeLabel ? removal === null : isEmpty}
-        onClick={() => (removeLabel ? move(removal) : setIsClearing(true))}
-      >
-        <EraserIcon />
-      </button>
-      <button class="control" aria-label="Undo" disabled={!canUndo(game)} onClick={() => update(undo, { type: 'undo' })}>
-        <UndoIcon />
-      </button>
-      <button class="control" aria-label="Redo" disabled={!canRedo(game)} onClick={() => update(redo, { type: 'redo' })}>
-        <RedoIcon />
-      </button>
-      <button
-        class="control"
-        aria-label="Check"
-        onClick={() => {
-          const found = logic.findMistakes(game.puzzle, state);
-          setMistakes(found);
-          // It would cover the result.
-          setSelection(null);
-          recorder?.add({ type: 'check', mistakes: found.length });
-        }}
-      >
-        <CheckIcon />
-      </button>
-      {tool && (
+    <>
+      {Pad && (
+        <Pad
+          puzzle={game.puzzle}
+          state={state}
+          autoCross={settings.autoCross}
+          entry={entry}
+          onEntry={setEntry}
+          onMove={move}
+        />
+      )}
+      <div class="controls">
         <button
           class="control"
-          aria-label={tool.label}
-          aria-pressed={isToolOn}
+          aria-label={removeLabel ?? (eraseMove ? 'Erase' : 'Clear')}
+          disabled={removeLabel ? removal === null : isEmpty}
           onClick={() => {
-            recorder?.add({ type: 'tool', on: !isToolOn });
-            setIsToolOn(!isToolOn);
+            if (removeLabel) move(removal);
+            else if (eraseMove) move(eraseMove);
+            else setIsClearing(true);
           }}
         >
-          <tool.Icon />
+          <EraserIcon />
         </button>
-      )}
-    </div>
+        <button class="control" aria-label="Undo" disabled={!canUndo(game)} onClick={() => update(undo, { type: 'undo' })}>
+          <UndoIcon />
+        </button>
+        <button class="control" aria-label="Redo" disabled={!canRedo(game)} onClick={() => update(redo, { type: 'redo' })}>
+          <RedoIcon />
+        </button>
+        <button
+          class="control"
+          aria-label="Check"
+          onClick={() => {
+            const found = logic.findMistakes(game.puzzle, state);
+            setMistakes(found);
+            // It would cover the result.
+            setSelection(null);
+            recorder?.add({ type: 'check', mistakes: found.length });
+          }}
+        >
+          <CheckIcon />
+        </button>
+        {tool && (
+          <button
+            class="control"
+            aria-label={tool.label}
+            aria-pressed={isToolOn}
+            onClick={() => {
+              recorder?.add({ type: 'tool', on: !isToolOn });
+              setIsToolOn(!isToolOn);
+            }}
+          >
+            <tool.Icon />
+          </button>
+        )}
+      </div>
+    </>
   );
 
   return (
-    <Screen title={name} back settings footer={footer}>
+    <Screen title={name} back settings footer={footer} isTight={Pad !== undefined}>
       <p class="muted centred">{module.describeRule(game.puzzle)}</p>
       {/* Hidden while paused, as looking at it would be playing. */}
       <div class={`board-area ${isPaused ? 'board-hidden' : ''}`}>
@@ -216,6 +236,8 @@ export function Play({ name, module, settings }: Props) {
             onRemovable={(next) => setRemoval(next)}
             selection={selection}
             onSelect={setSelection}
+            entry={entry}
+            onEntry={setEntry}
           />
         </BoardSurface>
         <div class="board-below">
@@ -231,21 +253,23 @@ export function Play({ name, module, settings }: Props) {
           )}
         </div>
       </div>
-      {!game.completed && !isPaused && (
-        <div class="text-buttons">
-          {module.steps && (
-            <button class="text-button" onClick={showSteps}>
-              Show solving steps
-            </button>
-          )}
-          {recorder && (
-            <button class="text-button" onClick={() => setPaused(true)}>
-              Pause
-            </button>
-          )}
-        </div>
-      )}
-      <PuzzleCode game={game} />
+      <div class="play-extras">
+        {!game.completed && !isPaused && (
+          <div class="text-buttons">
+            {module.steps && (
+              <button class="text-button" onClick={showSteps}>
+                Show solving steps
+              </button>
+            )}
+            {recorder && (
+              <button class="text-button" onClick={() => setPaused(true)}>
+                Pause
+              </button>
+            )}
+          </div>
+        )}
+        <PuzzleCode game={game} />
+      </div>
       {isClearing && (
         <Confirm
           question="Clear the board?"
