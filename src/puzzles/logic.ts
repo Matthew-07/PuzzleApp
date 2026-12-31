@@ -4,6 +4,7 @@ import { galaxies } from './galaxies';
 import { islands } from './islands';
 import { killer } from './killer';
 import { lightUp } from './light-up';
+import { lits } from './lits';
 import { nonograms } from './nonograms';
 import { parks } from './parks';
 import { skyscrapers } from './skyscrapers';
@@ -24,6 +25,7 @@ const logics: readonly AnyPuzzleLogic[] = [
   sudoku,
   killer,
   galaxies,
+  lits,
 ];
 
 export function findLogic(id: string): AnyPuzzleLogic {

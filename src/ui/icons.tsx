@@ -106,6 +106,12 @@ const tileArt: Record<string, ComponentChildren> = {
       <path d="M9 5h6M9 7h6M6 9v6" />
     </>
   ),
+  lits: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M6.7 6.7h1.8V13h3.2v1.8h-5zM15.6 6.7h1.8v10.6h-1.8z" fill="currentColor" />
+    </>
+  ),
   nonograms: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="3" />

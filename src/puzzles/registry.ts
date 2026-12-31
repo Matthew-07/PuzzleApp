@@ -4,6 +4,7 @@ import { galaxiesModule } from './galaxies/ui/module';
 import { islandsModule } from './islands/ui/module';
 import { killerModule } from './killer/ui/module';
 import { lightUpModule } from './light-up/ui/module';
+import { litsModule } from './lits/ui/module';
 import type { AnyPuzzleModule } from './module';
 import { nonogramsModule } from './nonograms/ui/module';
 import { parksModule } from './parks/ui/module';
@@ -87,6 +88,12 @@ export const puzzles: readonly PuzzleInfo[] = [
     name: 'Galaxies',
     otherNames: ['Tentai Show', 'Spiral Galaxies', 'Sym-a-Pix'],
     module: galaxiesModule,
+  },
+  {
+    id: 'lits',
+    name: 'LITS',
+    otherNames: ['Nuruomino'],
+    module: litsModule,
   },
 ];
 
