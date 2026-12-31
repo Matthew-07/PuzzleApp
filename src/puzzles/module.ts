@@ -81,7 +81,11 @@ export interface PuzzleModule<
 > {
   logic: AnyPuzzleLogic;
   /** For choosing between the modes of the variants, if they have any. */
-  modes?: { legend: string; options: { value: string; label: string }[] };
+  modes?: {
+    legend: string;
+    /** The description stands on its own, after the name of the board. */
+    options: { value: string; label: string; description: string }[];
+  };
   /** Short, to tell apart variants of the same mode and difficulty. */
   describeVariant(variant: V): string;
   /** The rule to keep on screen while playing. */

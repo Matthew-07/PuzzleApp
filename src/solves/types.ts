@@ -27,8 +27,11 @@ export interface Solve {
 }
 
 export interface SolveStart {
-  /** Chosen as a new game or as a test puzzle, or the same puzzle again, also from a step. */
-  source: 'new' | 'test' | 'again' | 'step';
+  /**
+   * Chosen as a new game, as a test puzzle or by its seed, or the same puzzle again, also from
+   * a step.
+   */
+  source: 'new' | 'test' | 'seed' | 'again' | 'step';
   /** Whether the player had seen the score, which could affect how hard it feels. */
   scoreShown: boolean;
 }

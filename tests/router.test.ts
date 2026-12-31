@@ -7,6 +7,8 @@ describe('parseRoute', () => {
     expect(parseRoute('#/settings')).toEqual({ screen: 'settings' });
     expect(parseRoute('#/play/parks')).toEqual({ screen: 'play', puzzleId: 'parks' });
     expect(parseRoute('#/steps/parks')).toEqual({ screen: 'steps', puzzleId: 'parks' });
+    expect(parseRoute('#/steps/parks/17')).toEqual({ screen: 'steps', puzzleId: 'parks', game: '17' });
+    expect(parseRoute('#/history')).toEqual({ screen: 'history' });
     expect(parseRoute('#/new')).toEqual({ screen: 'home' });
   });
 });

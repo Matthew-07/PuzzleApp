@@ -16,10 +16,10 @@ export const parksModule: PuzzleModule<
 > = {
   logic: parks,
   modes: {
-    legend: 'Pieces per row',
+    legend: 'Trees per row',
     options: [
-      { value: 'k1', label: 'One' },
-      { value: 'k2', label: 'Two' },
+      { value: 'k1', label: 'One', description: 'one per row' },
+      { value: 'k2', label: 'Two', description: 'two per row' },
     ],
   },
   describeVariant: ({ size }) => `${size}×${size}`,
@@ -30,7 +30,7 @@ export const parksModule: PuzzleModule<
     label: 'Outline',
     removeLabel: 'Remove outline',
     Icon: OutlineIcon,
-    hint: 'Outline cells that hold exactly one piece',
+    hint: 'Outline cells that hold exactly one tree',
   },
   spottedExample: 'Three regions fill columns 7 to 9',
   steps: {

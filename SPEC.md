@@ -48,7 +48,7 @@ A puzzle can start without difficulty levels, prepared lists and solving steps (
 
 **Seeds:** generation uses a seeded random number generator, never `Math.random()`. The same seed, options and `generatorVersion` must give the same puzzle. Saves store the full puzzle as well as the seed, so generator changes never break a game in progress.
 
-**Format:** seeds are short, like `k7f-4xp`, and leave out characters that are easily mixed up, because they get copied by hand to report a puzzle. Any other text works as a seed too.
+**Format:** seeds are short, like `k7f-4xp`, and leave out characters that are easily mixed up, because they get copied by hand to report a puzzle. Any other text works as a seed too. The board's ID, the seed and the generator version are in small print below every board, for example `8x8 · k7f-4xp · v1`. A tap copies that line, and New game takes it, or only the seed. For puzzles with prepared lists a seed has to be listed, and decides the level. Otherwise a typing error would give an ungraded puzzle.
 
 **Attempts:** a generator that grades while the player waits retries with seeds derived from the original, and counts attempts instead of timing them, so the result doesn't depend on the device. Never quietly return an easier puzzle.
 
@@ -99,6 +99,7 @@ K is a parameter throughout the code. **Do not hard-code one piece per group.**
 
 ### Display
 
+- Pieces are drawn as trees, and are called that in the app. Mistakes are red with a dark edge.
 - Regions differ by colour and by thick borders, so colour is never the only cue.
 - Outlines are dashed, a little inside the edges of their cells, and further in where they share cells. Each has one of six colours, whichever is used least. Only the selected one shows dotted lines between separate parts, as those are distracting. Wrong ones get a solid line.
 - The palette needs up to 11 distinguishable colours in both light and dark mode.
@@ -334,6 +335,7 @@ Nikoli publishes this puzzle as Shimaguni.
 - A drag can go in any direction. One that fills stays in the area it started in, as islands never cross a border.
 - A number is faded once its area has one island of that size, right or wrong.
 - Optional auto-✕ next to islands in other areas, in areas that match their number, and on cells that crosses cut off from what is filled in their area. As elsewhere, they can't be painted over.
+- The board is the sea. Filled cells of an area that share an edge grow together into a green island with a sandy shore. The grid stays visible on top, so that cells can be counted. Mistakes are red squares on the island.
 
 ### Generation
 
@@ -353,10 +355,11 @@ Later: solving steps, hints and difficulty. Useful signs are how many numbers ar
 ### Screens
 
 - **Home:** one large tile per puzzle, with other names people may know it by in small print. Names that don't fit slide past once, after the page has been still for a moment. The tile continues the saved game if there is one, with a separate New button.
-- **New game:** pieces per row, difficulty and board. Remembers the last choice. Changing one keeps the others as close as possible.
+- **New game:** pieces per row, difficulty and board. Remembers the last choice. Changing one keeps the others as close as possible. A certain puzzle can be played from its seed.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
 - **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
+- **History:** every game that something was done in, by day, with its time, difficulty and how hard it felt. A past game shows its board, its steps where there are any, and can be played again or, if it isn't finished, continued. Solves recorded before there was a history are added to it once.
 - **Your solve:** questions about a recorded solve.
 - **Recorded solves:** how many there are, with saving, sending and deleting.
 - **Play it again:** a solved puzzle can be started again from an empty board.
@@ -367,7 +370,7 @@ Later: solving steps, hints and difficulty. Useful signs are how many numbers ar
 
 - Unlimited undo and redo. One drag counts as one step.
 - Save after every move. Reopening the app returns to the exact position.
-- One game in progress per puzzle type. Confirm before replacing it.
+- One current game per puzzle type. Starting another moves it to the history, so nothing is lost. If nothing was done in it, it is dropped.
 - **Check** marks mistakes on request. Mistakes are never flagged automatically.
 - **Hints** come in two stages: first highlight where to look and name the technique, then explain and offer to apply the step. If the board contains a mistake, point that out first.
 - Timer hidden by default. Clear asks for confirmation, and can be undone like any other move.
@@ -424,4 +427,4 @@ Finish and check each stage on a real iPhone before starting the next.
 
 ## 11. Not in the first version
 
-Daily puzzles, sharing by seed, picture nonograms, other puzzle types, cloud sync, accounts, and App Store release. Avoid choices that would make these hard to add.
+Daily puzzles, picture nonograms, other puzzle types, cloud sync, accounts, and App Store release. Avoid choices that would make these hard to add.

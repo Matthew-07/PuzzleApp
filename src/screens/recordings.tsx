@@ -111,7 +111,7 @@ export function Recordings() {
       {isDeleting && (
         <Confirm
           question="Delete recorded solves?"
-          detail={`This removes ${count(solves.length)} from this device for good${unsent.length > 0 ? `, ${unsent.length} of them never sent` : ''}.`}
+          detail={`This removes ${count(solves.length)} from this device for good${unsent.length > 0 ? `, ${unsent.length} of them never sent` : ''}. The games stay in your history.`}
           action="Delete"
           onConfirm={() => void deleteSolves().then(refresh)}
           onClose={() => setIsDeleting(false)}

@@ -20,6 +20,10 @@ export interface Game {
   /** Time spent with the puzzle on screen. */
   elapsedMs: number;
   completed: boolean;
+  /** Real time in milliseconds since 1970. Missing in games from before there was a history. */
+  startedAt?: number;
+  /** How hard it felt from 1 to 5, if the player was asked. */
+  felt?: number;
   /** Its recording, if the player wants those. */
   solveId?: string;
 }
@@ -82,6 +86,9 @@ export function play(
     completed: logic.isComplete(game.puzzle, after),
   };
 }
+
+/** Whether anything was done in it, so that it belongs in the history. */
+export const isTouched = (game: Game) => game.completed || game.moves.length > 0;
 
 export const canUndo = (game: Game) => !game.completed && game.position > 0;
 export const canRedo = (game: Game) => !game.completed && game.position < game.moves.length;

@@ -1,3 +1,4 @@
+import { treeLeaves } from '../board/tree';
 import type { ComponentChildren } from 'preact';
 
 function Icon({ children }: { children: ComponentChildren }) {
@@ -83,8 +84,11 @@ const tileArt: Record<string, ComponentChildren> = {
   parks: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="3" />
-      <path d="M11 3v7H3m8 0h4v11" />
-      <circle cx="17.5" cy="7" r="1.3" fill="currentColor" />
+      <path d="M9.5 3v7H3m6.5 0v11" />
+      <path d="M15.3 13v4.5" />
+      <g transform="translate(15.3 11.5) scale(13)" fill="currentColor" stroke="none">
+        <path d={treeLeaves} />
+      </g>
     </>
   ),
   islands: (

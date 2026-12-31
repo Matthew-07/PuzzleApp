@@ -328,7 +328,43 @@ h1 {
 }
 
 .mark-piece {
-  fill: var(--board-ink);
+  fill: var(--leaves-shade);
+}
+
+.trunk,
+.trunk-shade {
+  fill: none;
+  stroke: var(--trunk);
+  stroke-width: 0.1;
+  stroke-linecap: round;
+}
+
+.trunk-shade {
+  stroke: var(--trunk-shade);
+  stroke-width: 0.044;
+}
+
+.leaves-lit {
+  fill: var(--leaves);
+  stroke: none;
+}
+
+/* Trees that are pointed out have another colour, so this only makes that lighter. */
+.mark-piece:is(.mark-wrong, .mark-new, .mark-next) .leaves-lit {
+  fill: #ffffff;
+  opacity: 0.14;
+}
+
+.mark-imagined :is(.leaves-lit, .trunk-shade) {
+  display: none;
+}
+
+/* An outline only, so the trunk starts where the leaves end. */
+.mark-imagined .trunk {
+  stroke: var(--board-ink);
+  stroke-width: 0.06;
+  stroke-linecap: butt;
+  stroke-dasharray: 0 0.07 1;
 }
 
 /* As easy to see as the player's own, because they mean the same, but thinner. */
@@ -395,13 +431,30 @@ h1 {
   stroke-dasharray: 0.1 0.09;
 }
 
-/* Nonograms and Islands. */
+/* Nonograms. */
 .board-paper {
   fill: var(--region-10);
 }
 
 .mark-filled {
   fill: var(--board-ink);
+}
+
+/* Islands. */
+.shore {
+  fill: var(--sand);
+}
+
+.grass {
+  fill: var(--grass);
+}
+
+.land-pointer.mark-wrong {
+  fill: var(--mark-wrong);
+}
+
+.land-pointer.mark-new {
+  fill: var(--mark-new);
 }
 
 .mark-filled.mark-wrong {
@@ -441,17 +494,13 @@ h1 {
   font-weight: 700;
 }
 
-.area-number-filled {
-  fill: var(--region-10);
-}
-
 /* Written down by the player. */
 .area-number-noted {
   fill: var(--mark-new);
 }
 
 .area-number-noted.area-number-filled {
-  fill: var(--region-2);
+  fill: #0f3265;
 }
 
 /* Underlined as well, so that colour isn't the only sign of a mistake. */
@@ -460,8 +509,12 @@ h1 {
   text-decoration: underline;
 }
 
+/* A light edge, as red on green is hard to read. */
 .area-number-wrong.area-number-filled {
-  fill: #ff9d94;
+  fill: var(--mark-wrong);
+  stroke: var(--sand);
+  stroke-width: 0.12;
+  paint-order: stroke;
 }
 
 .area-selected {
@@ -473,9 +526,13 @@ h1 {
   opacity: 0.45;
 }
 
-/* Bridges. */
+.area-number-finished.area-number-filled {
+  opacity: 0.6;
+}
+
+/* Bridges and Islands. */
 .sea {
-  fill: var(--region-2);
+  fill: var(--sea);
 }
 
 .bridge {
@@ -782,6 +839,14 @@ h1 {
   font-size: 13px;
 }
 
+/* A button, but it should look like the version in the settings. */
+.code {
+  align-self: center;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  flex: none;
+}
+
 .toast {
   position: fixed;
   left: var(--space-3);
@@ -881,4 +946,26 @@ h1 {
 
 .samples button .footnote {
   display: block;
+}
+
+/* The history, in the same kind of list. */
+.day {
+  font: 600 17px/1.3 var(--font-title);
+}
+
+.samples .tile-art {
+  width: 40px;
+  height: 40px;
+  margin-right: var(--space-3);
+  border-radius: 10px;
+}
+
+.samples .tile-art .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.past-text {
+  flex: 1;
+  min-width: 0;
 }

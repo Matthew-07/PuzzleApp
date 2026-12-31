@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   extendStroke,
   paint,
@@ -133,7 +133,7 @@ export function useFilling(options: Options) {
     else if (lastTap.current) lastTap.current.isShown = true;
   }, [marks]);
   // A stroke must not outlive the puzzle it started on, or the tool it started with.
-  useEffect(() => cancel, [puzzle, rules.crossesFirst]);
+  useLayoutEffect(() => cancel, [puzzle, rules.crossesFirst]);
 
   return {
     /** With the stroke in progress. */

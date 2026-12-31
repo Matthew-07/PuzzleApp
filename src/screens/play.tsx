@@ -18,6 +18,7 @@ import { findAnswer } from '../solves/review';
 import { Choice } from '../ui/choice';
 import { Confirm } from '../ui/confirm';
 import { CheckIcon, EraserIcon, RedoIcon, UndoIcon } from '../ui/icons';
+import { PuzzleCode } from '../ui/puzzle-code';
 import { Screen } from '../ui/screen';
 
 const feelings = ['1', '2', '3', '4', '5'].map((value) => ({ value, label: value }));
@@ -110,8 +111,14 @@ export function Play({ name, module, settings }: Props) {
           options={feelings}
           value={felt === null ? null : String(felt)}
           onChange={(value) => {
-            setFelt(Number(value));
-            recorder.add({ type: 'answer', question: 'felt', answer: Number(value) });
+            const answer = Number(value);
+            setFelt(answer);
+            // In the game as well, for the history.
+            update((current) => ({ ...current, felt: answer }), {
+              type: 'answer',
+              question: 'felt',
+              answer,
+            });
           }}
         />
       )}
@@ -233,6 +240,7 @@ export function Play({ name, module, settings }: Props) {
           )}
         </div>
       )}
+      <PuzzleCode game={game} />
       {isClearing && (
         <Confirm
           question="Clear the board?"

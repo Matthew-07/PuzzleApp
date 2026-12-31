@@ -22,3 +22,16 @@ export function pickSeed(seeds: string[], played: string[], chance: number): str
   if (!options) throw new Error('There are no puzzles to pick from');
   return options[Math.floor(chance * options.length)]!;
 }
+
+export type FindScore = (variantId: string, seed: string) => number | undefined;
+
+/** The scores that were worked out beforehand. Other puzzles have none. */
+export async function loadScores(puzzleId: string): Promise<FindScore> {
+  const prepared = (await loadPrepared(puzzleId)) ?? {};
+  const scores = new Map(
+    Object.entries(prepared).flatMap(([variantId, puzzles]) =>
+      puzzles.map(([seed, score]) => [`${variantId} ${seed}`, score] as const),
+    ),
+  );
+  return (variantId, seed) => scores.get(`${variantId} ${seed}`);
+}

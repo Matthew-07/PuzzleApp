@@ -2,7 +2,7 @@ import { toBaseline } from '../../../board/geometry';
 import type { StepViewProps } from '../../module';
 import type { ParksPuzzle } from '../types';
 import { describePlacements, describeStep } from './describe';
-import { columnOf, Drawing, MarkShape, rowOf } from './drawing';
+import { columnOf, Drawing, leavesAbove, MarkShape, rowOf } from './drawing';
 import type { ParksPage } from './pages';
 
 export function ParksStepView({ puzzle, page }: StepViewProps<ParksPuzzle, ParksPage>) {
@@ -40,7 +40,7 @@ export function ParksStepView({ puzzle, page }: StepViewProps<ParksPuzzle, Parks
                 <MarkShape cell={cell} size={size} kind="piece" look="mark-next" />
                 <circle class="mark-ring" cx={x} cy={y} r="0.37" />
                 {rounds.length > 1 && (
-                  <text class="mark-number" x={x} y={y + 0.34 * toBaseline}>
+                  <text class="mark-number" x={x} y={y - leavesAbove + 0.34 * toBaseline}>
                     {round + 1}
                   </text>
                 )}
@@ -60,7 +60,7 @@ export function describePage(page: ParksPage, size: number): string {
   if (step) sentences.push(describeStep(step, size));
   if (rounds.length > 1) {
     sentences.push(
-      'Only placements are left. In the order of the numbers, each piece goes where a row, ' +
+      'Only placements are left. In the order of the numbers, each tree goes where a row, ' +
         'column or region has no other room.',
     );
   } else if (rounds[0]) {

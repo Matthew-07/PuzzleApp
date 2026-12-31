@@ -69,7 +69,7 @@ export function createPages(
 
   const deductions = steps.filter(isDeduction);
   const addPlacements = () => {
-    while (findPlacements(progress).length > 0) addPage('Placing pieces', null, 1);
+    while (findPlacements(progress).length > 0) addPage('Placing trees', null, 1);
   };
   if (deductions.length > 0) addPlacements();
   deductions.forEach((step, index) => {

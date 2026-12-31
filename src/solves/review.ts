@@ -1,4 +1,4 @@
-import { createGame, currentState, play, redo, restartGame, undo } from '../game/game';
+import { createGame, currentState, type Game } from '../game/game';
 import type { AnyPuzzleLogic } from '../puzzles/types';
 import type { Solve, SolveEvent } from './types';
 
@@ -63,13 +63,54 @@ export function findAnswer<Question extends keyof Answers>(
   return last?.type === 'answer' ? (last.answer as Answers[Question]) : undefined;
 }
 
+/** The game as it was after these events of a recording, without its time. */
+function replay(
+  logic: AnyPuzzleLogic,
+  { variantId, seed, puzzle, setup, generatorVersion }: Solve,
+  events: readonly SolveEvent[],
+): { game: Game; state: unknown } {
+  const start = { ...createGame(logic, variantId, seed, puzzle), generatorVersion, setup };
+  let moves: unknown[] = [];
+  let position = 0;
+  /** After each number of moves. Working them out again for every event would take too long. */
+  let states = [currentState(logic, start)];
+  for (const event of events) {
+    if (event.type === 'undo') position = Math.max(position - 1, 0);
+    if (event.type === 'redo') position = Math.min(position + 1, moves.length);
+    if (event.type !== 'move') continue;
+    // The same as in `play`.
+    if (event.joinsLast && position > 0 && position === moves.length) {
+      position -= 1;
+      moves = moves.slice(0, position);
+    }
+    const before = states[position];
+    const after = logic.applyMove(puzzle, before, event.move);
+    if (after === before) continue;
+    moves = [...moves.slice(0, position), event.move];
+    position += 1;
+    states = [...states.slice(0, position), after];
+  }
+  const state = states[position];
+  const completed = logic.isComplete(puzzle, state);
+  return { game: { ...start, moves, position, completed }, state };
+}
+
 /** What was on the board just before this event. */
 export function stateBefore(logic: AnyPuzzleLogic, solve: Solve, event: number): unknown {
-  const start = createGame(logic, solve.variantId, solve.seed, solve.puzzle);
-  const game = solve.events.slice(0, event).reduce((before, action) => {
-    if (action.type === 'move') return play(logic, before, action.move);
-    if (action.type === 'undo') return undo(before);
-    return action.type === 'redo' ? redo(before) : before;
-  }, restartGame(logic, start, solve.setup));
-  return currentState(logic, game);
+  return replay(logic, solve, solve.events.slice(0, event)).state;
+}
+
+/** The game that a recording was made of. */
+export function gameFromSolve(logic: AnyPuzzleLogic, solve: Solve): Game {
+  const { events, startedAt, id } = solve;
+  // Without it this is -1, which gives the time of the last event.
+  const solved = events.findIndex(({ type }) => type === 'solved');
+  const felt = findAnswer(events, 'felt');
+  return {
+    ...replay(logic, solve, events).game,
+    elapsedMs: activeTimes(events).at(solved) ?? 0,
+    startedAt,
+    solveId: id,
+    ...(felt !== undefined && { felt }),
+  };
 }

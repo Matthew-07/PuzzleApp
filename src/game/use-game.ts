@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AnyPuzzleLogic } from '../puzzles/types';
-import { openAction, openRecorder, startRecording, type Recorder } from '../solves/recorder';
+import { openAction, openRecorder, type Recorder } from '../solves/recorder';
 import type { SolveAction } from '../solves/types';
 import { restartGame, type Game } from './game';
-import { loadGame, saveGame, startNewGame } from './store';
+import { beginGame, loadGame, saveGame, startNewGame } from './store';
 
 export type GameStatus = 'loading' | 'none' | 'ready' | 'failed';
 
@@ -86,9 +86,11 @@ export function useGame(logic: AnyPuzzleLogic) {
     if (!latest.current) return;
     // The steps, and with them the score, could be seen after solving it.
     const start = { source: 'again', scoreShown: true } as const;
-    const next = await startRecording(restartGame(logic, latest.current), start);
-    save(next);
-    await open(next);
+    try {
+      await open(await beginGame(restartGame(logic, latest.current), start));
+    } catch (error) {
+      console.warn('Could not start again', error);
+    }
   }
 
   /** Replaces the game with a new puzzle of the same or another variant. */

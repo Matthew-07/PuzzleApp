@@ -4,17 +4,21 @@ export type Route =
   | { screen: 'home' }
   | { screen: 'settings' }
   | { screen: 'recordings' }
-  | { screen: PuzzleScreen; puzzleId: string };
+  | { screen: 'history' }
+  /** The game is one from the history. Without it, this is about the current one. */
+  | { screen: PuzzleScreen; puzzleId: string; game?: string };
 
 /** Screens that belong to one type of puzzle, with addresses such as `#/play/parks`. */
-const puzzleScreens = ['new', 'play', 'steps', 'samples', 'review'] as const;
+const puzzleScreens = ['new', 'play', 'steps', 'samples', 'review', 'past'] as const;
 type PuzzleScreen = (typeof puzzleScreens)[number];
 
 export function parseRoute(hash: string): Route {
-  const [screen, puzzleId] = hash.replace(/^#\/?/, '').split('/');
-  if (screen === 'settings' || screen === 'recordings') return { screen };
+  const [screen, puzzleId, game] = hash.replace(/^#\/?/, '').split('/');
+  if (screen === 'settings' || screen === 'recordings' || screen === 'history') return { screen };
   const puzzleScreen = puzzleScreens.find((name) => name === screen);
-  if (puzzleScreen && puzzleId) return { screen: puzzleScreen, puzzleId };
+  if (puzzleScreen && puzzleId) {
+    return { screen: puzzleScreen, puzzleId, ...(game && { game }) };
+  }
   return { screen: 'home' };
 }
 

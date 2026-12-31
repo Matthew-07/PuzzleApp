@@ -12,3 +12,28 @@ export function randomSeed(): string {
   );
   return `${characters.slice(0, 3).join('')}-${characters.slice(3).join('')}`;
 }
+
+/** What it takes to make a puzzle again. Only the seed is always there when it was typed. */
+export interface PuzzleCode {
+  variantId?: string;
+  seed: string;
+  version?: number;
+}
+
+/** As shown below a board, for example "8x8 · k7f-4xp · v1". */
+export const formatCode = ({ variantId, seed, version }: Required<PuzzleCode>) =>
+  `${variantId} · ${seed} · v${version}`;
+
+/** Reads a seed or a whole code, however it was typed. Null if it can't be either. */
+export function readCode(text: string): PuzzleCode | null {
+  const parts = text.toLowerCase().replace(/[–—]/g, '-').split(/[\s·]+/).filter(Boolean);
+  const version = /^v(\d+)$/.exec(parts.length > 1 ? parts.at(-1)! : '')?.[1];
+  if (version) parts.pop();
+  const typed = parts.pop();
+  if (!typed || parts.length > 1) return null;
+  return {
+    seed: typed.replace(/^(\w{3})(\w{3})$/, '$1-$2'),
+    ...(parts[0] && { variantId: parts[0] }),
+    ...(version && { version: Number(version) }),
+  };
+}

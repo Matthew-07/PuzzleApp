@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { loadGame, loadVariant, startNewGame } from '../game/store';
+import { isTouched } from '../game/game';
+import { loadGame, loadVariant, startFromCode, startNewGame } from '../game/store';
+import { difficultyNames } from '../puzzles/describe';
 import type { AnyPuzzleModule } from '../puzzles/module';
-import { difficulties, type Difficulty, type Variant } from '../puzzles/types';
+import { difficulties, type Variant } from '../puzzles/types';
 import { navigate, redirect } from '../router';
 import { Choice } from '../ui/choice';
 import { Screen } from '../ui/screen';
-
-const names: Record<Difficulty, string> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-  expert: 'Expert',
-  extreme: 'Extreme',
-};
 
 /** The variant with this mode that is most like the wanted one. Difficulty comes first. */
 function findClosest(variants: readonly Variant[], wanted: Omit<Variant, 'id'>): Variant {
@@ -30,30 +24,43 @@ function findClosest(variants: readonly Variant[], wanted: Omit<Variant, 'id'>):
   });
 }
 
+/** Outside the component, so that it only runs when the field appears. */
+const focusOn = (input: HTMLInputElement | null) => {
+  input?.focus();
+};
+
 export function NewGame({ name, module }: { name: string; module: AnyPuzzleModule }) {
   const { logic } = module;
   const variants: readonly Variant[] = logic.variants;
   const [selected, setSelected] = useState<Variant>(variants[0]!);
   const [replaces, setReplaces] = useState(false);
-  const [status, setStatus] = useState<'choosing' | 'making' | 'failed'>('choosing');
+  const [isMaking, setIsMaking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  /** What was typed to play a certain puzzle, or null if that wasn't asked for. */
+  const [seed, setSeed] = useState<string | null>(null);
 
   useEffect(() => {
     void loadVariant(logic).then((id) => {
       const last = variants.find((variant) => variant.id === id);
       if (last) setSelected(last);
     });
-    void loadGame(logic.id).then((game) => setReplaces(!!game && !game.completed));
+    void loadGame(logic.id).then((game) => setReplaces(!!game && !game.completed && isTouched(game)));
   }, [logic]);
 
   async function start(): Promise<void> {
-    setStatus('making');
+    setIsMaking(true);
+    setProblem(null);
     try {
-      await startNewGame(logic, selected.id);
-      redirect(`play/${logic.id}`);
+      const found = seed?.trim()
+        ? await startFromCode(logic, selected.id, seed)
+        : void (await startNewGame(logic, selected.id));
+      if (!found) return redirect(`play/${logic.id}`);
+      setProblem(found);
     } catch (error) {
       console.warn('Could not make a puzzle', error);
-      setStatus('failed');
+      setProblem('Something went wrong. Please try again.');
     }
+    setIsMaking(false);
   }
 
   const ofMode = variants.filter(({ mode }) => mode === selected.mode);
@@ -70,16 +77,14 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
       footer={
         <>
           <p class="muted centred footnote" role="status">
-            {status === 'failed'
-              ? 'Something went wrong. Please try again.'
-              : replaces && 'This replaces your game in progress.'}
+            {problem ?? (replaces && 'Your game in progress moves to the history.')}
           </p>
           <button
             class="button button-primary button-wide"
-            disabled={status === 'making'}
+            disabled={isMaking}
             onClick={() => void start()}
           >
-            {status === 'making' ? 'Making a puzzle…' : 'Start'}
+            {isMaking ? 'Making a puzzle…' : 'Start'}
           </button>
         </>
       }
@@ -97,7 +102,7 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
         <Choice
           legend="Difficulty"
           name="difficulty"
-          options={offered.map((value) => ({ value, label: names[value] }))}
+          options={offered.map((value) => ({ value, label: difficultyNames[value] }))}
           value={selected.difficulty}
           onChange={(difficulty) => change({ difficulty })}
         />
@@ -109,6 +114,39 @@ export function NewGame({ name, module }: { name: string; module: AnyPuzzleModul
         value={selected.id}
         onChange={(id) => setSelected(variants.find((v) => v.id === id)!)}
       />
+      {seed === null ? (
+        <button class="text-button" onClick={() => setSeed('')}>
+          Play from a seed
+        </button>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!isMaking) void start();
+          }}
+        >
+          <label class="field">
+            Seed
+            <input
+              ref={focusOn}
+              placeholder="k7f-4xp"
+              enterkeyhint="go"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck={false}
+              value={seed}
+              onInput={(event) => {
+                setSeed(event.currentTarget.value);
+                setProblem(null);
+              }}
+            />
+            <span class="muted footnote">
+              From the small print below a board. With the whole line, the board above doesn’t
+              matter.
+            </span>
+          </label>
+        </form>
+      )}
       {module.hasSamples && (
         <button class="button" onClick={() => navigate(`samples/${logic.id}`)}>
           Test puzzles

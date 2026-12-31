@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { cellAt, cellsBetween, type Cell } from '../../../board/geometry';
 import { useCursor } from '../../../board/use-cursor';
 import type { BoardProps } from '../../module';
@@ -157,8 +157,9 @@ export function ParksBoard({
     setPreview(null);
   }
 
-  // A drag must not outlive the puzzle it started on, or the tool it started with.
-  useEffect(onPointerCancel, [puzzle, isToolOn]);
+  // A drag must not outlive the puzzle it started on, or the tool it started with. This has to
+  // happen before the next one can start, or it would cancel that instead.
+  useLayoutEffect(onPointerCancel, [puzzle, isToolOn]);
 
   return (
     <div class="board-keys" {...keys}>

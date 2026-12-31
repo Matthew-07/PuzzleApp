@@ -29,6 +29,15 @@
   --region-9: #9fb0cc;
   --region-10: #dcdcd6;
 
+  /* What the boards show. */
+  --sea: #c2dbe8;
+  --sand: #ecdfae;
+  --grass: #74a368;
+  --leaves: #4c885a;
+  --leaves-shade: #33623f;
+  --trunk: #6d533d;
+  --trunk-shade: #463425;
+
   /* For outlines. Each has to stand out on every region, also where they overlap. */
   --outline-0: #174f91;
   --outline-1: #a11d1a;

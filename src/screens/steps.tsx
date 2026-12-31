@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { restartGame, type Game } from '../game/game';
-import { loadGame, saveGame } from '../game/store';
+import { beginGame, loadGame, loadPast } from '../game/store';
 import type { AnyStepsModule, StepPage } from '../puzzles/module';
+import { loadScores } from '../puzzles/prepared';
 import type { Score } from '../puzzles/types';
 import { explain, score as findScore, stopScoring } from '../puzzles/worker-client';
-import { goBack } from '../router';
-import { startRecording } from '../solves/recorder';
+import { goBack, redirect } from '../router';
 import { Choice } from '../ui/choice';
 import { Confirm } from '../ui/confirm';
 import { BackIcon, ForwardIcon } from '../ui/icons';
+import { PuzzleCode } from '../ui/puzzle-code';
 import { Screen } from '../ui/screen';
 
 type Route = 'shortest' | 'easiest';
@@ -30,12 +31,19 @@ const routes = [
 const nameOptions = (count: number) =>
   count === 0 ? 'no others as easy' : `${count} ${count === 1 ? 'other' : 'others'} about as easy`;
 
-/** Goes through the logical solution of the saved game, one page at a time. */
-export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) {
+interface Props {
+  name: string;
+  steps: AnyStepsModule;
+  /** Which game from the history, instead of the current one. */
+  past?: string | undefined;
+}
+
+/** Goes through the logical solution of a game, one page at a time. */
+export function Steps({ name, steps, past }: Props) {
   const { logic, StepView } = steps;
   const [solution, setSolution] = useState<Solution | null>(null);
   const [failed, setFailed] = useState(false);
-  /** The puzzle's own score, which can take seconds. */
+  /** The puzzle's own score. It can take seconds if it wasn't worked out beforehand. */
   const [average, setAverage] = useState<number | null>(null);
   const [route, setRoute] = useState<Route>('shortest');
   const [index, setIndex] = useState(0);
@@ -44,7 +52,7 @@ export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) 
   useEffect(() => {
     let hasLeft = false;
     void (async () => {
-      const game = await loadGame(logic.id);
+      const game = await (past ? loadPast(logic.id, past) : loadGame(logic.id));
       if (!game) throw new Error('There is no saved game');
       const { shortest, easiest, score } = await explain(logic.id, game.puzzle);
       const pages = {
@@ -55,8 +63,10 @@ export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) 
         setRoute(lastShown.route);
         setIndex(lastShown.index);
       }
+      const known = (await loadScores(logic.id))(game.variantId, game.seed);
       setSolution({ game, pages, score });
-      if (hasLeft) return;
+      if (known !== undefined) setAverage(known);
+      if (hasLeft || known !== undefined) return;
       findScore(logic.id, game.puzzle).then(setAverage, (error: unknown) => {
         if (!hasLeft) console.warn('Could not score the puzzle', error);
       });
@@ -68,7 +78,7 @@ export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) 
       hasLeft = true;
       stopScoring();
     };
-  }, [logic]);
+  }, [logic, past]);
 
   if (!solution) {
     return (
@@ -98,8 +108,9 @@ export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) 
   async function playFromHere(): Promise<void> {
     try {
       const next = restartGame(logic, game, steps.movesBefore(page!));
-      await saveGame(await startRecording(next, { source: 'step', scoreShown: true }));
-      goBack();
+      await beginGame(next, { source: 'step', scoreShown: true });
+      if (past) redirect(`play/${logic.id}`);
+      else goBack();
     } catch (error) {
       console.warn('Could not save the game', error);
     }
@@ -153,7 +164,7 @@ export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) 
           <button
             class="button"
             onClick={() => {
-              if (!game.completed && game.position > 0) setIsAsking(true);
+              if (!past && !game.completed && game.position > 0) setIsAsking(true);
               else void playFromHere();
             }}
           >
@@ -173,13 +184,11 @@ export function Steps({ name, steps }: { name: string; steps: AnyStepsModule }) 
         score={score}
         onSelect={(chosen) => show('easiest', chosen)}
       />
-      <p class="muted build">
-        {game.variantId} · seed {game.seed} · v{game.generatorVersion}
-      </p>
+      <PuzzleCode game={game} />
       {isAsking && (
         <Confirm
           question="Play from here?"
-          detail="This replaces the marks on your board."
+          detail="The board as it is now moves to the history."
           action="Play"
           onConfirm={() => void playFromHere()}
           onClose={() => setIsAsking(false)}

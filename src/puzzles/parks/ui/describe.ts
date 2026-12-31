@@ -31,9 +31,9 @@ const reasons: Record<string, string> = {
   pastCrosses: 'relies on crossed-out cells',
   sharedRegion: 'some cells only share a region',
   tooClose: 'the cells left are too close together',
-  usesRoom: 'the piece leaves another group too little room',
+  usesRoom: 'the tree leaves another group too little room',
   reducedCapacity: 'another group is partly filled',
-  perPiece: 'counting single pieces of a group',
+  perPiece: 'counting single trees of a group',
   reversed: 'counting what is possible at most',
   moreGroups: 'more groups',
   moreLines: 'more lines',
@@ -52,7 +52,7 @@ const reasons: Record<string, string> = {
   linesOnly: 'rows against columns',
   moreSquares: 'more squares',
   moreCounts: 'more counts',
-  imagined: 'pieces to imagine',
+  imagined: 'trees to imagine',
   unnatural: 'not an obvious idea',
   fromLine: 'starts from a row or column',
 };
@@ -96,7 +96,7 @@ function nameGroups(groups: Group[]): string {
     : `${first!.kind}s ${list(groups.map((group) => String(group.index + 1)))}`;
 }
 
-const pieces = (count: number) => (count === 1 ? 'one piece' : `${count} pieces`);
+const pieces = (count: number) => (count === 1 ? 'one tree' : `${count} trees`);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function nameBound({ min, max }: Bound): string {
@@ -156,7 +156,7 @@ export function describePlacements(
   const verb = (count: number) => (when !== 'start' ? 'with' : count === 1 ? 'has' : 'have');
   const reasons = several.map(
     ({ group, cells: { length } }) =>
-      `${nameGroup(group)} ${verb(1)} only ${length} open cells for ${length} pieces`,
+      `${nameGroup(group)} ${verb(1)} only ${length} open cells for ${length} trees`,
   );
   if (single.length > 0) {
     const each = single.length > 1 ? ' each' : '';
@@ -165,7 +165,7 @@ export function describePlacements(
   const lead = { this: 'This leaves', before: 'That leaves', start: 'At the start,' }[when];
   const cells = new Set(placements.flatMap((placement) => placement.cells));
   const owner = placements.length === 1 ? 'its' : 'their';
-  return `${lead} ${list(reasons)}, so ${owner} ${cells.size === 1 ? 'piece goes' : 'pieces go'} there.`;
+  return `${lead} ${list(reasons)}, so ${owner} ${cells.size === 1 ? 'tree goes' : 'trees go'} there.`;
 }
 
 /** Explains a step in plain words, to read beside a board that shows its cells. */
@@ -175,13 +175,13 @@ export function describeStep(step: ParksStep, size: number): string {
 
   switch (step.technique) {
     case 'neighbours':
-      return 'Cells touching a piece are empty.';
+      return 'Cells touching a tree are empty.';
     case 'complete':
-      return `${capital(group)} has all its pieces, so the rest of it is empty.`;
+      return `${capital(group)} has all its trees, so the rest of it is empty.`;
     case 'fill':
       return step.placed.length === 1
-        ? `${capital(group)} has only one open cell left, so it has a piece.`
-        : `${capital(group)} needs ${step.placed.length} pieces and has only that many open cells left.`;
+        ? `${capital(group)} has only one open cell left, so it has a tree.`
+        : `${capital(group)} needs ${step.placed.length} trees and has only that many open cells left.`;
     case 'confinement': {
       const within = nameGroup(step.within[0]!);
       if (step.isWhole) {
@@ -191,22 +191,22 @@ export function describeStep(step: ParksStep, size: number): string {
     }
     case 'squeeze':
       return (
-        `Without the marked piece, ${group} would have no room for the pieces it needs` +
+        `Without the marked tree, ${group} would have no room for the trees it needs` +
         (step.effort > 1 ? ', given how full other rows, columns and regions are.' : '.')
       );
     case 'blocking':
       if (step.effort === 1) {
-        return `A piece in a crossed cell would rule out every open cell of ${group}.`;
+        return `A tree in a crossed cell would rule out every open cell of ${group}.`;
       }
       if (step.usesRoom) {
         return (
-          `A piece in a crossed cell would leave too little room for ${group}, ` +
+          `A tree in a crossed cell would leave too little room for ${group}, ` +
           'because it also takes a place in a row, column or region that they share.'
         );
       }
       return step.effort === 2
-        ? `A piece in a crossed cell would leave ${group} with cells too close together for the pieces it needs.`
-        : `A piece in a crossed cell would leave ${group} without room, given how full other rows, columns and regions are.`;
+        ? `A tree in a crossed cell would leave ${group} with cells too close together for the trees it needs.`
+        : `A tree in a crossed cell would leave ${group} without room, given how full other rows, columns and regions are.`;
     case 'counting':
       return step.containment
         ? describeContainment(step.containment, step.counts[0]!.total)
@@ -227,7 +227,7 @@ export function describeStep(step: ParksStep, size: number): string {
         ({ cell, group: needs }) => `${nameGroup(needs)} would need ${place(cell)}`,
       );
       return (
-        `Suppose the crossed cell had a piece. Then ${chain.join(', then ')}. ` +
+        `Suppose the crossed cell had a tree. Then ${chain.join(', then ')}. ` +
         `That leaves ${nameGroup(contradiction)} without room.`
       );
     }

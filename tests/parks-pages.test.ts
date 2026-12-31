@@ -38,7 +38,7 @@ describe('counting regions', () => {
 
   it('comes first if a few regions fill whole rows from the edge', () => {
     expect(describeStep(step, 10)).toBe(
-      'Rows 1, 2 and 3 contain only the teal, tan and mauve regions. Both still need 3 pieces, ' +
+      'Rows 1, 2 and 3 contain only the teal, tan and mauve regions. Both still need 3 trees, ' +
         'so the rest of the teal, tan and mauve regions is empty.',
     );
     expect(step.rating.parts.map(({ reason }) => reason)).toEqual([
@@ -70,7 +70,7 @@ describe('createPages', () => {
     expect(pages.slice(0, 9).every((page) => page.step)).toBe(true);
     expect(describePage(pages[2]!, 6)).toBe(
       'All the open cells of the teal region are in column 6, so the rest of column 6 is empty. ' +
-        'This leaves the purple region with only one open cell, so its piece goes there.',
+        'This leaves the purple region with only one open cell, so its tree goes there.',
     );
     const finish = pages[9]!;
     expect(finish).toMatchObject({ title: 'Finishing', step: null });
@@ -99,13 +99,13 @@ describe('describePlacements', () => {
     const other = { group: region(0), cells: [20] };
     const pair = { group: { kind: 'row' as const, index: 4 }, cells: [30, 33] };
     expect(describePlacements([one, other], 'before')).toBe(
-      'That leaves the teal and brown regions with only one open cell each, so their pieces go there.',
+      'That leaves the teal and brown regions with only one open cell each, so their trees go there.',
     );
     expect(describePlacements([pair], 'this')).toBe(
-      'This leaves row 5 with only 2 open cells for 2 pieces, so its pieces go there.',
+      'This leaves row 5 with only 2 open cells for 2 trees, so its trees go there.',
     );
     expect(describePlacements([one], 'start')).toBe(
-      'At the start, the teal region has only one open cell, so its piece goes there.',
+      'At the start, the teal region has only one open cell, so its tree goes there.',
     );
   });
 });

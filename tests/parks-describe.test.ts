@@ -49,7 +49,7 @@ describe('describeStep', () => {
       }],
     };
     expect(describeStep(counting, 8)).toBe(
-      'Columns 1 and 2 still need 4 pieces. There, the brown region has exactly 2, ' +
+      'Columns 1 and 2 still need 4 trees. There, the brown region has exactly 2, ' +
         'the teal region has at least 1 and the pink region has exactly 1. ' +
         'So the teal region has exactly 1 and the green region has none.',
     );
@@ -66,7 +66,7 @@ describe('describeStep', () => {
       },
     };
     expect(describeStep(whatIf, 8)).toBe(
-      'Suppose the crossed cell had a piece. Then column 2 would need row 2, column 3. ' +
+      'Suppose the crossed cell had a tree. Then column 2 would need row 2, column 3. ' +
         'That leaves the purple region without room.',
     );
   });

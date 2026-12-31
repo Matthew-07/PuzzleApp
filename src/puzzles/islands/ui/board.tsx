@@ -1,13 +1,14 @@
 import { useId, useMemo } from 'preact/hooks';
 import { cellAt, type Cell } from '../../../board/geometry';
 import { borderPath, gridPath } from '../../../board/lines';
-import { Cross, Filled } from '../../../board/marks';
+import { Cross } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
 import type { FillMark } from '../../filling';
 import type { BoardProps } from '../../module';
 import { findFinished, knownSizes, ruledOutCells } from '../play';
 import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
+import { Land } from './land';
 import { Sizes } from './sizes';
 
 export function IslandsBoard({
@@ -74,6 +75,11 @@ export function IslandsBoard({
   );
   const borders = useMemo(() => borderPath(size, areas), [puzzle]);
 
+  function lookOf(cell: number): string {
+    if (wrong.has(cell)) return 'mark-wrong';
+    return since && since.marks[cell] !== marks[cell] ? 'mark-new' : '';
+  }
+
   function locate(event: PointerEvent): Cell | null {
     const box = (event.currentTarget as Element).getBoundingClientRect();
     return cellAt(
@@ -95,7 +101,7 @@ export function IslandsBoard({
           <rect width={size} height={size} rx="0.4" />
         </clipPath>
         <g clip-path={`url(#${clip})`}>
-          <rect class="board-paper" width={size} height={size} />
+          <rect class="sea" width={size} height={size} />
           {selection !== null &&
             areas.map((area, cell) =>
               area === selection ? (
@@ -109,16 +115,20 @@ export function IslandsBoard({
                 />
               ) : null,
             )}
+          <Land
+            size={size}
+            areas={areas}
+            isLand={(cell) => marks[cell] === 'filled'}
+            lookOf={lookOf}
+          />
+          {/* Above the islands, so that their cells can be counted. */}
           <path class="board-grid" d={gridPath(size)} />
           {marks.map((mark, cell) => {
-            const isNew = since && since.marks[cell] !== mark;
-            const look = wrong.has(cell) ? 'mark-wrong' : isNew ? 'mark-new' : '';
-            if (mark === 'filled') return <Filled key={cell} cell={cell} size={size} look={look} />;
-            if (mark === 'empty' && !automatic.has(cell)) return null;
+            if (mark === 'filled' || (mark === 'empty' && !automatic.has(cell))) return null;
             return (
               // Out of the way of a number.
               <g key={cell} transform={labels.has(cell) ? 'translate(0.13 0.13)' : undefined}>
-                <Cross cell={cell} size={size} look={mark === 'cross' ? look : 'mark-automatic'} />
+                <Cross cell={cell} size={size} look={mark === 'cross' ? lookOf(cell) : 'mark-automatic'} />
               </g>
             );
           })}

@@ -16,6 +16,9 @@ export function Home() {
           </li>
         ))}
       </ul>
+      <button class="text-button" onClick={() => navigate('history')}>
+        History
+      </button>
     </Screen>
   );
 }

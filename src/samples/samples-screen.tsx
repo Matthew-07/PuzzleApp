@@ -4,6 +4,7 @@ import type { AnyPuzzleModule } from '../puzzles/module';
 import { redirect } from '../router';
 import { getValue, setValue } from '../storage/db';
 import { Confirm } from '../ui/confirm';
+import { Filter } from '../ui/filter';
 import { Screen } from '../ui/screen';
 import type { Sample } from './samples';
 
@@ -127,35 +128,12 @@ export function SamplesScreen({ module }: { module: AnyPuzzleModule }) {
       {asking && (
         <Confirm
           question="Start this puzzle?"
-          detail="This replaces your game in progress."
+          detail="Your game in progress moves to the history."
           action="Start"
           onConfirm={() => void start(asking)}
           onClose={() => setAsking(null)}
         />
       )}
     </Screen>
-  );
-}
-
-interface FilterProps {
-  label: string;
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
-}
-
-function Filter({ label, value, options, onChange }: FilterProps) {
-  return (
-    <label class="filter">
-      {label}
-      <select value={value} onChange={(event) => onChange(event.currentTarget.value)}>
-        <option value={any}>Any</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

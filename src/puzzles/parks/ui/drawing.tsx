@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useMemo } from 'preact/hooks';
 import { borderPath, gridPath } from '../../../board/lines';
+import { litLeaves, treeLeaves, treeTrunk, trunkShade } from '../../../board/tree';
 import type { ParksPuzzle } from '../types';
 
 export const rowOf = (cell: number, size: number) => Math.floor(cell / size);
@@ -76,11 +77,24 @@ interface MarkProps {
   look?: string;
 }
 
+/** The middle of a tree's leaves, above that of its cell. */
+export const leavesAbove = 0.07;
+
+/** A tree for each piece, or a cross. */
 export function MarkShape({ cell, size, kind, look = '' }: MarkProps) {
   const x = columnOf(cell, size) + 0.5;
   const y = rowOf(cell, size) + 0.5;
   return kind === 'piece' ? (
-    <circle class={`mark-piece ${look}`} data-cell={cell} cx={x} cy={y} r="0.26" />
+    <g class={`mark-piece ${look}`} data-cell={cell} transform={`translate(${x} ${y})`}>
+      <path class="trunk" d={treeTrunk} />
+      <path class="trunk-shade" d={trunkShade} />
+      <path d={treeLeaves} />
+      <g class="leaves-lit">
+        {litLeaves.map(({ x, y, radius }) => (
+          <circle key={x} cx={x} cy={y} r={radius} />
+        ))}
+      </g>
+    </g>
   ) : (
     <path
       class={`mark-cross ${look}`}

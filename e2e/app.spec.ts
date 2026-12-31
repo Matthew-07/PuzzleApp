@@ -133,7 +133,7 @@ test('a game survives closing the app, offline', async ({ page, context }) => {
   // Making another puzzle needs the worker, which has to work offline too.
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'New Parks game' }).click();
-  await expect(page.getByText('This replaces your game in progress.')).toBeVisible();
+  await expect(page.getByText('Your game in progress moves to the history.')).toBeVisible();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.board-input')).toBeVisible();
   await expect(page.locator('.mark-cross')).toHaveCount(0);
@@ -154,7 +154,7 @@ test('outlines cells, also separate ones, and undoes and removes that', async ({
   };
 
   await page.getByRole('button', { name: 'Outline', exact: true }).click();
-  await expect(page.getByText('exactly one piece')).toBeVisible();
+  await expect(page.getByText('exactly one tree')).toBeVisible();
   await drag(0, 1);
   await expect(outlines).toHaveCount(1);
   await expect(page.locator('.mark-cross')).toHaveCount(0);
@@ -758,4 +758,75 @@ test('a solve is recorded only when asked, with answers, and can be sent', async
   expect(types[4 + taps * 3]).toBe('solved');
   const answers = events.filter(({ type }) => type === 'answer').map(({ answer }) => answer);
   expect(answers).toEqual([4, 'some', 'A small region']);
+});
+
+test('a puzzle can be played from the line below another board', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/#/new/nonograms');
+  await page.getByText('Play from a seed').click();
+  await expect(page.getByLabel('Seed')).toBeFocused();
+  await page.getByLabel('Seed').fill('8x8 · k7f-4xp · v99');
+  await page.getByLabel('Seed').press('Enter');
+  await expect(page.getByText('This puzzle is from another version of the app.')).toBeVisible();
+  await page.getByLabel('Seed').fill('10x10 · k7f-4xp · v1');
+  await page.getByLabel('Seed').press('Enter');
+
+  const code = page.locator('.code');
+  await expect(code).toHaveText('10x10 · k7f-4xp · v1');
+  await code.click();
+  await expect(code).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('10x10 · k7f-4xp · v1');
+  await expect(code).toHaveText('10x10 · k7f-4xp · v1');
+});
+
+test('the history shows past games with their steps, and goes on with them', async ({ page }) => {
+  const { puzzle, tap } = await startParks(page);
+  for (const cell of puzzle.solution) {
+    await tap(cell);
+    await tap(cell);
+  }
+  // Replaced by one that is left unfinished, and that by one that nothing is done in.
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await tap(0);
+  await expect(page.locator('.mark-cross')).toHaveCount(1);
+  const unfinished = await page.locator('.code').textContent();
+  await page.goto('/#/new/parks');
+  await expect(page.getByText('Your game in progress moves to the history.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  const rows = page.locator('.samples button');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText(/Parks Easy 6×6, one per row\s*Not finished, \d:\d\d so far/);
+  await expect(rows.nth(1)).toContainText(/Solved in \d:\d\d · difficulty 1\.\d/);
+
+  // The solved one: its board, its steps, and back again.
+  await rows.nth(1).click();
+  await expect(page.locator('.mark-piece')).toHaveCount(puzzle.solution.length);
+  await page.getByRole('button', { name: 'See the steps' }).click();
+  await expect(page.getByText(/^1 of \d+: /)).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await rows.nth(0).click();
+  await expect(page.locator('.code')).toHaveText(unfinished!);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+  await expect(page.locator('.code')).toHaveText(unfinished!);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('In progress');
+
+  // Trying something from a step of a past game.
+  await rows.nth(1).click();
+  const solved = await page.locator('.code').textContent();
+  await page.getByRole('button', { name: 'See the steps' }).click();
+  await page.getByRole('button', { name: 'Play from before this step' }).click();
+  await expect(page.locator('.board-input')).toBeVisible();
+  await expect(page.locator('.code')).toHaveText(solved!);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
 });
