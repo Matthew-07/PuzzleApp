@@ -1,0 +1,54 @@
+/* The same in light and dark, as the board is. */
+:root {
+  --lits-paper: #f1efe9;
+  --lits-unfinished: #878b92;
+  --lits-L: #e2d08c;
+  --lits-I: #93b5cf;
+  --lits-T: #a5bf95;
+  --lits-S: #c3a5c9;
+}
+
+.lits-paper {
+  fill: var(--lits-paper);
+}
+
+.lits-piece,
+.lits-piece .mark-filled {
+  fill: var(--lits-unfinished);
+}
+
+.lits-L,
+.lits-L .mark-filled {
+  fill: var(--lits-L);
+}
+
+.lits-I,
+.lits-I .mark-filled {
+  fill: var(--lits-I);
+}
+
+.lits-T,
+.lits-T .mark-filled {
+  fill: var(--lits-T);
+}
+
+.lits-S,
+.lits-S .mark-filled {
+  fill: var(--lits-S);
+}
+
+.lits-letter {
+  fill: var(--board-ink);
+  font-family: var(--font-body);
+  font-size: 0.5px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.lits-pointer.mark-wrong {
+  fill: var(--mark-wrong);
+}
+
+.lits-pointer.mark-new {
+  fill: var(--mark-new);
+}

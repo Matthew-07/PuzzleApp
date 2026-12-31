@@ -3,6 +3,7 @@ import { calcudoku } from './calcudoku';
 import { galaxies } from './galaxies';
 import { islands } from './islands';
 import { lightUp } from './light-up';
+import { lits } from './lits';
 import { nonograms } from './nonograms';
 import { parks } from './parks';
 import { skyscrapers } from './skyscrapers';
@@ -22,6 +23,7 @@ const logics: readonly AnyPuzzleLogic[] = [
   calcudoku,
   sudoku,
   galaxies,
+  lits,
 ];
 
 export function findLogic(id: string): AnyPuzzleLogic {

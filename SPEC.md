@@ -571,7 +571,49 @@ Later: levels and solving steps. The last rule is needed in one of ten 7×7 boar
 
 ## 12. LITS
 
-Not built yet.
+Nikoli first published this puzzle as Nuruomino.
+
+### Rules
+
+- The grid is divided into areas. Each gets one piece: four connected filled cells in the shape of an L, I, T or S, turned or mirrored in any way.
+- Equal pieces never touch along an edge. They may be in areas side by side otherwise, as in the published puzzles.
+- All filled cells are connected.
+- No 2×2 square is completely filled.
+
+### Variants
+
+8×8, 10×10 and 12×12 with 9, 15 and 21 areas, without difficulty levels for now. 12×12 zooms with two fingers, as in Nonograms.
+
+### Input
+
+- Taps and drags work as in Islands. A drag that fills stays in the area it started in.
+- Filled cells of an area that share an edge grow together. They are grey until they are one of the four pieces, right or wrong. Then they get the colour and the letter of that piece, so colour is never the only cue.
+- Broken rules show at once: a full 2×2 square, an area with more than four filled cells or with four that aren't a piece, and equal pieces that touch.
+- Optional auto-✕ in the rest of areas with four filled cells, and on the last cell of a 2×2 square. As elsewhere, they can't be painted over.
+
+### Generation
+
+Dividing a board at random practically never gives a single solution, and neither does repairing it cell by cell. So the board can be solved from the start and stays that way:
+
+1. Place the pieces one by one, each touching an earlier one. At first the areas are nothing but their pieces.
+2. Give the other cells to areas beside them, one by one in random order. A cell is only added if the solver below still finds that it is empty, because the rest could be solved before. Often another place for that one piece already shows that it doesn't work, which is quicker to find out.
+3. When cells are left over, or an area has fewer than 5, take some cells near one of those out of their areas again, or move a piece there, and go on. Keep the change if no more is missing than before. Start again after 200 changes.
+4. Start again if the puzzle can be solved without the rule that everything is connected, as that would be pointless.
+
+Areas have 5 to 12 cells, 7 on average. Four would give the piece away. With fewer and larger areas it takes much longer, and many more pieces don't fit.
+
+### Solving
+
+The solver keeps a list of where the piece of each area can still lie:
+
+1. **One area:** a cell in all of those places is filled, and one in none is empty. Places that would complete a 2×2 square are out.
+2. **Two areas:** a piece can't lie where it would clash with every place left in an area beside it. Only areas with at most 6 places left are used for this, so that a person can follow.
+3. **Connecting:** a cell is filled if the others can't be connected without it, and parts of the board that are cut off are empty.
+4. **Cutting off:** a piece can't lie where it would leave no way through its area that the others need.
+
+Everything it finds holds in every solution, so finishing also proves that there is only one, without guessing.
+
+Later: solving steps, hints and difficulty. The hardest step that a puzzle needs is a good start.
 
 ## 13. Light Up
 
