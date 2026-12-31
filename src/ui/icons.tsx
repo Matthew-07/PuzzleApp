@@ -119,6 +119,12 @@ const tileArt: Record<string, ComponentChildren> = {
       <path d="M9.5 19h5m-3.5 2.5h2" />
     </>
   ),
+  galaxies: (
+    <>
+      <path d="M3 8.5h5.5V3h7v12.5H21M3 8.5V15h5.5v6h7v-5.5M21 15.5V9h-5.5" />
+      <path d="M12 12h.01M4 4h.01M20 20h.01" stroke-width="3" />
+    </>
+  ),
   slitherlink: (
     <>
       <path d="M4 4h10.7v5.3H20V20H9.3v-5.3H4z" />

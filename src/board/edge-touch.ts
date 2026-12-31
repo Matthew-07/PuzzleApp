@@ -2,8 +2,11 @@
 import { countEdges, edgeBetween, edgesAtPoint, placeOfEdge, pointsOfEdge } from '../puzzles/edges';
 import type { Point } from './locate';
 
-/** How far from an edge a touch can be. In the middle of a cell every edge is 0.5 away. */
-const reach = 0.6;
+/**
+ * How far from an edge a tap can be. In the middle of a cell every edge is 0.5 away, so there it
+ * isn't clear which one is meant.
+ */
+const reach = 0.42;
 /** How much closer another edge can be to a second tap before it is no longer about the first. */
 const stickiness = 0.2;
 /** Anything shorter is a tap. */
@@ -21,7 +24,7 @@ const stride = 0.2;
 export interface Trail {
   start: Point;
   last: Point;
-  /** The edge it started on. That is all it is about until it becomes a drag. */
+  /** The edge it started on, if any. That is all it is about until it becomes a drag. */
   edge: number | null;
   /** The grid points it has passed, once it is a drag. */
   points: number[];

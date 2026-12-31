@@ -1,5 +1,6 @@
 import { bridges } from './bridges';
 import { calcudoku } from './calcudoku';
+import { galaxies } from './galaxies';
 import { islands } from './islands';
 import { lightUp } from './light-up';
 import { nonograms } from './nonograms';
@@ -20,6 +21,7 @@ const logics: readonly AnyPuzzleLogic[] = [
   skyscrapers,
   calcudoku,
   sudoku,
+  galaxies,
 ];
 
 export function findLogic(id: string): AnyPuzzleLogic {

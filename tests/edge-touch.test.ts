@@ -34,6 +34,7 @@ describe('findEdge', () => {
     expect(findEdge(size, { x: 1.5, y: -0.3 }, anywhere)).toBe(right(1, 0));
     expect(findEdge(size, { x: 5.3, y: 4.4 }, anywhere)).toBe(down(5, 4));
     expect(findEdge(size, { x: -1, y: 2.5 }, anywhere)).toBeNull();
+    expect(touch(0.5, 0.5)).toBeNull();
   });
 
   it('gives the room of edges that never change to the others', () => {
@@ -86,6 +87,12 @@ describe('dragging', () => {
     expect(drag([[1, 1], [4, 1], [2, 1]])).toEqual([right(1, 1)]);
     expect(drag([[1, 1], [2, 1], [2, 2], [2, 1], [3, 1]])).toEqual([right(1, 1), right(2, 1)]);
     expect(drag([[1, 1], [3, 1], [1, 1]])).toEqual([]);
+  });
+
+  it('can start in the middle of a cell, where a tap does nothing', () => {
+    expect(drag([[1.45, 1.45]])).toEqual([]);
+    expect(drag([[1.45, 1.45], [1.5, 1.6]])).toEqual([]);
+    expect(drag([[1.45, 1.45], [2, 1.2]])).toEqual([right(1, 1)]);
   });
 
   it('draws along the outside when the finger is beside the board', () => {

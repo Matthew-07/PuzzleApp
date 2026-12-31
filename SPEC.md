@@ -479,7 +479,7 @@ Also called Loop the Loop, Fences and Loopy.
 Shared by puzzles with marks on edges: `src/puzzles/edges.ts`, `src/board/use-edges.ts` and `src/board/edge-touch.ts`, with the limits.
 
 - Taps cycle an edge through line, ✕ and empty, as with cells in Nonograms and Islands. A quick second tap is part of the same step, and stays with that edge even if it lands a bit off.
-- A tap goes to the nearest edge that can be marked. The board has some room around it, so that its outside can be touched too.
+- A tap goes to the nearest edge that can be marked. In the very middle of a cell it does nothing, as it isn't clear which edge is meant. The board has some room around it if its outside can be marked.
 - A drag goes along the grid from point to point, around corners too, and a finger can stray about half a cell. The first edge changes as with a tap, and the others get the same mark if they are empty. A drag from a ✕ only erases ✕s.
 - Going back the same way takes edges off again, so that a wrong turn can be put right before the finger is lifted.
 - A drag that starts near a grid point starts there, and not on whichever edge is nearest. Near the end of a line it goes on from that end, instead of changing the last edge.
@@ -520,7 +520,48 @@ Later: levels and solving steps. Useful signs are how often corners are needed. 
 
 ## 11. Galaxies
 
-Not built yet.
+Also called Tentai Show, Spiral Galaxies and Sym-a-Pix.
+
+### Rules
+
+- Divide the board into galaxies, by drawing borders on the edges of cells. Every cell belongs to one.
+- Each galaxy is in one piece and has exactly one dot. It looks the same when the board is turned upside down around that dot.
+- Dots are in the middle of a cell, on an edge or where four cells meet. The cells that a dot is on belong to its galaxy.
+
+### Variants
+
+7×7, 9×9 and 11×11, without difficulty levels for now. The last two can be zoomed. 5×5 is trivial.
+
+### Input and display
+
+- Edges are marked as in Slitherlink. The outside of the board and edges at a dot can't have a border, and leave their room to the others.
+- A ✕ means that the cells on both sides belong together. Most of the logic is about which dot a cell belongs to, and borders alone can't show that.
+- A finished galaxy gets a soft colour, different from its neighbours. That only means that it follows the rules, not that it is right. Cells that ✕s join to a dot get a paler one.
+- With automatic crosses on, marking an edge of a cell that is known to belong to a dot also marks the opposite edge: a dot is on that cell, or ✕s join them. These are ordinary marks and part of the same move, so undoing takes both back, and saved games don't depend on the setting. They go through line, ✕ and empty together, and never replace a different mark.
+- Broken rules show at once: cells that are cut off from every dot, or from the cell opposite them around the only dot they have. A region with several dots isn't wrong, only unfinished.
+- When every galaxy is right and there are borders inside some, a line says so.
+- Check marks borders that aren't in the solution, and ✕s where there is one.
+
+### Generation
+
+1. Fill the board one galaxy at a time. Take a free cell with hardly any free neighbours, pick a centre nearby, preferring those with a lot of room, and grow in opposite pairs to between 5 and 12 cells, mostly along thin arms.
+2. Replace dull galaxies, which are small or rectangles, along with some of their neighbours. Keep changes that don't make it duller. Without this, a third would be pairs of cells.
+3. While some cells can't be solved, replace galaxies there, and keep changes that don't leave more cells open. Start again after 300 changes.
+
+Most boards need no repair: 87% at 7×7 and 64% at 11×11. Galaxies have a little over 5 cells on average, and a tenth are single cells.
+
+### Solving
+
+The solver keeps which dots each cell could belong to:
+
+1. **Opposite:** a cell can only belong to a dot if the cell opposite it can, and both always go together.
+2. **Reach:** a cell can only belong to a dot if others that could as well lead there.
+3. **Only one:** a cell that only one dot can have belongs to it.
+4. **Way through:** if a galaxy has to pass through a cell to get to one of its own, that belongs to it too.
+
+Everything it finds holds in every solution, so finishing also proves that there is only one, without guessing.
+
+Later: levels and solving steps. The last rule is needed in one of ten 7×7 boards and four of ten 11×11 boards, so it could make a harder level.
 
 ## 12. LITS
 

@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 const puzzles = [
   { id: 'light-up', size: 12, toMoves: fill },
   { id: 'slitherlink', size: 11, toMoves: draw },
+  { id: 'galaxies', size: 11, toMoves: draw },
   { id: 'sudoku', size: 9, toMoves: write },
 ];
 

@@ -25,6 +25,8 @@ interface Options {
   rules: FillRules;
   /** Edges that never change get no touches, which leaves more room for those around them. */
   canMark(edge: number): boolean;
+  /** Adds edges that get the same mark along with those touched, as part of the same move. */
+  alsoMark?: ((move: EdgeMove) => EdgeMove) | undefined;
   locked: boolean;
   /** Where a pointer is, in cells. It can be outside the board. */
   locate(event: PointerEvent): Point;
@@ -33,7 +35,7 @@ interface Options {
 
 /** Lets taps and strokes along the grid draw lines on edges and cross them out. */
 export function useEdges(options: Options) {
-  const { puzzle, marks, rules, canMark, locked, locate, onMove } = options;
+  const { puzzle, marks, rules, canMark, alsoMark, locked, locate, onMove } = options;
   const { size } = puzzle;
   const active = useRef<Touch | null>(null);
   /** The touch in progress. It becomes a move, and one step to undo, when it ends. */
@@ -59,10 +61,14 @@ export function useEdges(options: Options) {
       ? lastTap.current.edge
       : null;
 
+  function moveAlong(edges: readonly number[]): EdgeMove {
+    const move = markAlong(marks, edges, rules);
+    return alsoMark && move.edges.length > 0 ? alsoMark(move) : move;
+  }
   const edgesOf = (trail: Trail) => edgesOnTrail(size, trail).filter(canMark);
 
   function finish(edges: readonly number[], joinsLast: boolean): void {
-    const move = markAlong(marks, edges, rules);
+    const move = moveAlong(edges);
     const [edge] = move.edges;
     if (edge === undefined) {
       lastTap.current = null;
@@ -84,12 +90,11 @@ export function useEdges(options: Options) {
     const start = locate(event);
     const quick = quickEdge();
     const edge = findEdge(size, start, canMark, quick);
-    if (edge === null) return;
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     follow({
       pointerId: event.pointerId,
       trail: { start, last: start, edge, points: [] },
-      joinsLast: edge === quick,
+      joinsLast: edge !== null && edge === quick,
     });
   }
 
@@ -119,12 +124,12 @@ export function useEdges(options: Options) {
   useLayoutEffect(() => cancel, [puzzle]);
 
   const touched = touch ? edgesOf(touch.trail) : [];
-  const move = markAlong(marks, touched, rules);
+  const move = moveAlong(touched);
   return {
     /** With the touch in progress. */
     marks: touch ? paint(marks, move.edges, move.mark) : marks,
-    /** The edges that the touch in progress is about. */
-    touched,
+    /** The edges that the touch in progress is about, also those that it doesn't change. */
+    touched: [...new Set([...touched, ...move.edges])],
     tap,
     cancel,
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: cancel },

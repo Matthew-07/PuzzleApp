@@ -1,0 +1,30 @@
+/* Boards are light in both themes, like those of the other puzzles. */
+:root {
+  --space: #edeae4;
+  --dot: #ffffff;
+  --galaxy-0: #bfb4dc;
+  --galaxy-1: #a9cdd1;
+  --galaxy-2: #e3cf9c;
+  --galaxy-3: #dfb3b8;
+  --galaxy-4: #b5cbaa;
+  --galaxy-5: #a9bbdc;
+}
+
+.space {
+  fill: var(--space);
+}
+
+.galaxy {
+  transition: opacity 0.2s;
+}
+
+/* Cells that are known to belong together, before the galaxy is finished. */
+.galaxy-begun {
+  opacity: 0.45;
+}
+
+.galaxy-dot {
+  fill: var(--dot);
+  stroke: var(--board-ink);
+  stroke-width: 0.06;
+}

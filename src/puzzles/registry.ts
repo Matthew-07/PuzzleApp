@@ -1,4 +1,5 @@
 import { bridgesModule } from './bridges/ui/module';
+import { galaxiesModule } from './galaxies/ui/module';
 import { islandsModule } from './islands/ui/module';
 import { lightUpModule } from './light-up/ui/module';
 import type { AnyPuzzleModule } from './module';
@@ -59,6 +60,12 @@ export const puzzles: readonly PuzzleInfo[] = [
     name: 'Sudoku',
     otherNames: ['Number Place', 'Nanpure'],
     module: sudokuModule,
+  },
+  {
+    id: 'galaxies',
+    name: 'Galaxies',
+    otherNames: ['Tentai Show', 'Spiral Galaxies', 'Sym-a-Pix'],
+    module: galaxiesModule,
   },
 ];
 
