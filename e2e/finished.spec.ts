@@ -6,6 +6,8 @@ const puzzles = [
   { id: 'slitherlink', size: 11, toMoves: draw },
   { id: 'galaxies', size: 11, toMoves: draw },
   { id: 'sudoku', size: 9, toMoves: write },
+  { id: 'skyscrapers', size: 8, toMoves: write },
+  { id: 'calcudoku', size: 8, toMoves: write },
 ];
 
 function fill(solution: number[]): unknown[] {

@@ -66,7 +66,7 @@ export const puzzles: readonly PuzzleInfo[] = [
   {
     id: 'skyscrapers',
     name: 'Skyscrapers',
-    otherNames: ['Towers', 'Building Heights', 'Wolkenkratzer'],
+    otherNames: ['Towers', 'Building Heights'],
     module: skyscrapersModule,
   },
   {
