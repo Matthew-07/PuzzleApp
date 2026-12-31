@@ -343,6 +343,11 @@ Nikoli publishes this puzzle as Shimaguni.
 - A number is faded once its area has one island of that size, right or wrong.
 - Optional auto-✕ next to islands in other areas, in areas that match their number, and on cells that crosses cut off from what is filled in their area. As elsewhere, they can't be painted over.
 - The board is the sea. Filled cells of an area that share an edge grow together into a green island with a sandy shore. The grid stays visible on top, so that cells can be counted. Mistakes are red squares on the island.
+- Islands come to life as they grow (`src/puzzles/islands/ui/scenery/`). The grass has lighter and darker patches with irregular outlines. A single cell gets a hut, bushes or a rock. Larger islands get homes, ponds, fields and trees, and from 4 cells on one sight, such as a windmill or a telescope. Large ones, such as a castle or a golf course, come from 6 cells on and stay well away from the shore, so only where an island is wide enough.
+  - Things are few, spread by chance with room around them, and not in line with the cells. Order comes from within them, as in a hamlet or an orchard.
+  - What could stand on each area is decided from the board before anything is filled in, without the solution. An island shows the ideas it has room for. So the same island always looks the same, also after undo or reopening. While it grows, things stay where they are, except where a more important or larger one needs the room.
+  - They appear after a moment, because cells are often filled on the way to a cross.
+  - The corner for a number stays free, and mistakes and new marks are drawn on top.
 
 ### Generation
 
