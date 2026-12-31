@@ -9,14 +9,14 @@ export type * from './types';
 /** Increase whenever the same seed would give a different puzzle. */
 const generatorVersion = 1;
 
-/** Without difficulties for now: the puzzles are random and not graded. */
-const variants: readonly Variant[] = [8, 10, 12].map(toVariant);
-/** No longer offered, but their seeds still work. */
-const retired: readonly Variant[] = [6].map(toVariant);
+const sizes = [8, 10, 12];
 
-function toVariant(size: number): Variant {
-  return { id: `${size}x${size}`, size };
-}
+const variants: readonly Variant[] = [
+  ...sizes.map((size): Variant => ({ id: `${size}x${size}`, difficulty: 'medium', size })),
+  ...sizes.map((size): Variant => ({ id: `hard-${size}x${size}`, difficulty: 'hard', size })),
+];
+/** No longer offered, but their seeds still work. */
+const retired: readonly Variant[] = [{ id: '6x6', size: 6 }];
 
 export const islands: PuzzleLogic<IslandsPuzzle, IslandsState, IslandsMove> = {
   id: 'islands',
@@ -27,7 +27,8 @@ export const islands: PuzzleLogic<IslandsPuzzle, IslandsState, IslandsMove> = {
   generate(variantId, seed) {
     const variant = [...variants, ...retired].find(({ id }) => id === variantId);
     if (!variant) throw new Error(`Unknown Islands variant: ${variantId}`);
-    return generatePuzzle(variant.size, seed, generatorVersion);
+    const { size, difficulty } = variant;
+    return generatePuzzle({ size, isHard: difficulty === 'hard' }, seed, generatorVersion);
   },
   initialState,
   applyMove,

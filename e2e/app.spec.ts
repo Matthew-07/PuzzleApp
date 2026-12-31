@@ -563,6 +563,19 @@ test('two fingers zoom a large nonogram without drawing on it', async ({ page })
   await expect(page.locator('.mark-filled')).toHaveAttribute('data-cell', String(4 * 12 + 7));
 });
 
+test('hard islands can be chosen, and the choice is kept', async ({ page }) => {
+  await page.goto('/#/new/islands');
+  await expect(page.getByLabel('Medium')).toBeChecked();
+  await page.getByText('Hard', { exact: true }).click();
+  await page.getByText('10×10', { exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.board-input')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^hard-10x10 · /)).toBeVisible();
+  await page.goto('/#/new/islands');
+  await expect(page.getByLabel('Hard')).toBeChecked();
+  await expect(page.getByLabel('10×10')).toBeChecked();
+});
+
 test('two fingers zoom large islands and leave the sizes open', async ({ page }) => {
   await page.goto('/#/new/islands');
   await page.getByText('Play from a seed').click();

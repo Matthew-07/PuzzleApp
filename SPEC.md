@@ -326,7 +326,12 @@ Nikoli publishes this puzzle as Shimaguni.
 
 ### Variants
 
-8×8, 10×10 and 12×12, without difficulty levels for now. 6×6 was too easy to be interesting. 12×12 is not only longer: 67% of them need the size of an area before any of its cells are known, against 44% at 10×10. Two fingers zoom in and move the board there, as in Nonograms, and leave the sizes open that were.
+8×8, 10×10 and 12×12, each medium or hard. The two levels go by what the solver needs, not by a score:
+
+- **Medium** puzzles can be solved by looking at one area at a time. Hardly any felt harder than 3 out of 5 in recorded solves. 12×12 is not only longer: 67% of them need the size of an area before any of its cells are known, against 44% at 10×10.
+- **Hard** puzzles need two areas compared, at least 2, 3 or 4 times from the smallest board to the largest. In a typical one that decides more than half of the cells.
+
+6×6 was too easy to be interesting. Two fingers zoom in and move the board there, as in Nonograms, and leave the sizes open that were.
 
 ### Input
 
@@ -348,9 +353,16 @@ Random boards almost never have a single solution, so they are repaired instead 
 3. While cells are left open, change one in or near them: its area, whether it is filled, or both. Keep the change if the board still follows the rules and no more cells are open than before.
 4. Hide numbers in random order as long as the same solver still finishes, but at most half. On average about a third can go.
 
-Everything the solver finds holds in every solution, so finishing also proves that there is only one, without guessing. The largest size typically takes 0.04 seconds on a computer.
+**Hard puzzles** are made in the same way, but with a solver that also compares two areas side by side when single ones don't lead on:
 
-Later: solving steps, hints and difficulty. Useful signs are how many numbers are hidden and how many islands have to be compared at once.
+- **No room:** if a cell were filled, or empty, or an area had a certain size, the area beside it would have no island left that fits. So it isn't. Nothing is followed further than these two areas.
+- **Shared sizes:** if two areas side by side can only have the same two sizes, no area beside them both can have either.
+
+The repair stops as soon as the solver can finish, so most boards made with a stronger one also need it. Those that don't need it often enough are thrown away. More than half of the numbers may be hidden. Hiding more numbers on medium boards was tried instead, but only a third of them became harder.
+
+Everything the solvers find holds in every solution, so finishing also proves that there is only one, without guessing. On a computer, the largest medium boards typically take 0.04 seconds. Hard boards take about 0.1, 0.5 and 1 second on average, and at most a few seconds.
+
+Later: solving steps, hints and difficulty. Useful signs are how many islands have to be compared at once, and how often. Following an idea over three areas would give a level above hard.
 
 ## 8. Shared interface
 

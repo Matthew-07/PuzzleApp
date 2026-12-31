@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { edgeNeighbours, isConnected } from '../src/puzzles/cells';
 import { islands, type IslandsPuzzle } from '../src/puzzles/islands';
 import { findFinished, findNeighbours, knownSizes, ruledOutCells, shownSizes } from '../src/puzzles/islands/play';
-import { createLayout, solveByAreas } from '../src/puzzles/islands/solve';
+import { createLayout, solveByAreas, solveByComparing } from '../src/puzzles/islands/solve';
 
 const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
 
@@ -104,20 +104,56 @@ describe('solveByAreas', () => {
   });
 });
 
-describe.each(islands.variants)('$id', ({ id, size }) => {
-  it('gives puzzles with one solution that need no guesses', () => {
-    for (let index = 0; index < count; index++) {
+describe('solveByComparing', () => {
+  // The first area is the top row with the two cells below it on the right, the other the rest.
+  const layout = createLayout(3, [0, 0, 0, 1, 0, 0, 1, 1, 1]);
+
+  it('goes on where filling a cell would leave another area without room', () => {
+    // On its own, the first area only shows that its island includes the middle of the top row.
+    expect(solveByAreas(layout, [4, 2])).toEqual([null, true, ...new Array(7).fill(null)]);
+    // Filling the centre would only leave the bottom corners for the other island, but it has
+    // to be connected. Without the centre, the rest follows.
+    const known = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((cell) => [0, 1, 2, 5, 6, 7].includes(cell));
+    expect(solveByComparing(layout, [4, 2])).toEqual({ known, comparisons: 1 });
+  });
+
+  it('leaves cells open if there are several solutions', () => {
+    expect(solveByComparing(layout, [null, null])!.known).toContain(null);
+  });
+
+  it('reports numbers that cannot be met', () => {
+    expect(solveByComparing(layout, [5, 1])).not.toBeNull();
+    expect(solveByComparing(layout, [5, 3])).toBeNull();
+  });
+});
+
+describe.each(islands.variants)('$id', ({ id, size, difficulty }) => {
+  const isHard = difficulty === 'hard';
+
+  // Hard boards take up to a few seconds each, so there are fewer of them on every change.
+  it('gives puzzles with one solution that need no guesses', { timeout: 600_000 }, () => {
+    for (let index = 0; index < (isHard && count < 100 ? count / 3 : count); index++) {
       const puzzle = islands.generate(id, `test-${index}`);
       const { areas, numbers, solution } = puzzle;
       const filled = new Set(solution);
       expect(isSolution(puzzle, filled)).toBe(true);
-      expect(solveByAreas(createLayout(size, areas), numbers)).toEqual(areas.map((_, cell) => filled.has(cell)));
+      const layout = createLayout(size, areas);
+      const cells = areas.map((_, cell) => filled.has(cell));
+      if (isHard) {
+        expect(solveByAreas(layout, numbers)).toContain(null);
+        const { known, comparisons } = solveByComparing(layout, numbers)!;
+        expect(known).toEqual(cells);
+        expect(comparisons).toBeGreaterThan(1);
+      } else {
+        expect(solveByAreas(layout, numbers)).toEqual(cells);
+        expect(solveByComparing(layout, numbers)).toEqual({ known: cells, comparisons: 0 });
+        expect(numbers.filter((each) => each !== null).length).toBeGreaterThanOrEqual(numbers.length / 2);
+      }
       numbers.forEach((_, area) => {
         const cells = areas.flatMap((each, cell) => (each === area ? [cell] : []));
         expect(cells.length).toBeGreaterThan(1);
         expect(isConnected(size, cells)).toBe(true);
       });
-      expect(numbers.filter((each) => each !== null).length).toBeGreaterThanOrEqual(numbers.length / 2);
     }
   });
 
@@ -130,6 +166,9 @@ describe.each(islands.variants)('$id', ({ id, size }) => {
 it('has only one solution, also when counted in full', () => {
   for (let index = 0; index < 20; index++) {
     expect(countSolutions(islands.generate('6x6', `count-${index}`))).toBe(1);
+  }
+  for (let index = 0; index < 10; index++) {
+    expect(countSolutions(islands.generate('hard-8x8', `count-${index}`))).toBe(1);
   }
   // Making sure that the count itself notices more than one.
   const puzzle = islands.generate('6x6', 'count-0');
@@ -148,6 +187,7 @@ it('still knows the seeds of sizes that are no longer offered', () => {
 it('never changes what a seed gives', () => {
   // If this fails on purpose, increase the generator version.
   expect(islands.generate('6x6', 'k7f-4xp')).toMatchSnapshot();
+  expect(islands.generate('hard-8x8', 'k7f-4xp')).toMatchSnapshot();
 });
 
 describe('playing', () => {

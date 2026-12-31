@@ -5,6 +5,7 @@ import {
   createLayout,
   largestArea,
   solveByAreas,
+  solveByComparing,
   type IslandCache,
   type Known,
   type Layout,
@@ -23,6 +24,18 @@ const maxChanges = (size: number) => (size > 10 ? 2500 : 600);
 /** Around 60 on the largest board, so this is never reached. */
 const maxAttempts = 2000;
 
+/** What solving a puzzle may take. */
+type Solve = (layout: Layout, numbers: readonly (number | null)[]) => Known[] | null;
+
+/** Looks at two areas together only where single ones don't lead on. */
+const solveHard: Solve = (layout, numbers) => solveByComparing(layout, numbers)?.known ?? null;
+
+/**
+ * How many times areas have to be compared in a hard puzzle, at least. Without a minimum about
+ * a quarter of the large boards, and half of the small ones, would never need it.
+ */
+const minComparisons = (size: number) => size / 2 - 2;
+
 /** A board that follows the rules, but may have other solutions. */
 interface Board {
   areas: number[];
@@ -33,18 +46,26 @@ interface Board {
  * Random boards nearly always have many solutions. So this makes one, changes it cell by cell
  * until it can be solved with all numbers given, and then hides those that aren't needed.
  */
-export function generatePuzzle(size: number, seed: string, version: number): IslandsPuzzle {
-  const rng = createRng(`islands/${version}/${size}/${seed}`);
+export function generatePuzzle(
+  { size, isHard }: { size: number; isHard: boolean },
+  seed: string,
+  version: number,
+): IslandsPuzzle {
+  const rng = createRng(`islands/${version}/${isHard ? 'hard-' : ''}${size}/${seed}`);
+  const solve = isHard ? solveHard : solveByAreas;
   const cache: IslandCache = new Map();
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const areas = createAreas(size, rng);
     const filled = areas && placeIslands(createLayout(size, areas, cache), rng);
-    const board = filled && makeUnique(size, { areas, filled }, cache, rng);
+    const board = filled && makeUnique(size, { areas, filled }, solve, cache, rng);
     if (!board) continue;
+    const layout = createLayout(size, board.areas, cache);
+    const numbers = hideNumbers(layout, countIslands(board), solve, isHard, rng);
+    if (isHard && solveByComparing(layout, numbers)!.comparisons < minComparisons(size)) continue;
     return {
       size,
       areas: board.areas,
-      numbers: hideNumbers(createLayout(size, board.areas, cache), countIslands(board), rng),
+      numbers,
       solution: board.filled.flatMap((each, cell) => (each ? [cell] : [])),
     };
   }
@@ -152,14 +173,21 @@ function countIslands({ areas, filled }: Board): number[] {
  * Changes one cell at a time, in or near what can't be solved yet, and keeps every change
  * that doesn't leave more cells open. Returns null if that takes too long.
  */
-function makeUnique(size: number, start: Board, cache: IslandCache, rng: Rng): Board | null {
-  const solve = (board: Board): Known[] =>
+function makeUnique(
+  size: number,
+  start: Board,
+  solve: Solve,
+  cache: IslandCache,
+  rng: Rng,
+): Board | null {
+  const findOpen = (board: Board): number[] =>
     // Never null, because the board itself is a solution.
-    solveByAreas(createLayout(size, board.areas, cache), countIslands(board))!;
-  const findOpen = (known: Known[]) => known.flatMap((each, cell) => (each === null ? [cell] : []));
+    solve(createLayout(size, board.areas, cache), countIslands(board))!.flatMap((each, cell) =>
+      each === null ? [cell] : [],
+    );
 
   let board = start;
-  let open = findOpen(solve(board));
+  let open = findOpen(board);
   for (let change = 0; open.length > 0; change++) {
     if (change === maxChanges(size)) return null;
     const near = rng.pick(open);
@@ -174,7 +202,7 @@ function makeUnique(size: number, start: Board, cache: IslandCache, rng: Rng): B
       filled: board.filled.with(cell, isFilled),
     };
     if (!followsRules(size, changed, [from, to])) continue;
-    const stillOpen = findOpen(solve(changed));
+    const stillOpen = findOpen(changed);
     if (stillOpen.length > open.length) continue;
     board = changed;
     open = stillOpen;
@@ -200,14 +228,24 @@ function followsRules(size: number, board: Board, changed: readonly number[]): b
   );
 }
 
-/** Hides numbers in random order while the puzzle can still be solved, but at most half. */
-function hideNumbers(layout: Layout, counts: readonly number[], rng: Rng): (number | null)[] {
+/**
+ * Hides numbers in random order while the puzzle can still be solved. At most half, unless it
+ * should be hard.
+ */
+function hideNumbers(
+  layout: Layout,
+  counts: readonly number[],
+  solve: Solve,
+  isHard: boolean,
+  rng: Rng,
+): (number | null)[] {
   const numbers: (number | null)[] = [...counts];
+  const most = isHard ? counts.length : Math.floor(counts.length / 2);
   let hidden = 0;
   for (const area of rng.shuffle([...counts.keys()])) {
-    if (hidden === Math.floor(counts.length / 2)) break;
+    if (hidden === most) break;
     numbers[area] = null;
-    if (solveByAreas(layout, numbers)!.includes(null)) numbers[area] = counts[area]!;
+    if (solve(layout, numbers)!.includes(null)) numbers[area] = counts[area]!;
     else hidden++;
   }
   return numbers;
