@@ -70,6 +70,8 @@ export interface FillRules {
   canReach?(start: number, cell: number): boolean;
   /** Whether the first tap on an empty cell crosses it out instead of filling it. */
   crossesFirst: boolean;
+  /** Cells are filled one at a time: a stroke that would fill several crosses them out instead. */
+  fillsOne?: boolean;
 }
 
 /** The mark that a tap leaves: filled, then a cross, then empty again. Null for no change. */
@@ -108,11 +110,13 @@ export function startStroke(
  */
 export function extendStroke(
   marks: readonly FillMark[],
-  { cells, mark }: FillMove,
+  stroke: FillMove,
   start: number,
   passed: readonly number[],
-  { ruledOut, canReach }: FillRules,
+  { ruledOut, canReach, fillsOne }: FillRules,
 ): FillMove {
+  const { cells } = stroke;
+  const mark = fillsOne && stroke.mark === 'filled' ? 'cross' : stroke.mark;
   const longer = [...cells];
   const from = mark === 'empty' ? marks[start] : 'empty';
   for (const cell of passed) {
@@ -121,5 +125,6 @@ export function extendStroke(
     if (mark !== 'empty' && ruledOut(paint(marks, longer, mark)).has(cell)) continue;
     longer.push(cell);
   }
-  return { cells: longer, mark };
+  // Slipping onto a cell that can't be marked is still a tap.
+  return longer.length === cells.length ? stroke : { cells: longer, mark };
 }

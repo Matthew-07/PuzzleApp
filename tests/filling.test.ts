@@ -72,6 +72,24 @@ describe('strokes', () => {
     expect(draw('...', 0, [1, 2], limited).cells).toEqual([0, 2]);
     expect(draw('...', 0, [1, 2], { ...limited, crossesFirst: true }).cells).toEqual([0, 1, 2]);
   });
+
+  describe('where cells are filled one at a time', () => {
+    const single: FillRules = { ...rules, fillsOne: true };
+
+    it('crosses out instead of filling several', () => {
+      expect(draw('....', 0, [1, 2], single)).toEqual({ cells: [0, 1, 2], mark: 'cross' });
+      expect(draw('#...', 0, [1, 2], single)).toEqual({ cells: [0, 1, 2], mark: 'cross' });
+      expect(draw('x.x.', 0, [1, 2], single)).toEqual({ cells: [0, 2], mark: 'empty' });
+    });
+
+    it('still fills the first cell if no other can be crossed out', () => {
+      expect(draw('.#x.', 0, [1, 2], single)).toEqual({ cells: [0], mark: 'filled' });
+      const blocked: FillRules = { ...single, ruledOut: () => new Set([1]) };
+      expect(draw('...', 0, [1], blocked)).toEqual({ cells: [0], mark: 'filled' });
+      expect(draw('...', 0, [1, 2], blocked)).toEqual({ cells: [0, 2], mark: 'cross' });
+      expect(draw('...', 1, [2], blocked)).toEqual({ cells: [2], mark: 'cross' });
+    });
+  });
 });
 
 it('returns the same state when nothing changes', () => {
