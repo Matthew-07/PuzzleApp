@@ -6,10 +6,11 @@ import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
 import type { FillMark } from '../../filling';
 import type { BoardProps } from '../../module';
-import { findFinished, knownSizes, ruledOutCells } from '../play';
+import { findFinished, knownSizes, findNeighbours, ruledOutCells, shownSizes } from '../play';
 import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
 import { Land } from './land';
 import { Sizes } from './sizes';
+import { Surroundings } from './surroundings';
 
 export function IslandsBoard({
   puzzle,
@@ -57,18 +58,29 @@ export function IslandsBoard({
   });
   const { cursor, hideCursor, keys } = useCursor(size, locked, isToolOn ? select : tap);
   const automatic = useMemo(() => ruledOut(marks), [puzzle, marks, known, autoCross]);
-  const finished = useMemo(() => findFinished(puzzle, marks, known), [puzzle, marks, known]);
+  const shown = useMemo(
+    () => shownSizes(puzzle, marks, state.sizes, automatic),
+    [puzzle, marks, state.sizes, automatic],
+  );
+  const finished = useMemo(
+    () => findFinished(puzzle, marks, shown.map((sizes) => (sizes.length === 1 ? sizes[0]! : null))),
+    [puzzle, marks, shown],
+  );
   const wrong = new Set(mistakes.flatMap((mistake) => ('cell' in mistake ? [mistake.cell] : [])));
   /** The cells that show the size of their area, or sizes the player wrote down. */
   const labels = useMemo(
     () =>
       new Map(
-        numbers.flatMap((number, area) => {
-          const sizes = number === null ? state.sizes[area]! : [number];
-          return sizes.length > 0 ? [[areas.indexOf(area), { area, sizes }]] : [];
-        }),
+        shown.flatMap((sizes, area) =>
+          sizes.length > 0 ? [[areas.indexOf(area), { area, sizes }]] : [],
+        ),
       ),
-    [puzzle, state.sizes],
+    [puzzle, shown],
+  );
+  /** While the sizes of an area are open: the areas that it has to differ from. */
+  const neighbours = useMemo(
+    () => (selection === null ? null : findNeighbours(puzzle, selection)),
+    [puzzle, selection],
   );
   const wrongAreas = new Set(
     mistakes.flatMap((mistake) => ('note' in mistake ? [mistake.note] : [])),
@@ -102,19 +114,9 @@ export function IslandsBoard({
         </clipPath>
         <g clip-path={`url(#${clip})`}>
           <rect class="sea" width={size} height={size} />
-          {selection !== null &&
-            areas.map((area, cell) =>
-              area === selection ? (
-                <rect
-                  key={cell}
-                  class="area-selected"
-                  x={cell % size}
-                  y={Math.floor(cell / size)}
-                  width="1"
-                  height="1"
-                />
-              ) : null,
-            )}
+          {selection !== null && neighbours && (
+            <Surroundings size={size} areas={areas} area={selection} neighbours={neighbours} />
+          )}
           <Land
             size={size}
             areas={areas}
@@ -134,16 +136,19 @@ export function IslandsBoard({
           })}
           <path class="board-borders" d={borders} />
           {[...labels].map(([cell, { area, sizes }]) => {
+            const isCircled = neighbours?.has(area) && sizes.length === 1;
             const looks = [
               numbers[area] === null && 'area-number-noted',
-              marks[cell] === 'filled' && 'area-number-filled',
-              finished[area] && 'area-number-finished',
+              marks[cell] === 'filled' && !isCircled && 'area-number-filled',
+              // One that matters now isn't faded, even if its area is finished.
+              isCircled ? 'area-number-circled' : finished[area] && 'area-number-finished',
               wrongAreas.has(area) && 'area-number-wrong',
             ];
             return (
               <Sizes
                 key={area}
                 sizes={sizes}
+                isCircled={isCircled}
                 look={looks.filter(Boolean).join(' ')}
                 x={cell % size}
                 y={Math.floor(cell / size)}

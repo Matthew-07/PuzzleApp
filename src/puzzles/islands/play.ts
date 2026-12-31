@@ -46,6 +46,40 @@ export const knownSizes = (
 ): (number | null)[] =>
   numbers.map((number, area) => number ?? (sizes[area]!.length === 1 ? sizes[area]![0]! : null));
 
+/**
+ * What to show in each area: its number, or else the sizes that the player wrote down. Once
+ * every cell of an area is filled or crossed out, that is the size of its island, unless it
+ * is in pieces or the player ruled that size out.
+ */
+export function shownSizes(
+  { size, areas, numbers }: IslandsPuzzle,
+  marks: readonly FillMark[],
+  sizes: IslandsState['sizes'],
+  ruledOut: ReadonlySet<number>,
+): (readonly number[])[] {
+  const islands: number[][] = numbers.map(() => []);
+  const isOpen = numbers.map(() => false);
+  marks.forEach((mark, cell) => {
+    if (mark === 'filled') islands[areas[cell]!]!.push(cell);
+    else if (mark === 'empty' && !ruledOut.has(cell)) isOpen[areas[cell]!] = true;
+  });
+  return numbers.map((number, area) => {
+    if (number !== null) return [number];
+    const [island, noted] = [islands[area]!, sizes[area]!];
+    const isSettled = !isOpen[area] && island.length > 0 && isConnected(size, island);
+    const fits = noted.length === 0 || noted.includes(island.length);
+    return isSettled && fits ? [island.length] : noted;
+  });
+}
+
+/** The areas that share a border with this one. */
+export function findNeighbours({ size, areas }: IslandsPuzzle, area: number): Set<number> {
+  const across = areas.flatMap((each, cell) =>
+    each === area ? edgeNeighbours(size, cell).map((next) => areas[next]!) : [],
+  );
+  return new Set(across.filter((other) => other !== area));
+}
+
 /** Which areas have one island of the size they show. They could still be wrong. */
 export function findFinished(
   { size, areas }: IslandsPuzzle,

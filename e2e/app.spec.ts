@@ -440,6 +440,17 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   };
   await hold();
   await expect(sizes).toBeVisible();
+  // The numbers of the areas around it are circled.
+  const beside = new Set(
+    areas.flatMap((area, cell) => {
+      const next = [cell % size < size - 1 ? cell + 1 : cell, cell + size].map((each) => areas[each] ?? area);
+      return next.flatMap((other) =>
+        other === area ? [] : area === open ? [other] : other === open ? [area] : [],
+      );
+    }),
+  );
+  const given = [...beside].filter((area) => numbers[area] !== null);
+  await expect(page.locator('.area-number-circled')).toHaveCount(given.length);
   // Holding it again closes them, and so does touching an empty part of the screen.
   await hold();
   await expect(sizes).toBeHidden();
@@ -471,7 +482,19 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   await page.getByRole('button', { name: 'Check' }).click();
   await expect(page.locator('.mark-wrong')).toHaveCount(1);
   await tap(blank);
-  for (const cell of solution) await tap(cell);
+  // An area without a number gets one when nothing in it is left open.
+  const cells = areas.flatMap((area, cell) => (area === other ? [cell] : []));
+  const island = cells.filter((cell) => solution.includes(cell));
+  for (const cell of island) await tap(cell);
+  for (const cell of cells) {
+    if (island.includes(cell)) continue;
+    await tap(cell);
+    await tap(cell);
+  }
+  await expect(page.locator('.area-number-noted')).toHaveText(
+    (open === other ? [right] : [right, island.length]).map(String),
+  );
+  for (const cell of solution) if (!island.includes(cell)) await tap(cell);
   await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
   await expect(page.locator('.area-number:not(.area-number-finished)')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next puzzle' }).click();

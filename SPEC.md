@@ -332,6 +332,8 @@ Nikoli publishes this puzzle as Shimaguni.
 
 - Taps and drags work as in Nonograms, but without the ✕ button.
 - The player can write down which sizes an area without a number can have. Holding a cell opens a row of numbers for its area below the board, up to its number of cells, and so does a tap while the button for sizes is on. Doing the same again closes it, as does touching an empty part of the screen or playing on. Several are shown small, in the corner where given sizes go. A single one counts as the area's number, so it fades and leads to automatic ✕ in the same way. **Check** points out areas whose sizes leave out the right one.
+- While the sizes of an area are open, the areas around it are a deeper blue, with an edge towards the rest of the board, and their known sizes are circled. They can wind far away, and so can their numbers. What the sizes rule out is left to the player, and the rest of the board doesn't change, as it may matter as well.
+- An area without a number shows the size of its island once each of its cells is filled or crossed out, also automatically. Not if the island is in pieces, or if the player wrote down other sizes.
 - A drag can go in any direction. One that fills stays in the area it started in, as islands never cross a border.
 - A number is faded once its area has one island of that size, right or wrong.
 - Optional auto-✕ next to islands in other areas, in areas that match their number, and on cells that crosses cut off from what is filled in their area. As elsewhere, they can't be painted over.

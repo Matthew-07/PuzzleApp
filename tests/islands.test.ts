@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { edgeNeighbours, isConnected } from '../src/puzzles/cells';
 import { islands, type IslandsPuzzle } from '../src/puzzles/islands';
-import { findFinished, knownSizes, ruledOutCells } from '../src/puzzles/islands/play';
+import { findFinished, findNeighbours, knownSizes, ruledOutCells, shownSizes } from '../src/puzzles/islands/play';
 import { createLayout, solveByAreas } from '../src/puzzles/islands/solve';
 
 const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
@@ -230,6 +230,38 @@ describe('playing', () => {
     const { marks } = mark([2, 5], 'filled');
     expect(ruledOutCells(puzzle, marks, withSizes([2])).has(8)).toBe(true);
     expect(ruledOutCells(puzzle, marks, withSizes([2, 3])).has(8)).toBe(false);
+  });
+
+  it('shows the size of an area without a number once all its cells are settled', () => {
+    const shown = (filled: number[], crosses: number[], sizes: number[] = [], ruledOut: number[] = []) =>
+      shownSizes(
+        puzzle,
+        mark(crosses, 'cross', mark(filled, 'filled')).marks,
+        [[], sizes, []],
+        new Set(ruledOut),
+      );
+    expect(shown([2, 5], [])).toEqual([[2], [], [1]]);
+    expect(shown([2, 5], [8])).toEqual([[2], [2], [1]]);
+    // Automatic crosses count as well.
+    expect(shown([2, 5], [], [], [8])[1]).toEqual([2]);
+    // There has to be one island.
+    expect(shown([], [2, 5, 8])[1]).toEqual([]);
+    expect(shown([2, 8], [5])[1]).toEqual([]);
+    // It replaces sizes that the player wrote down, unless they say otherwise.
+    expect(shown([2, 5], [], [1, 2])[1]).toEqual([1, 2]);
+    expect(shown([2, 5], [8], [1, 2])[1]).toEqual([2]);
+    expect(shown([2, 5], [8], [1, 3])[1]).toEqual([1, 3]);
+  });
+
+  it('finds the areas around another, but not those at a corner', () => {
+    expect(findNeighbours(puzzle, 0)).toEqual(new Set([1, 2]));
+    // Areas:  0 0 1
+    //         2 0 1
+    //         2 3 3
+    const areas = [0, 0, 1, 2, 0, 1, 2, 3, 3];
+    const others = { size: 3, areas, numbers: [null, null, null, null], solution: [] };
+    expect(findNeighbours(others, 1)).toEqual(new Set([0, 3]));
+    expect(findNeighbours(others, 2)).toEqual(new Set([0, 3]));
   });
 
   it('clears marks and sizes', () => {

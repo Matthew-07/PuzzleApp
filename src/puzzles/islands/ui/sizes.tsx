@@ -43,18 +43,30 @@ interface Props {
   sizes: readonly number[];
   /** An extra class to change how it looks. */
   look: string;
+  /** Points out a single size. */
+  isCircled?: boolean | undefined;
   x: number;
   y: number;
 }
 
 /** The size of an area's island in the corner of a cell, or several small ones. */
-export function Sizes({ sizes, look, x, y }: Props) {
+export function Sizes({ sizes, look, isCircled, x, y }: Props) {
   const isOne = sizes.length === 1;
   const size = isOne ? textSize : smallSize;
   const shown = sizes.length > mostShown ? [...sizes.slice(0, mostShown - 1), '…'] : sizes;
   const rows = [shown.slice(0, perRow), shown.slice(perRow)].filter(({ length }) => length > 0);
   return (
     <>
+      {isCircled && (
+        <rect
+          class="size-circle"
+          x={x + 0.04}
+          y={y + 0.07}
+          width={sizes[0]! > 9 ? 0.6 : 0.4}
+          height="0.4"
+          rx="0.2"
+        />
+      )}
       {rows.map((row, index) => (
         <text
           key={index}

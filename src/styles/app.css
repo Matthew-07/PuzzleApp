@@ -517,9 +517,21 @@ h1 {
   paint-order: stroke;
 }
 
-.area-selected {
-  fill: var(--mark-new);
-  opacity: 0.22;
+/* The area whose sizes are open, those around it, and where they end. */
+.area-selected,
+.area-edge {
+  fill: var(--sea-deepest);
+}
+
+.area-beside {
+  fill: var(--sea-deep);
+}
+
+/* Behind the sizes that the selected area can't have. */
+.size-circle {
+  fill: #fbfaf7;
+  stroke: var(--mark-new);
+  stroke-width: 0.035;
 }
 
 .area-number-finished {
@@ -528,6 +540,11 @@ h1 {
 
 .area-number-finished.area-number-filled {
   opacity: 0.6;
+}
+
+/* Blue is fainter than black to begin with. */
+.area-number-noted.area-number-finished {
+  opacity: 0.7;
 }
 
 /* Bridges and Islands. */
