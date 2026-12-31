@@ -350,8 +350,18 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   await expect(undo).toBeDisabled();
   await page.getByRole('button', { name: 'Redo' }).click();
 
-  // A drag draws more of what it starts on.
+  // A drag changes the first cell like a tap, and spreads that: here from the cross it empties.
   const row = Math.floor(blank / size);
+  await page.mouse.move(...at(row, blank % size));
+  await page.mouse.down();
+  await page.mouse.move(...at(row, 0));
+  await page.mouse.up();
+  await expect(crosses).toHaveCount(0);
+  await undo.click();
+  await expect(crosses).toHaveCount(1);
+  await undo.click();
+  // Right after a tap that filled the cell, it draws crosses, and both are one step.
+  await tap(blank);
   await page.mouse.move(...at(row, blank % size));
   await page.mouse.down();
   await page.mouse.move(...at(row, 0));
@@ -360,7 +370,10 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   await expect(crosses).toHaveCount(size);
   await expect(filled).toHaveCount(0);
   await undo.click();
-  await expect(crosses).toHaveCount(1);
+  await expect(crosses).toHaveCount(0);
+  await expect(undo).toBeDisabled();
+  await tap(blank);
+  await tap(blank);
 
   await expect
     .poll(async () => (await stored<SavedGame>(page, 'game:nonograms'))?.position)
@@ -382,8 +395,8 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   await page.getByText('8×8', { exact: true }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.board-input')).toBeVisible();
-  const { puzzle } = (await stored<SavedGame & { puzzle: { areas: number[] } }>(page, 'game:islands'))!;
-  const { size, solution, areas } = puzzle;
+  const { puzzle } = (await stored<SavedGame & { puzzle: { areas: number[]; numbers: (number | null)[] } }>(page, 'game:islands'))!;
+  const { size, solution, areas, numbers } = puzzle;
   const box = (await page.locator('.board-input').boundingBox())!;
   const at = (cell: number) =>
     [
@@ -407,19 +420,40 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   await drag(...path);
   await expect(filled).toHaveCount(passed.filter((cell) => areas[cell] === areas[0]).length);
   await page.getByRole('button', { name: 'Undo' }).click();
-  const tool = page.getByRole('button', { name: 'Cross out' });
-  await tool.click();
-  await drag(...path);
-  await expect(crosses).toHaveCount(passed.length);
-  await tool.click();
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await tap(0);
   await tap(0);
   await drag(...path);
   await expect(crosses).toHaveCount(passed.length);
-  await page.getByRole('button', { name: 'Undo' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(crosses).toHaveCount(0);
+
+  // Holding a cell opens the sizes of its area, and leaves the cell as it was.
+  const open = numbers.indexOf(null);
+  const other = numbers.lastIndexOf(null);
+  const right = solution.filter((cell) => areas[cell] === open).length;
+  const sizes = page.getByRole('group', { name: 'Possible sizes of this island' });
+  await page.mouse.move(...at(areas.lastIndexOf(open)));
+  await page.mouse.down();
+  await expect(filled).toHaveCount(1);
+  await expect(sizes).toBeVisible();
+  await expect(filled).toHaveCount(0);
+  await page.mouse.up();
+  const wrongSize = right === 1 ? 2 : 1;
+  await sizes.getByRole('button', { name: String(wrongSize), exact: true }).click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(sizes).toBeHidden();
+  await expect(page.locator('.area-number-wrong')).toHaveCount(1);
+  // With the button on, a tap is enough.
+  const tool = page.getByRole('button', { name: 'Sizes' });
+  await tool.click();
+  await tap(areas.indexOf(open));
+  await sizes.getByRole('button', { name: String(right), exact: true }).click();
+  await expect(page.locator('.area-number-noted')).toHaveText([wrongSize, right].sort((a, b) => a - b).join(' '));
+  await sizes.getByRole('button', { name: String(wrongSize), exact: true }).click();
+  await expect(page.locator('.area-number-noted')).toHaveText(String(right));
+  await tap(areas.indexOf(other));
+  await expect(filled).toHaveCount(0);
+  await tool.click();
+  await expect(sizes).toBeHidden();
 
   const blank = areas.findIndex((_, cell) => !solution.includes(cell));
   await tap(blank);

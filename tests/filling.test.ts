@@ -3,7 +3,7 @@ import {
   extendStroke,
   filling,
   markAfterTap,
-  markOfStroke,
+  startStroke,
   type FillMark,
   type FillRules,
 } from '../src/puzzles/filling';
@@ -39,19 +39,24 @@ describe('markAfterTap', () => {
 describe('strokes', () => {
   const draw = (text: string, start: number, passed: number[], by: FillRules) => {
     const marks = read(text);
-    const empty = { cells: [], mark: markOfStroke(marks, start, by) };
-    return extendStroke(marks, empty, start, [start, ...passed], by);
+    return extendStroke(marks, startStroke(marks, start, by), start, passed, by);
   };
 
-  it('draws more of what it starts on', () => {
+  it('changes the first cell like a tap, and spreads that', () => {
     expect(draw('....', 0, [1, 2], rules)).toEqual({ cells: [0, 1, 2], mark: 'filled' });
+    expect(draw('#...', 0, [1, 2], rules)).toEqual({ cells: [0, 1, 2], mark: 'cross' });
     expect(draw('....', 0, [1, 2], crossing)).toEqual({ cells: [0, 1, 2], mark: 'cross' });
-    expect(draw('x...', 0, [1, 2], rules)).toEqual({ cells: [1, 2], mark: 'cross' });
-    expect(draw('#...', 0, [1, 2], crossing)).toEqual({ cells: [1, 2], mark: 'filled' });
+    expect(draw('x...', 0, [1, 2], crossing)).toEqual({ cells: [0, 1, 2], mark: 'filled' });
   });
 
-  it('only changes empty cells, and each of them once', () => {
+  it('draws only on empty cells, and once on each', () => {
     expect(draw('.x#..', 0, [1, 2, 3, 0, 3], rules).cells).toEqual([0, 3]);
+    expect(draw('#x#..', 0, [1, 2, 3], rules).cells).toEqual([0, 3]);
+  });
+
+  it('empties only the kind of mark it started on', () => {
+    expect(draw('x#x.', 0, [1, 2, 3], rules)).toEqual({ cells: [0, 2], mark: 'empty' });
+    expect(draw('#x#.', 0, [1, 2, 3], crossing)).toEqual({ cells: [0, 2], mark: 'empty' });
   });
 
   it('never draws on automatic crosses, also those that appear on the way', () => {

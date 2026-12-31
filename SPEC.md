@@ -33,7 +33,7 @@ Launch puzzles: **Parks** (also called Star Battle or Queens), **Bridges** (also
 
 ## 3. Architecture
 
-Each puzzle is a self-contained module registered in one list. Its logic (generating, solving, applying moves, finding mistakes) implements `PuzzleLogic` in `src/puzzles/types.ts` and runs in a Web Worker. Its board component handles drawing and input only. A puzzle can offer one extra tool for its board, such as outlining for Parks, which the shell gives a button.
+Each puzzle is a self-contained module registered in one list. Its logic (generating, solving, applying moves, finding mistakes) implements `PuzzleLogic` in `src/puzzles/types.ts` and runs in a Web Worker. Its board component handles drawing and input only. A puzzle can offer one extra tool for its board, such as outlining for Parks, which the shell gives a button, and a panel below the board for what is selected on it.
 
 The shared shell owns navigation, undo/redo, saving, timer, settings, hint display, the completion screen and theming. Puzzle logic has no dependency on the DOM.
 
@@ -280,8 +280,10 @@ Clues list the lengths of filled runs in each row and column, in order, with at 
 
 ### Input
 
-- Taps go from empty to filled to ✕ and back to empty. Quick taps on the same cell are one step to undo.
-- A drag draws more of what it starts on: it fills from an empty or filled cell, and crosses out from a ✕, also an automatic one. It only changes empty cells.
+- Taps go from empty to filled to ✕ and back to empty.
+- A drag changes its first cell like a tap and then spreads that mark. So it fills from an empty cell, crosses out from a filled one and erases from a ✕. For a line of crosses, tap and then drag from the same cell.
+- Drags draw only on empty cells, and erase only the kind of mark they started on. From an automatic ✕, they cross out others.
+- Touching the same cell again within half a second continues the same step to undo.
 - A ✕ button makes taps and drags on empty cells cross out first, and fill second. If recordings show that it is hardly used, it can go.
 - This is shared by all puzzles with filled cells, see `src/puzzles/filling.ts` and `src/board/use-filling.ts`.
 - Each stroke stays in the row or column it starts moving along. It can go both ways from where it started, and everything it passes stays painted.
@@ -319,10 +321,11 @@ Nikoli publishes this puzzle as Shimaguni.
 
 ### Input
 
-- Taps, drags and the ✕ button work as in Nonograms.
+- Taps and drags work as in Nonograms, but without the ✕ button.
+- The player can write down which sizes an area without a number can have. Holding a cell opens a row of numbers for its area below the board, up to its number of cells, and so does a tap while the button for sizes is on. Several are shown small, in the corner where given sizes go. A single one counts as the area's number, so it fades and leads to automatic ✕ in the same way. **Check** points out areas whose sizes leave out the right one.
 - A drag can go in any direction. One that fills stays in the area it started in, as islands never cross a border.
 - A number is faded once its area has one island of that size, right or wrong.
-- Optional auto-✕ next to islands in other areas, and in areas that match their number. As elsewhere, they can't be painted over.
+- Optional auto-✕ next to islands in other areas, in areas that match their number, and on cells that crosses cut off from what is filled in their area. As elsewhere, they can't be painted over.
 
 ### Generation
 

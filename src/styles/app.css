@@ -256,6 +256,41 @@ h1 {
   margin-top: var(--space-3);
 }
 
+/* The panel lies over what is below the board, so that opening it moves nothing. */
+.board-below {
+  position: relative;
+}
+
+.board-panel {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  padding-bottom: var(--space-2);
+  background: var(--bg);
+}
+
+.sizes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.size {
+  /* Six in a row. */
+  width: calc((100% - 5 * 6px) / 6);
+  min-height: 44px;
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.size[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 .board-keys {
   border-radius: var(--radius);
 }
@@ -408,6 +443,30 @@ h1 {
 
 .area-number-filled {
   fill: var(--region-10);
+}
+
+/* Written down by the player. */
+.area-number-noted {
+  fill: var(--mark-new);
+}
+
+.area-number-noted.area-number-filled {
+  fill: var(--region-2);
+}
+
+/* Underlined as well, so that colour isn't the only sign of a mistake. */
+.area-number-wrong {
+  fill: var(--mark-wrong);
+  text-decoration: underline;
+}
+
+.area-number-wrong.area-number-filled {
+  fill: #ff9d94;
+}
+
+.area-selected {
+  fill: var(--mark-new);
+  opacity: 0.22;
 }
 
 .area-number-finished {

@@ -67,6 +67,12 @@ export const CrossIcon = () => (
   </Icon>
 );
 
+export const NumberIcon = () => (
+  <Icon>
+    <path d="M5 8.5 7.5 6v12M5 18h5m4-10a2.8 2.8 0 1 1 5 1.8L14 18h5.5" />
+  </Icon>
+);
+
 export const OutlineIcon = () => (
   <Icon>
     <path d="M7 4h4v8h9v4a4 4 0 0 1-4 4H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" stroke-dasharray="3 3.2" />

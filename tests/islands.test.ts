@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { edgeNeighbours, isConnected } from '../src/puzzles/cells';
 import { islands, type IslandsPuzzle } from '../src/puzzles/islands';
-import { findFinished, ruledOutCells } from '../src/puzzles/islands/play';
+import { findFinished, knownSizes, ruledOutCells } from '../src/puzzles/islands/play';
 import { createLayout, solveByAreas } from '../src/puzzles/islands/solve';
 
 const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
@@ -177,15 +177,64 @@ describe('playing', () => {
   });
 
   it('finishes an area only with one island of the size it shows', () => {
-    expect(findFinished(puzzle, mark([0, 3], 'filled').marks)).toEqual([true, false, false]);
-    expect(findFinished(puzzle, mark([1, 3], 'filled').marks)).toEqual([false, false, false]);
+    expect(findFinished(puzzle, mark([0, 3], 'filled').marks, puzzle.numbers)).toEqual([true, false, false]);
+    expect(findFinished(puzzle, mark([1, 3], 'filled').marks, puzzle.numbers)).toEqual([false, false, false]);
     // Without a number there is no telling.
-    expect(findFinished(puzzle, mark([2, 5, 8], 'filled').marks)[1]).toBe(false);
+    expect(findFinished(puzzle, mark([2, 5, 8], 'filled').marks, puzzle.numbers)[1]).toBe(false);
   });
 
   it('rules out cells across the border from an island, and the rest of finished areas', () => {
-    expect([...ruledOutCells(puzzle, mark([0], 'filled').marks)]).toEqual([]);
-    expect([...ruledOutCells(puzzle, mark([5], 'filled').marks)]).toEqual([4]);
-    expect([...ruledOutCells(puzzle, mark([0, 3], 'filled').marks)]).toEqual([1, 4, 6]);
+    expect([...ruledOutCells(puzzle, mark([0], 'filled').marks, puzzle.numbers)]).toEqual([]);
+    expect([...ruledOutCells(puzzle, mark([5], 'filled').marks, puzzle.numbers)]).toEqual([4]);
+    expect([...ruledOutCells(puzzle, mark([0, 3], 'filled').marks, puzzle.numbers)]).toEqual([1, 4, 6]);
+  });
+
+  it('rules out cells that crosses cut off from what is filled in their area', () => {
+    // One area is the left column with the top row, the other the rest.
+    const bent: IslandsPuzzle = {
+      size: 3,
+      areas: [0, 0, 0, 0, 1, 1, 0, 1, 1],
+      numbers: [null, null],
+      solution: [],
+    };
+    const ruledOut = (filled: number[], crosses: number[]) =>
+      [...ruledOutCells(bent, mark(crosses, 'cross', mark(filled, 'filled')).marks, bent.numbers)].sort();
+    expect(ruledOut([], [0])).toEqual([]); // Nothing to be cut off from yet.
+    expect(ruledOut([2], [0])).toEqual([3, 5, 6]);
+    expect(ruledOut([2], [3])).toEqual([5, 6]);
+    // Filled cells on both sides must be a mistake, but nothing else is cut off.
+    expect(ruledOut([2, 6], [0])).toEqual([5, 7]);
+    // Automatic crosses cut off as well: 1 and 3 are next to 4, which leaves 6 on its own.
+    expect(ruledOut([4, 6], [])).toEqual([0, 1, 2, 3, 7]);
+  });
+
+  it('keeps the sizes that the player writes down, apart from the marks', () => {
+    const note = (sizes: number[], state = start) =>
+      islands.applyMove(puzzle, state, { area: 1, sizes });
+    const noted = note([1, 3]);
+    expect(noted.sizes).toEqual([[], [1, 3], []]);
+    expect(noted.marks).toBe(start.marks);
+    expect(note([1, 3], noted)).toBe(noted);
+    expect(mark([0], 'filled', noted).sizes).toBe(noted.sizes);
+    expect(islands.isNote({ area: 1, sizes: [2] })).toBe(true);
+    expect(islands.isNote({ cells: [0], mark: 'cross' })).toBe(false);
+    // The right size is 2.
+    expect(islands.findMistakes(puzzle, noted)).toEqual([{ note: 1 }]);
+    expect(islands.findMistakes(puzzle, note([1, 2]))).toEqual([]);
+  });
+
+  it('treats a single size like a given one, and several like none', () => {
+    const withSizes = (sizes: number[]) => knownSizes(puzzle, { sizes: [[], sizes, []] });
+    expect(withSizes([2])).toEqual([2, 2, 1]);
+    expect(withSizes([2, 3])).toEqual([2, null, 1]);
+    const { marks } = mark([2, 5], 'filled');
+    expect(ruledOutCells(puzzle, marks, withSizes([2])).has(8)).toBe(true);
+    expect(ruledOutCells(puzzle, marks, withSizes([2, 3])).has(8)).toBe(false);
+  });
+
+  it('clears marks and sizes', () => {
+    const noted = islands.applyMove(puzzle, mark([0], 'filled'), { area: 1, sizes: [2] });
+    expect(islands.applyMove(puzzle, noted, { clear: true })).toEqual(start);
+    expect(islands.applyMove(puzzle, start, { clear: true })).toBe(start);
   });
 });

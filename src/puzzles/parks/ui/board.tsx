@@ -29,7 +29,7 @@ export function ParksBoard({
   locked,
   isToolOn = false,
   onMove,
-  onSelect,
+  onRemovable,
 }: BoardProps<ParksPuzzle, ParksState, ParksMove>) {
   const { size } = puzzle;
   const stroke = useRef<Stroke | null>(null);
@@ -59,7 +59,7 @@ export function ParksBoard({
     if (!isToolOn) setSelected(null);
   }, [isToolOn]);
   useEffect(() => {
-    onSelect?.(current ? { outline: current.id, cells: [] } : null);
+    onRemovable?.(current ? { outline: current.id, cells: [] } : null);
   }, [current?.id]);
 
   function drawOutline(id: number, cells: number[]): void {

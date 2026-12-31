@@ -18,7 +18,10 @@ export interface BoardProps<Puzzle, State, Move> {
   /** `joinsLast` makes the move part of the one before it, so that undo takes both back. */
   onMove: (move: Move, joinsLast?: boolean) => void;
   /** With the tool on: the move that removes what is selected, or null if nothing is. */
-  onSelect?: (removal: Move | null) => void;
+  onRemovable?: (removal: Move | null) => void;
+  /** What the puzzle's `Panel` is open for, by a number of its own, or null if it is closed. */
+  selection?: number | null;
+  onSelect?: (selection: number | null) => void;
 }
 
 /**
@@ -36,6 +39,14 @@ export interface StepPage {
 export interface StepViewProps<Puzzle, Page> {
   puzzle: Puzzle;
   page: Page;
+}
+
+/** Choices about something selected on the board, shown below it. */
+export interface PanelProps<Puzzle, State, Move> {
+  puzzle: Puzzle;
+  state: State;
+  selection: number;
+  onMove: (move: Move) => void;
 }
 
 /** Another way to use the board, which the player can turn on and off. */
@@ -79,6 +90,8 @@ export interface PuzzleModule<
   clearMove(puzzle: Puzzle): Move;
   Board: ComponentType<BoardProps<Puzzle, State, Move>>;
   tool?: BoardTool;
+  /** Open while the board has a `selection`. */
+  Panel?: ComponentType<PanelProps<Puzzle, State, Move>>;
   /** Something a player could have spotted, as an example of an answer. */
   spottedExample: string;
   /** Missing if the app can't explain how to solve it yet. */

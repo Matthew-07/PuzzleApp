@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { BoardSurface } from '../board/board-surface';
 import {
   canRedo,
@@ -29,7 +29,7 @@ interface Props {
 }
 
 export function Play({ name, module, settings }: Props) {
-  const { logic, Board, tool } = module;
+  const { logic, Board, Panel, tool } = module;
   const { game, status, update, restart, playAgain, isPaused, setPaused, recorder } =
     useGame(logic);
   const [felt, setFelt] = useState<number | null>(null);
@@ -39,6 +39,8 @@ export function Play({ name, module, settings }: Props) {
   const [isToolOn, setIsToolOn] = useState(false);
   /** With the tool on: the move that removes what is selected on the board. */
   const [removal, setRemoval] = useState<unknown>(null);
+  /** What the panel is open for. */
+  const [selection, setSelection] = useState<number | null>(null);
   const state = useMemo(
     () => game && currentState(logic, game),
     [logic, game?.puzzle, game?.setup, game?.moves, game?.position],
@@ -49,6 +51,11 @@ export function Play({ name, module, settings }: Props) {
   }, [status]);
   useEffect(() => setMistakes(null), [state]);
   useEffect(() => setIsToolOn(false), [game?.puzzle, game?.completed]);
+  // Before anything else can be touched, or a quick tap on the board would be undone by it.
+  useLayoutEffect(
+    () => setSelection(null),
+    [game?.puzzle, game?.completed, isToolOn, isPaused],
+  );
   useEffect(() => {
     setFelt(recorder ? (findAnswer(recorder.solve.events, 'felt') ?? null) : null);
   }, [recorder]);
@@ -145,6 +152,8 @@ export function Play({ name, module, settings }: Props) {
         onClick={() => {
           const found = logic.findMistakes(game.puzzle, state);
           setMistakes(found);
+          // It would cover the result.
+          setSelection(null);
           recorder?.add({ type: 'check', mistakes: found.length });
         }}
       >
@@ -182,12 +191,21 @@ export function Play({ name, module, settings }: Props) {
             locked={game.completed}
             isToolOn={isToolOn}
             onMove={move}
-            onSelect={(next) => setRemoval(next)}
+            onRemovable={(next) => setRemoval(next)}
+            selection={selection}
+            onSelect={setSelection}
           />
         </BoardSurface>
-        <p class="muted centred board-status" role="status">
-          {mistakes ? describeCheck(mistakes.length) : tool && isToolOn && tool.hint}
-        </p>
+        <div class="board-below">
+          <p class="muted centred board-status" role="status">
+            {mistakes ? describeCheck(mistakes.length) : tool && isToolOn && tool.hint}
+          </p>
+          {Panel && selection !== null && (
+            <div class="board-panel">
+              <Panel puzzle={game.puzzle} state={state} selection={selection} onMove={move} />
+            </div>
+          )}
+        </div>
       </div>
       {!game.completed && !isPaused && (
         <div class="text-buttons">

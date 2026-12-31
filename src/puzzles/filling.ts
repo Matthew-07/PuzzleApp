@@ -88,20 +88,23 @@ export function markAfterTap(
     : second!;
 }
 
-/** What a stroke draws: more of what it starts on, also of automatic crosses. */
-export function markOfStroke(
+/**
+ * Starts a stroke, which does the same as a tap to its first cell and then spreads that mark.
+ * On an automatic cross it leaves the cell alone and spreads crosses.
+ */
+export function startStroke(
   marks: readonly FillMark[],
   start: number,
-  { ruledOut, crossesFirst }: FillRules,
-): FillMark {
-  const mark = marks[start]!;
-  if (mark !== 'empty') return mark;
-  return crossesFirst || ruledOut(marks).has(start) ? 'cross' : 'filled';
+  rules: FillRules,
+): FillMove {
+  const mark = markAfterTap(marks, start, rules);
+  return mark === null ? { cells: [], mark: 'cross' } : { cells: [start], mark };
 }
 
 /**
- * Adds cells to a stroke, one by one. It only changes empty cells, and no automatic crosses,
- * also when they come up on the way because of what it has drawn so far.
+ * Adds cells to a stroke, one by one. It draws on empty cells only, and never on automatic
+ * crosses, also when they come up on the way because of what it has drawn so far. One that
+ * empties cells only does so for the kind of mark that it started on.
  */
 export function extendStroke(
   marks: readonly FillMark[],
@@ -111,10 +114,11 @@ export function extendStroke(
   { ruledOut, canReach }: FillRules,
 ): FillMove {
   const longer = [...cells];
+  const from = mark === 'empty' ? marks[start] : 'empty';
   for (const cell of passed) {
-    if (marks[cell] !== 'empty' || longer.includes(cell)) continue;
+    if (marks[cell] !== from || longer.includes(cell)) continue;
     if (mark === 'filled' && canReach && !canReach(start, cell)) continue;
-    if (ruledOut(paint(marks, longer, mark)).has(cell)) continue;
+    if (mark !== 'empty' && ruledOut(paint(marks, longer, mark)).has(cell)) continue;
     longer.push(cell);
   }
   return { cells: longer, mark };

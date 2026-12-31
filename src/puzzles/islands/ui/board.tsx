@@ -1,15 +1,14 @@
 import { useId, useMemo } from 'preact/hooks';
-import { cellAt, toBaseline, type Cell } from '../../../board/geometry';
+import { cellAt, type Cell } from '../../../board/geometry';
 import { borderPath, gridPath } from '../../../board/lines';
 import { Cross, Filled } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
-import type { FillMark, FillMove, FillState } from '../../filling';
+import type { FillMark } from '../../filling';
 import type { BoardProps } from '../../module';
-import { findFinished, ruledOutCells } from '../play';
-import type { IslandsPuzzle } from '../types';
-
-const numberSize = 0.36;
+import { findFinished, knownSizes, ruledOutCells } from '../play';
+import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
+import { Sizes } from './sizes';
 
 export function IslandsBoard({
   puzzle,
@@ -20,11 +19,23 @@ export function IslandsBoard({
   locked,
   isToolOn = false,
   onMove,
-}: BoardProps<IslandsPuzzle, FillState, FillMove>) {
+  selection = null,
+  onSelect,
+}: BoardProps<IslandsPuzzle, IslandsState, IslandsMove>) {
   const { size, areas, numbers } = puzzle;
   const clip = useId();
+  const known = useMemo(() => knownSizes(puzzle, state), [puzzle, state.sizes]);
   const ruledOut = (from: readonly FillMark[]) =>
-    autoCross ? ruledOutCells(puzzle, from) : new Set<number>();
+    autoCross ? ruledOutCells(puzzle, from, known) : new Set<number>();
+
+  /** Opens the panel for the area of a cell, unless its size is given. */
+  function select(cell: number): boolean {
+    const area = areas[cell]!;
+    const isOpen = numbers[area] === null;
+    onSelect?.(isOpen ? area : null);
+    return isOpen && onSelect !== undefined;
+  }
+
   const { marks, tap, handlers } = useFilling({
     puzzle,
     marks: state.marks,
@@ -32,21 +43,31 @@ export function IslandsBoard({
       ruledOut,
       // Islands never go across a border.
       canReach: (start, cell) => areas[start] === areas[cell],
-      crossesFirst: isToolOn,
+      crossesFirst: false,
     },
     locked,
     isStraight: false,
     locate,
     onMove,
+    onHold: select,
   });
-  const { cursor, hideCursor, keys } = useCursor(size, locked, tap);
-  const automatic = useMemo(() => ruledOut(marks), [puzzle, marks, autoCross]);
-  const finished = useMemo(() => findFinished(puzzle, marks), [puzzle, marks]);
+  const { cursor, hideCursor, keys } = useCursor(size, locked, isToolOn ? select : tap);
+  const automatic = useMemo(() => ruledOut(marks), [puzzle, marks, known, autoCross]);
+  const finished = useMemo(() => findFinished(puzzle, marks, known), [puzzle, marks, known]);
   const wrong = new Set(mistakes.flatMap((mistake) => ('cell' in mistake ? [mistake.cell] : [])));
-  /** The cell that shows each area's number, if it has one. */
+  /** The cells that show the size of their area, or sizes the player wrote down. */
   const labels = useMemo(
-    () => new Map(numbers.flatMap((each, area) => (each === null ? [] : [[areas.indexOf(area), area]]))),
-    [puzzle],
+    () =>
+      new Map(
+        numbers.flatMap((number, area) => {
+          const sizes = number === null ? state.sizes[area]! : [number];
+          return sizes.length > 0 ? [[areas.indexOf(area), { area, sizes }]] : [];
+        }),
+      ),
+    [puzzle, state.sizes],
+  );
+  const wrongAreas = new Set(
+    mistakes.flatMap((mistake) => ('note' in mistake ? [mistake.note] : [])),
   );
   const borders = useMemo(() => borderPath(size, areas), [puzzle]);
 
@@ -72,6 +93,19 @@ export function IslandsBoard({
         </clipPath>
         <g clip-path={`url(#${clip})`}>
           <rect class="board-paper" width={size} height={size} />
+          {selection !== null &&
+            areas.map((area, cell) =>
+              area === selection ? (
+                <rect
+                  key={cell}
+                  class="area-selected"
+                  x={cell % size}
+                  y={Math.floor(cell / size)}
+                  width="1"
+                  height="1"
+                />
+              ) : null,
+            )}
           <path class="board-grid" d={gridPath(size)} />
           {marks.map((mark, cell) => {
             const isNew = since && since.marks[cell] !== mark;
@@ -86,18 +120,21 @@ export function IslandsBoard({
             );
           })}
           <path class="board-borders" d={borders} />
-          {[...labels].map(([cell, area]) => {
-            const looks = `${marks[cell] === 'filled' ? 'area-number-filled' : ''} ${finished[area] ? 'area-number-finished' : ''}`;
+          {[...labels].map(([cell, { area, sizes }]) => {
+            const looks = [
+              numbers[area] === null && 'area-number-noted',
+              marks[cell] === 'filled' && 'area-number-filled',
+              finished[area] && 'area-number-finished',
+              wrongAreas.has(area) && 'area-number-wrong',
+            ];
             return (
-              <text
+              <Sizes
                 key={area}
-                class={`area-number ${looks}`}
-                style={{ fontSize: `${numberSize}px` }}
-                x={(cell % size) + 0.13}
-                y={Math.floor(cell / size) + 0.27 + numberSize * toBaseline}
-              >
-                {numbers[area]}
-              </text>
+                sizes={sizes}
+                look={looks.filter(Boolean).join(' ')}
+                x={cell % size}
+                y={Math.floor(cell / size)}
+              />
             );
           })}
         </g>
@@ -120,6 +157,13 @@ export function IslandsBoard({
           {...handlers}
           onPointerDown={(event) => {
             hideCursor();
+            const cell = isToolOn && !locked ? locate(event) : null;
+            if (cell) {
+              select(cell.row * size + cell.column);
+              return;
+            }
+            // Playing on closes the panel.
+            onSelect?.(null);
             handlers.onPointerDown(event);
           }}
         />
