@@ -1,12 +1,13 @@
-import { useId, useMemo } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef } from 'preact/hooks';
 import { cellAt, type Cell } from '../../../board/geometry';
 import { borderPath, gridPath } from '../../../board/lines';
 import { Cross } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
+import { canZoom, useZoom } from '../../../board/use-zoom';
 import type { FillMark } from '../../filling';
 import type { BoardProps } from '../../module';
-import { findFinished, knownSizes, findNeighbours, ruledOutCells, shownSizes } from '../play';
+import { findFinished, findNeighbours, knownSizes, ruledOutCells, shownSizes } from '../play';
 import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
 import { Land } from './land';
 import { Sizes } from './sizes';
@@ -26,6 +27,13 @@ export function IslandsBoard({
 }: BoardProps<IslandsPuzzle, IslandsState, IslandsMove>) {
   const { size, areas, numbers } = puzzle;
   const clip = useId();
+  /** What was open when the first finger came down, as that may have closed or changed it. */
+  const openBefore = useRef<number | null>(null);
+  const zoom = useZoom(size, canZoom(size) && !locked, () => {
+    draw.cancel();
+    onSelect?.(openBefore.current);
+  });
+  const { view } = zoom;
   const known = useMemo(() => knownSizes(puzzle, state), [puzzle, state.sizes]);
   const ruledOut = (from: readonly FillMark[]) =>
     autoCross ? ruledOutCells(puzzle, from, known) : new Set<number>();
@@ -41,7 +49,7 @@ export function IslandsBoard({
     return isOpen && onSelect !== undefined;
   }
 
-  const { marks, tap, handlers } = useFilling({
+  const draw = useFilling({
     puzzle,
     marks: state.marks,
     rules: {
@@ -56,7 +64,8 @@ export function IslandsBoard({
     onMove,
     onHold: select,
   });
-  const { cursor, hideCursor, keys } = useCursor(size, locked, isToolOn ? select : tap);
+  const { marks } = draw;
+  const { cursor, hideCursor, keys } = useCursor(size, locked, isToolOn ? select : draw.tap);
   const automatic = useMemo(() => ruledOut(marks), [puzzle, marks, known, autoCross]);
   const shown = useMemo(
     () => shownSizes(puzzle, marks, state.sizes, automatic),
@@ -94,15 +103,30 @@ export function IslandsBoard({
 
   function locate(event: PointerEvent): Cell | null {
     const box = (event.currentTarget as Element).getBoundingClientRect();
-    return cellAt(
-      ((event.clientX - box.left) / box.width) * size,
-      ((event.clientY - box.top) / box.height) * size,
-      size,
-    );
+    const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+    if (x < 0 || y < 0 || x >= 1 || y >= 1) return null;
+    return cellAt(view.x + (x * size) / view.scale, view.y + (y * size) / view.scale, size);
   }
 
+  function onPointerDown(event: PointerEvent): void {
+    if (zoom.isZooming()) return;
+    openBefore.current = selection;
+    hideCursor();
+    const cell = isToolOn && !locked ? locate(event) : null;
+    if (cell) {
+      select(cell.row * size + cell.column);
+      return;
+    }
+    // Playing on closes the panel.
+    onSelect?.(null);
+    draw.handlers.onPointerDown(event);
+  }
+
+  // A solved puzzle is there to be looked at.
+  useEffect(zoom.showAll, [puzzle, locked]);
+
   return (
-    <div class="board-keys" {...keys}>
+    <div class="board-keys" {...keys} {...zoom.fingers}>
       <svg
         class="board"
         viewBox={`-0.08 -0.08 ${size + 0.16} ${size + 0.16}`}
@@ -114,76 +138,69 @@ export function IslandsBoard({
         </clipPath>
         <g clip-path={`url(#${clip})`}>
           <rect class="sea" width={size} height={size} />
-          {selection !== null && neighbours && (
-            <Surroundings size={size} areas={areas} area={selection} neighbours={neighbours} />
-          )}
-          <Land
-            size={size}
-            areas={areas}
-            isLand={(cell) => marks[cell] === 'filled'}
-            lookOf={lookOf}
-          />
-          {/* Above the islands, so that their cells can be counted. */}
-          <path class="board-grid" d={gridPath(size)} />
-          {marks.map((mark, cell) => {
-            if (mark === 'filled' || (mark === 'empty' && !automatic.has(cell))) return null;
-            return (
-              // Out of the way of a number.
-              <g key={cell} transform={labels.has(cell) ? 'translate(0.13 0.13)' : undefined}>
-                <Cross cell={cell} size={size} look={mark === 'cross' ? lookOf(cell) : 'mark-automatic'} />
-              </g>
-            );
-          })}
-          <path class="board-borders" d={borders} />
-          {[...labels].map(([cell, { area, sizes }]) => {
-            const isCircled = neighbours?.has(area) && sizes.length === 1;
-            const looks = [
-              numbers[area] === null && 'area-number-noted',
-              marks[cell] === 'filled' && !isCircled && 'area-number-filled',
-              // One that matters now isn't faded, even if its area is finished.
-              isCircled ? 'area-number-circled' : finished[area] && 'area-number-finished',
-              wrongAreas.has(area) && 'area-number-wrong',
-            ];
-            return (
-              <Sizes
-                key={area}
-                sizes={sizes}
-                isCircled={isCircled}
-                look={looks.filter(Boolean).join(' ')}
-                x={cell % size}
-                y={Math.floor(cell / size)}
+          <g transform={`scale(${view.scale}) translate(${-view.x} ${-view.y})`}>
+            {selection !== null && neighbours && (
+              <Surroundings size={size} areas={areas} area={selection} neighbours={neighbours} />
+            )}
+            <Land
+              size={size}
+              areas={areas}
+              isLand={(cell) => marks[cell] === 'filled'}
+              lookOf={lookOf}
+            />
+            {/* Above the islands, so that their cells can be counted. */}
+            <path class="board-grid" d={gridPath(size)} />
+            {marks.map((mark, cell) => {
+              if (mark === 'filled' || (mark === 'empty' && !automatic.has(cell))) return null;
+              return (
+                // Out of the way of a number.
+                <g key={cell} transform={labels.has(cell) ? 'translate(0.13 0.13)' : undefined}>
+                  <Cross cell={cell} size={size} look={mark === 'cross' ? lookOf(cell) : 'mark-automatic'} />
+                </g>
+              );
+            })}
+            <path class="board-borders" d={borders} />
+            {[...labels].map(([cell, { area, sizes }]) => {
+              const isCircled = neighbours?.has(area) && sizes.length === 1;
+              const looks = [
+                numbers[area] === null && 'area-number-noted',
+                marks[cell] === 'filled' && !isCircled && 'area-number-filled',
+                // One that matters now isn't faded, even if its area is finished.
+                isCircled ? 'area-number-circled' : finished[area] && 'area-number-finished',
+                wrongAreas.has(area) && 'area-number-wrong',
+              ];
+              return (
+                <Sizes
+                  key={area}
+                  sizes={sizes}
+                  isCircled={isCircled}
+                  look={looks.filter(Boolean).join(' ')}
+                  x={cell % size}
+                  y={Math.floor(cell / size)}
+                />
+              );
+            })}
+            {cursor !== null && (
+              <rect
+                class="board-cursor"
+                x={(cursor % size) + 0.08}
+                y={Math.floor(cursor / size) + 0.08}
+                width="0.84"
+                height="0.84"
+                rx="0.12"
               />
-            );
-          })}
+            )}
+          </g>
         </g>
         <rect class="board-outline" width={size} height={size} rx="0.4" />
-        {cursor !== null && (
-          <rect
-            class="board-cursor"
-            x={(cursor % size) + 0.08}
-            y={Math.floor(cursor / size) + 0.08}
-            width="0.84"
-            height="0.84"
-            rx="0.12"
-          />
-        )}
-        {/* Input is measured against this rectangle, which matches the cells exactly. */}
+        {/* Input is measured against this rectangle, which matches the cells in view exactly. */}
         <rect
+          ref={zoom.area}
           class="board-input"
           width={size}
           height={size}
-          {...handlers}
-          onPointerDown={(event) => {
-            hideCursor();
-            const cell = isToolOn && !locked ? locate(event) : null;
-            if (cell) {
-              select(cell.row * size + cell.column);
-              return;
-            }
-            // Playing on closes the panel.
-            onSelect?.(null);
-            handlers.onPointerDown(event);
-          }}
+          {...draw.handlers}
+          onPointerDown={onPointerDown}
         />
       </svg>
     </div>

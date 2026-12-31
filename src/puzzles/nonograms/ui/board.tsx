@@ -3,15 +3,12 @@ import { toBaseline, type Cell } from '../../../board/geometry';
 import { Cross, Filled } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
-import { useZoom } from '../../../board/use-zoom';
+import { canZoom, useZoom } from '../../../board/use-zoom';
 import type { FillMark, FillMove, FillState } from '../../filling';
 import type { BoardProps } from '../../module';
 import { findSettled, ruledOutCells } from '../play';
 import type { NonogramPuzzle } from '../types';
 import { Clues, measureClues } from './clues';
-
-/** On smaller boards the cells are large enough as they are. */
-export const canZoom = (size: number) => size >= 12;
 
 export function NonogramBoard({
   puzzle,

@@ -136,6 +136,15 @@ it('has only one solution, also when counted in full', () => {
   expect(countSolutions({ ...puzzle, numbers: puzzle.numbers.map(() => null) })).toBeGreaterThan(1);
 });
 
+it('gives a puzzle for seeds of large boards that need many changes', () => {
+  expect(islands.generate('12x12', 'time129').numbers.length).toBeGreaterThan(1);
+});
+
+it('still knows the seeds of sizes that are no longer offered', () => {
+  expect(islands.variants.map(({ id }) => id)).toContain(islands.replaced['6x6']);
+  expect(islands.generate('6x6', 'a').size).toBe(6);
+});
+
 it('never changes what a seed gives', () => {
   // If this fails on purpose, increase the generator version.
   expect(islands.generate('6x6', 'k7f-4xp')).toMatchSnapshot();

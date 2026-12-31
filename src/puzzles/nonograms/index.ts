@@ -9,7 +9,13 @@ export type * from './types';
 const generatorVersion = 1;
 
 /** Without difficulties for now: the puzzles are random and not graded. */
-const variants: readonly Variant[] = [8, 10, 12].map((size) => ({ id: `${size}x${size}`, size }));
+const variants: readonly Variant[] = [8, 10, 12].map(toVariant);
+/** No longer offered, but their seeds still work. */
+const retired: readonly Variant[] = [5, 15].map(toVariant);
+
+function toVariant(size: number): Variant {
+  return { id: `${size}x${size}`, size };
+}
 
 export const nonograms: PuzzleLogic<NonogramPuzzle, FillState, FillMove> = {
   ...filling,
@@ -19,7 +25,7 @@ export const nonograms: PuzzleLogic<NonogramPuzzle, FillState, FillMove> = {
   replaced: { '5x5': '8x8', '15x15': '12x12' },
 
   generate(variantId, seed) {
-    const variant = variants.find(({ id }) => id === variantId);
+    const variant = [...variants, ...retired].find(({ id }) => id === variantId);
     if (!variant) throw new Error(`Unknown Nonograms variant: ${variantId}`);
     return generatePuzzle(variant.size, seed, generatorVersion);
   },

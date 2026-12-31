@@ -15,9 +15,12 @@ import type { IslandsPuzzle } from './types';
 const averageArea = 6.5;
 /** A single cell would always be an island. */
 const smallestArea = 2;
-/** Usually enough, and otherwise it is quicker to start again. */
-const maxChanges = 600;
-/** Around 30 on the largest board, so this is never reached. */
+/**
+ * Usually enough, and otherwise it is quicker to start again. Large boards need more: with 600,
+ * some seeds of 12×12 never gave a puzzle.
+ */
+const maxChanges = (size: number) => (size > 10 ? 2500 : 600);
+/** Around 60 on the largest board, so this is never reached. */
 const maxAttempts = 2000;
 
 /** A board that follows the rules, but may have other solutions. */
@@ -158,7 +161,7 @@ function makeUnique(size: number, start: Board, cache: IslandCache, rng: Rng): B
   let board = start;
   let open = findOpen(solve(board));
   for (let change = 0; open.length > 0; change++) {
-    if (change === maxChanges) return null;
+    if (change === maxChanges(size)) return null;
     const near = rng.pick(open);
     const cell = rng.int(3) > 0 ? near : rng.pick(edgeNeighbours(size, near));
     const from = board.areas[cell]!;

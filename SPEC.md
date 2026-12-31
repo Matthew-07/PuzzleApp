@@ -326,7 +326,7 @@ Nikoli publishes this puzzle as Shimaguni.
 
 ### Variants
 
-6×6, 8×8 and 10×10, without difficulty levels for now.
+8×8, 10×10 and 12×12, without difficulty levels for now. 6×6 was too easy to be interesting. 12×12 is not only longer: 67% of them need the size of an area before any of its cells are known, against 44% at 10×10. Two fingers zoom in and move the board there, as in Nonograms, and leave the sizes open that were.
 
 ### Input
 

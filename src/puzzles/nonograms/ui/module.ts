@@ -1,10 +1,11 @@
 import type { Variant } from '../../types';
+import { canZoom } from '../../../board/use-zoom';
 import { CrossIcon } from '../../../ui/icons';
 import { clearAll, type FillMove, type FillState } from '../../filling';
 import type { PuzzleModule } from '../../module';
 import { nonograms } from '..';
 import type { NonogramPuzzle } from '../types';
-import { canZoom, NonogramBoard } from './board';
+import { NonogramBoard } from './board';
 
 export const nonogramsModule: PuzzleModule<NonogramPuzzle, FillState, FillMove, Variant> = {
   logic: nonograms,

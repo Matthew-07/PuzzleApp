@@ -1,6 +1,9 @@
 import { useRef, useState } from 'preact/hooks';
 import { pinch, wholeBoard, type Grip, type View } from './geometry';
 
+/** On smaller boards the cells are large enough as they are. */
+export const canZoom = (size: number) => size >= 12;
+
 interface Finger {
   x: number;
   y: number;

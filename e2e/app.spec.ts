@@ -342,7 +342,10 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   await page.getByRole('button', { name: 'Check' }).click();
   await expect(page.locator('.mark-wrong')).toHaveCount(1);
   await undo.click();
+  await expect(filled).toHaveCount(0);
   await tap(blank);
+  // Without this, a slow computer may get the second tap before it has drawn the first.
+  await expect(filled).toHaveCount(1);
   await tap(blank);
   await expect(crosses).toHaveCount(1);
   await undo.click();
@@ -487,8 +490,10 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   const island = cells.filter((cell) => solution.includes(cell));
   for (const cell of island) await tap(cell);
   for (const cell of cells) {
-    if (island.includes(cell)) continue;
+    // That one is crossed out already.
+    if (island.includes(cell) || cell === blank) continue;
     await tap(cell);
+    await expect(filled).toHaveCount(island.length + 1);
     await tap(cell);
   }
   await expect(page.locator('.area-number-noted')).toHaveText(
@@ -554,6 +559,48 @@ test('two fingers zoom a large nonogram without drawing on it', async ({ page })
   expect(at.x).toBeLessThan(cell.x + cell.width);
   expect(at.y).toBeGreaterThan(cell.y);
   expect(at.y).toBeLessThan(cell.y + cell.height);
+  // It shows 4.8 by 4.8 cells in the middle, from 3.6 on, so this is row 4 and column 7.
+  await expect(page.locator('.mark-filled')).toHaveAttribute('data-cell', String(4 * 12 + 7));
+});
+
+test('two fingers zoom large islands and leave the sizes open', async ({ page }) => {
+  await page.goto('/#/new/islands');
+  await page.getByText('Play from a seed').click();
+  await page.getByLabel('Seed').fill('12x12 · k7f-4xp · v1');
+  await page.getByLabel('Seed').press('Enter');
+  await expect(page.locator('.board-input')).toBeVisible();
+  const { puzzle } = (await stored<SavedGame & { puzzle: { areas: number[]; numbers: (number | null)[] } }>(page, 'game:islands'))!;
+  const { size, areas, numbers } = puzzle;
+  const box = (await page.locator('.board-input').boundingBox())!;
+  const point = (x: number, y: number, id: number) => ({ x: box.x + box.width * x, y: box.y + box.height * y, id });
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: object[]) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints as never });
+  const widthOf = async () => (await page.locator('.board-grid').boundingBox())!.width;
+  const before = await widthOf();
+
+  // Open the sizes of an area.
+  const cell = areas.indexOf(numbers.indexOf(null));
+  const middle = [((cell % size) + 0.5) / size, (Math.floor(cell / size) + 0.5) / size] as const;
+  await touch('touchStart', point(...middle, 1));
+  await page.waitForTimeout(700);
+  await touch('touchEnd');
+  const sizes = page.getByRole('group', { name: 'Possible sizes of this island' });
+  await expect(sizes).toBeVisible();
+
+  await touch('touchStart', point(0.45, 0.5, 1));
+  await touch('touchStart', point(0.45, 0.5, 1), point(0.55, 0.5, 2));
+  await touch('touchMove', point(0.4, 0.5, 1), point(0.6, 0.5, 2));
+  await touch('touchMove', point(0.375, 0.5, 1), point(0.625, 0.5, 2));
+  await touch('touchEnd');
+  await expect(sizes).toBeVisible();
+  await expect(page.locator('.mark-filled')).toHaveCount(0);
+  expect((await widthOf()) / before).toBeCloseTo(2.5, 1);
+
+  // A tap fills the cell under the finger, and closes the sizes.
+  const at = point(0.85, 0.15, 3);
+  await page.touchscreen.tap(at.x, at.y);
+  await expect(sizes).toBeHidden();
   // It shows 4.8 by 4.8 cells in the middle, from 3.6 on, so this is row 4 and column 7.
   await expect(page.locator('.mark-filled')).toHaveAttribute('data-cell', String(4 * 12 + 7));
 });

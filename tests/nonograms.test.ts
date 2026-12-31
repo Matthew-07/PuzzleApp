@@ -93,7 +93,10 @@ it('has only one solution, also when counted in full', () => {
 
 it('goes on from sizes that are no longer offered with the closest one', () => {
   const ids = nonograms.variants.map(({ id }) => id);
-  for (const id of ['5x5', '15x15']) expect(ids).toContain(nonograms.replaced[id]);
+  for (const [id, size] of [['5x5', 5], ['15x15', 15]] as const) {
+    expect(ids).toContain(nonograms.replaced[id]);
+    expect(nonograms.generate(id, 'a').size).toBe(size);
+  }
 });
 
 it('never changes what a seed gives', () => {
