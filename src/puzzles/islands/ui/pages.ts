@@ -15,7 +15,9 @@ export interface IslandsPage extends StepPage {
    * there is room for.
    */
   sizes: (readonly number[])[];
-  /** Cells that can be crossed out right after the step, without any thought. */
+  /** What becomes obvious right after the step: islands that are the only ones left to fit. */
+  following: IslandsStep[];
+  /** Cells that can be crossed out after all that, without any thought. */
   consequences: number[];
 }
 
@@ -25,10 +27,13 @@ export function createPages(
 ): IslandsPage[] {
   let progress = begin(puzzle);
   const sizes: (readonly number[])[] = puzzle.numbers.map((number) => (number === null ? [] : [number]));
-  return steps.map((step) => {
+  return steps.flatMap((step, index) => {
+    if (step.isFollowing) return [];
     const { known } = progress;
-    const after = advance(progress, step);
-    const found = new Set([...step.filled, ...step.crossed]);
+    const following: IslandsStep[] = [];
+    for (let next = index + 1; steps[next]?.isFollowing; next++) following.push(steps[next]!);
+    const after = [step, ...following].reduce(advance, progress);
+    const found = new Set([step, ...following].flatMap(({ filled }) => filled).concat(step.crossed));
     const cellsThat = (isFilled: boolean) =>
       known.flatMap((each, cell) => (each === isFilled ? [cell] : []));
     const page: IslandsPage = {
@@ -39,6 +44,7 @@ export function createPages(
       filled: cellsThat(true),
       crossed: cellsThat(false),
       sizes: [...sizes],
+      following,
       consequences: known.flatMap((each, cell) =>
         each === null && after.known[cell] === false && !found.has(cell) ? [cell] : [],
       ),
@@ -49,7 +55,7 @@ export function createPages(
       if (only.length === 1) sizes[area] = only;
     });
     progress = after;
-    return page;
+    return [page];
   });
 }
 

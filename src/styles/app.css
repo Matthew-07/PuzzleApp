@@ -526,6 +526,13 @@ h1 {
   fill: var(--mark-new);
 }
 
+/* What the step makes obvious: a ring, so that it can be told apart without colours. */
+.land-pointer.mark-next {
+  fill: none;
+  stroke: var(--mark-new);
+  stroke-width: 0.1;
+}
+
 .mark-filled.mark-wrong {
   fill: var(--mark-wrong);
 }

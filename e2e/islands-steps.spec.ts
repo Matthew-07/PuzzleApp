@@ -15,8 +15,15 @@ test('Islands explains its steps, and goes on from one of them', async ({ page }
   await page.getByText('Show solving steps').click();
   await expect(page.getByText(/^1 of \d+: /)).toBeVisible();
   await expect(page.locator('.footnote').first()).toHaveText(/^Difficulty \d\.\d/);
-  // There is only one route to choose.
-  await expect(page.getByText('Shortest')).toHaveCount(0);
+  // The shorter route comes first, and shows what becomes obvious along with a step.
+  const pagesOf = async () => Number(/of (\d+)/.exec((await page.getByText(/^1 of \d+: /).textContent())!)![1]);
+  const short = await pagesOf();
+  while ((await page.locator('.land-pointer.mark-next').count()) === 0) {
+    await page.getByRole('button', { name: 'Next step' }).click();
+  }
+  await expect(page.getByText(/only one island is left/)).toBeVisible();
+  await page.getByText('Easiest', { exact: true }).click();
+  expect(await pagesOf()).toBeGreaterThan(short);
 
   await page.getByText('How the easiest route adds up').click();
   await page.getByRole('button', { name: /^\d+: Two pairs/ }).click();

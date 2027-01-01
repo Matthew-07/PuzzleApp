@@ -168,6 +168,36 @@ describe.each(islands.variants)('explaining $id', ({ id, size }) => {
     }
   });
 
+  it('has a shorter route, which shows what becomes obvious along with a step', () => {
+    let [shorter, longer] = [0, 0];
+    for (const puzzle of puzzles) {
+      const { shortest, easiest } = islands.explain(puzzle);
+      const pages = createPages(puzzle, shortest!);
+      expect(pages.length).toBeLessThanOrEqual(easiest.length);
+      [shorter, longer] = [shorter + pages.length, longer + easiest.length];
+      const filled = new Set<number>();
+      for (const page of pages) {
+        for (const step of [page.step, ...page.following]) {
+          checkStep(step, puzzle);
+          // Nothing is found twice.
+          for (const cell of step.filled) {
+            expect(filled.has(cell)).toBe(false);
+            filled.add(cell);
+          }
+        }
+        for (const step of page.following) expect(step.choices).toBe(1);
+        expect(describeStep(page)).not.toMatch(/undefined|null|NaN| {2}| \.| ,/);
+        expect(describeStep(page).includes('ringed')).toBe(page.following.length > 0);
+      }
+      expect([...filled].sort((a, b) => a - b)).toEqual(puzzle.solution);
+      const hardest = (route: typeof easiest) =>
+        Math.max(...route.map(({ rating }) => rating.parts.reduce((all, { value }) => all + value, 0)));
+      // Half a point, or one to finish an area in one go.
+      expect(hardest(shortest!)).toBeLessThanOrEqual(hardest(easiest) + 1 + 1e-6);
+    }
+    expect(shorter / longer).toBeLessThan(0.75);
+  });
+
   it('puts the position before a step on the board', () => {
     const puzzle = puzzles[0]!;
     const page = createPages(puzzle, islands.explain(puzzle).easiest).at(-1)!;

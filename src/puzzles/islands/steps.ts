@@ -28,6 +28,8 @@ export interface IslandsStep extends LogicStep<Technique> {
   sizes: { area: number; sizes: readonly number[] }[];
   /** How many islands the areas could still have, as a sign of how much there is to take in. */
   choices: number;
+  /** Whether the step before makes this one obvious, so that both share a page. */
+  isFollowing?: true;
 }
 
 /** Sizes as bits: an island of one cell is bit 1. */
@@ -51,7 +53,12 @@ export const listSizes = (sizes: Sizes): readonly number[] =>
     (size) => sizes & bitOf(size),
   ));
 
-export const countSizes = (sizes: Sizes): number => countCells(sizes);
+const countSizes = (sizes: Sizes): number => countCells(sizes);
+
+/** How much there is still to find: open cells, and sizes that areas could have. */
+export const countLeft = ({ known, sizes }: Progress): number =>
+  known.reduce((count, each) => count + (each === null ? 1 : 0), 0) +
+  sizes.reduce((count, each) => count + countSizes(each), 0);
 
 export const copyProgress = ({ layout, known, sizes, shown }: Progress): Progress => ({
   layout,

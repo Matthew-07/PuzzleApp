@@ -11,7 +11,7 @@ import { Sizes } from './sizes';
 
 export function IslandsStepView({ puzzle, page }: StepViewProps<IslandsPuzzle, IslandsPage>) {
   const { size, areas, numbers } = puzzle;
-  const { step, filled, crossed, sizes, consequences } = page;
+  const { step, filled, crossed, sizes, following, consequences } = page;
   const [clip, stripes] = [useId(), useId()];
   const borders = useMemo(() => borderPath(size, areas), [puzzle]);
   const isPair = step.technique === 'pair';
@@ -22,14 +22,18 @@ export function IslandsStepView({ puzzle, page }: StepViewProps<IslandsPuzzle, I
   /** Their sizes matter, and they can be far away from where they are needed. */
   const circled = new Set(step.technique === 'differ' ? step.besides : []);
   const found = new Set([...step.filled, ...step.crossed]);
-  const isInView = (cell: number) =>
-    shaded.has(areas[cell]!) || striped.has(areas[cell]!) || found.has(cell);
+  const next = new Set(following.flatMap(({ filled }) => filled));
+  const nextAreas = new Set(following.flatMap((each) => each.areas));
+  const isInView = (cell: number) => {
+    const area = areas[cell]!;
+    return shaded.has(area) || striped.has(area) || nextAreas.has(area) || found.has(cell);
+  };
 
   const cover = (isPart: (cell: number) => boolean) =>
     areas
       .map((_, cell) => (isPart(cell) ? `M${cell % size} ${Math.floor(cell / size)}h1v1h-1z` : ''))
       .join('');
-  const land = new Set([...filled, ...step.filled]);
+  const land = new Set([...filled, ...step.filled, ...next]);
   const sea = new Set([...crossed, ...consequences]);
 
   return (
@@ -66,7 +70,7 @@ export function IslandsStepView({ puzzle, page }: StepViewProps<IslandsPuzzle, I
             size={size}
             areas={areas}
             isLand={(cell) => land.has(cell)}
-            lookOf={(cell) => (found.has(cell) ? 'mark-new' : '')}
+            lookOf={(cell) => (found.has(cell) ? 'mark-new' : next.has(cell) ? 'mark-next' : '')}
           />
           <path class="board-dim" d={cover((cell) => !isInView(cell))} />
           <path class="board-grid" d={gridPath(size)} />

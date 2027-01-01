@@ -47,8 +47,17 @@ function describeFinds({ filled, crossed, sizes }: IslandsStep, areas = 1): stri
 const countCells = (sizes: readonly number[]) =>
   `${list(sizes, 'or')} ${sizes.length === 1 && sizes[0] === 1 ? 'cell' : 'cells'}`;
 
-/** Explains a step in plain words, to read beside a board that shows its areas and cells. */
-export function describeStep({ step, sizes }: IslandsPage): string {
+/** Explains a page in plain words, to read beside a board that shows its areas and cells. */
+export function describeStep(page: IslandsPage): string {
+  const { following } = page;
+  const count = following.flatMap(({ filled }) => filled).length;
+  const where = following.length > 1 ? 'each of the areas' : 'the area';
+  const which = count > 1 ? 'the ringed cells' : 'the ringed cell';
+  const then = count > 0 ? ` After that, only one island is left in ${where} with ${which}.` : '';
+  return describeReason(page) + then;
+}
+
+function describeReason({ step, sizes }: IslandsPage): string {
   const { technique, areas, besides } = step;
   const known = (area: number) => (sizes[area]!.length === 1 ? sizes[area]![0]! : null);
   const size = known(areas[0]!);

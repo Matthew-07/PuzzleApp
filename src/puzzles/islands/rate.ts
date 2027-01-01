@@ -104,7 +104,7 @@ export function rateStep(progress: Progress, step: IslandsStep): Parts {
 /** Browsers can differ in the last digits, and a seed has to give the same puzzle in all of them. */
 export const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
-const difficultyOf = (progress: Progress, step: IslandsStep) => round(sum(rateStep(progress, step)));
+export const difficultyOf = (progress: Progress, step: IslandsStep) => round(sum(rateStep(progress, step)));
 
 export interface Option {
   step: IslandsStep;
@@ -146,10 +146,14 @@ export const findOptions = (progress: Progress): Option[] =>
 /**
  * What the steps that can be taken make up for together. Every one of them could be seen first,
  * so each makes the wait shorter. But in recorded solves others helped less than that would
- * say, so their speeds add up as squares: two that are equally easy take off half a point.
+ * say, so their speeds add up as squares: two that are equally easy take off half a point. Easier
+ * ones count as equally easy, as this step isn't found any sooner for how easy they are.
  */
 export function reliefAmong(difficulty: number, options: readonly Option[]): number {
-  const squares = options.reduce((all, each) => all + 4 ** (difficulty - each.difficulty), 0);
+  const squares = options.reduce(
+    (all, each) => all + 4 ** Math.min(0, difficulty - each.difficulty),
+    0,
+  );
   return round(Math.log2(Math.max(1, squares)) / 2);
 }
 
@@ -157,7 +161,7 @@ export function reliefAmong(difficulty: number, options: readonly Option[]): num
 const halfAsFast = 1;
 
 /** Rates a step among all that can be taken. */
-function rateAmong(progress: Progress, { step, difficulty }: Option, options: Option[]) {
+export function rateAmong(progress: Progress, { step, difficulty }: Option, options: Option[]) {
   const relief = reliefAmong(difficulty, options);
   return {
     parts: rateStep(progress, step),
@@ -241,7 +245,7 @@ function replay<Step extends IslandsStep>(
 }
 
 /** Whether a step finds all that another one did, except for what is known by now. */
-function covers({ known, sizes }: Progress, found: IslandsStep, step: IslandsStep): boolean {
+export function covers({ known, sizes }: Progress, found: IslandsStep, step: IslandsStep): boolean {
   return (
     step.filled.every((cell) => known[cell] !== null || found.filled.includes(cell)) &&
     step.crossed.every((cell) => known[cell] !== null || found.crossed.includes(cell)) &&
@@ -253,7 +257,7 @@ function covers({ known, sizes }: Progress, found: IslandsStep, step: IslandsSte
   );
 }
 
-function findAgain(progress: Progress, step: IslandsStep): IslandsStep[] {
+export function findAgain(progress: Progress, step: IslandsStep): IslandsStep[] {
   const find = {
     fit: findInArea,
     differ: findInArea,

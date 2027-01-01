@@ -1,6 +1,6 @@
 import { createRng } from '../random';
 import { begin, chanceOfWait, findFrom, mergeOptions, reliefAmong, round, type Found } from './rate';
-import { advance, countSizes, describeArea, isSolved, type Progress } from './steps';
+import { advance, countLeft, describeArea, isSolved, type Progress } from './steps';
 import type { IslandsPuzzle } from './types';
 
 /** A position, and how many players are there. */
@@ -97,7 +97,3 @@ export function createFinder({ layout: { besides } }: Progress) {
       return found;
     });
 }
-
-const countLeft = ({ known, sizes }: Progress) =>
-  known.reduce((count, each) => count + (each === null ? 1 : 0), 0) +
-  sizes.reduce((count, each) => count + countSizes(each), 0);

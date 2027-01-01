@@ -1,14 +1,22 @@
 import type { Explanation } from '../types';
 import { begin, findRoute, joinFits, pruneRoute, scoreRoute } from './rate';
 import { expectWaits } from './routes';
+import { findShortRoute } from './shorter';
 import type { IslandsStep } from './steps';
 import type { IslandsPuzzle } from './types';
 
-/** The route that always takes the easiest step, without those that it can do without. */
-export function explain(puzzle: IslandsPuzzle): Explanation<IslandsStep> {
+/**
+ * The route that always takes the easiest step, and a shorter one. Both without the steps that
+ * they can do without.
+ */
+export function explain(puzzle: IslandsPuzzle): Required<Explanation<IslandsStep>> {
   const start = begin(puzzle);
-  const easiest = joinFits(start, pruneRoute(start, findRoute(start).steps));
-  return { easiest, score: scoreRoute(easiest) };
+  const needed = pruneRoute(start, findRoute(start).steps);
+  const easiest = joinFits(start, needed);
+  const short = findShortRoute(start, needed);
+  const pages = short.filter(({ isFollowing }) => !isFollowing).length;
+  const shortest = pages < easiest.length ? short : easiest;
+  return { shortest, easiest, score: scoreRoute(easiest) };
 }
 
 /**
