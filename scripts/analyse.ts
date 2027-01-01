@@ -23,7 +23,8 @@ import {
   startProgress,
   type Progress,
 } from '../src/puzzles/parks/progress';
-import { countOpen, findOptions, keyOf, rateStep, toDifficulty, type Option } from '../src/puzzles/parks/score';
+import { toDifficulty } from '../src/puzzles/score';
+import { countOpen, findOptions, keyOf, rateStep, type Option } from '../src/puzzles/parks/score';
 import type { ParksMove, ParksPuzzle, ParksState } from '../src/puzzles/parks/types';
 import { nameStep } from '../src/puzzles/parks/ui/describe';
 import { activeTimes, findAnswer, stateBefore } from '../src/solves/review';

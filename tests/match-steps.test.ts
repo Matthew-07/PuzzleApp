@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { matchSteps } from '../scripts/match-steps';
 import { parks } from '../src/puzzles/parks';
 import { settle, startProgress, type Progress } from '../src/puzzles/parks/progress';
-import { addUp, advance, findOptions, keyOf, kindOf, type Option } from '../src/puzzles/parks/score';
+import { addUp } from '../src/puzzles/score';
+import { advance, findOptions, keyOf, kindOf, type Option } from '../src/puzzles/parks/score';
 
 const start = (seed: string) => {
   const progress = startProgress(parks.generate('medium-8-k1', seed));

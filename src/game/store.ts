@@ -6,7 +6,7 @@ import type { AnyPuzzleLogic } from '../puzzles/types';
 import { loadPrepared, pickSeed, type PreparedList } from '../puzzles/prepared';
 import { generate } from '../puzzles/worker-client';
 import { deleteValues, getValue, getValues, setValue } from '../storage/db';
-import { createGame, isTouched, type Game } from './game';
+import { createGame, isTouched, type Game, versionOf } from './game';
 import { randomSeed, readCode } from './seed';
 
 /** There is one saved game for each type of puzzle. */
@@ -70,7 +70,7 @@ export async function startFromCode(
 ): Promise<string | null> {
   const code = readCode(text);
   if (!code) return 'That isn’t a seed.';
-  if (code.version !== undefined && code.version !== logic.generatorVersion) {
+  if (code.version !== undefined && code.version !== versionOf(logic, code.variantId ?? chosen)) {
     return 'This puzzle is from another version of the app.';
   }
   const isKnown = (id: string) => Object.hasOwn(logic.replaced, id) || logic.variants.some((v) => v.id === id);

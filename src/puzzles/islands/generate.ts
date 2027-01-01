@@ -1,5 +1,6 @@
 import { edgeNeighbours, isConnected } from '../cells';
 import { createRng, type Rng } from '../random';
+import { countDemanding } from './explain';
 import {
   countCells,
   createLayout,
@@ -24,6 +25,9 @@ const maxChanges = (size: number) => (size > 10 ? 2500 : 600);
 /** Around 60 on the largest board, so this is never reached. */
 const maxAttempts = 2000;
 
+/** How many times to hide the numbers of one board before making another. */
+const maxHidings = 6;
+
 /** What solving a puzzle may take. */
 type Solve = (layout: Layout, numbers: readonly (number | null)[]) => Known[] | null;
 
@@ -31,10 +35,11 @@ type Solve = (layout: Layout, numbers: readonly (number | null)[]) => Known[] | 
 const solveHard: Solve = (layout, numbers) => solveByComparing(layout, numbers)?.known ?? null;
 
 /**
- * How many times areas have to be compared in a hard puzzle, at least. Without a minimum about
- * a quarter of the large boards, and half of the small ones, would never need it.
+ * How many demanding steps a hard puzzle takes, at least. In recorded solves these made boards
+ * slow, while other ways of comparing two areas hardly did. About half of the boards that need
+ * areas to be compared at all have this many.
  */
-const minComparisons = (size: number) => size / 2 - 2;
+const minDemanding = (size: number) => size / 2 - 3;
 
 /** A board that follows the rules, but may have other solutions. */
 interface Board {
@@ -60,14 +65,16 @@ export function generatePuzzle(
     const board = filled && makeUnique(size, { areas, filled }, solve, cache, rng);
     if (!board) continue;
     const layout = createLayout(size, board.areas, cache);
-    const numbers = hideNumbers(layout, countIslands(board), solve, isHard, rng);
-    if (isHard && solveByComparing(layout, numbers)!.comparisons < minComparisons(size)) continue;
-    return {
-      size,
-      areas: board.areas,
-      numbers,
-      solution: board.filled.flatMap((each, cell) => (each ? [cell] : [])),
-    };
+    // Which numbers are hidden matters as much as the board, and is much quicker to try again.
+    for (let hiding = 0; hiding < (isHard ? maxHidings : 1); hiding++) {
+      const puzzle = {
+        size,
+        areas: board.areas,
+        numbers: hideNumbers(layout, countIslands(board), solve, isHard, rng),
+        solution: board.filled.flatMap((each, cell) => (each ? [cell] : [])),
+      };
+      if (!isHard || countDemanding(puzzle) >= minDemanding(size)) return puzzle;
+    }
   }
   throw new Error(`Seed ${seed} gives no ${size}×${size} islands`);
 }

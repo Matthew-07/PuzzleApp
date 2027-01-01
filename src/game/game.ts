@@ -28,6 +28,10 @@ export interface Game {
   solveId?: string;
 }
 
+/** Which version of the generator makes the puzzles of a variant. */
+export const versionOf = (logic: AnyPuzzleLogic, variantId: string): number =>
+  logic.variantVersions?.[variantId] ?? logic.generatorVersion;
+
 export function createGame(
   logic: AnyPuzzleLogic,
   variantId: string,
@@ -39,7 +43,7 @@ export function createGame(
     puzzleId: logic.id,
     variantId,
     seed,
-    generatorVersion: logic.generatorVersion,
+    generatorVersion: versionOf(logic, variantId),
     puzzle,
     moves: [],
     position: 0,

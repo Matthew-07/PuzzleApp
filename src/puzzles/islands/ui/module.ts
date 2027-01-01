@@ -3,11 +3,21 @@ import { NumberIcon } from '../../../ui/icons';
 import type { PuzzleModule } from '../../module';
 import type { Variant } from '../../types';
 import { islands } from '..';
+import type { IslandsStep } from '../steps';
 import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
 import { IslandsBoard } from './board';
+import { createPages, movesBefore, type IslandsPage } from './pages';
 import { SizePanel } from './sizes';
+import { IslandsStepView } from './step-view';
 
-export const islandsModule: PuzzleModule<IslandsPuzzle, IslandsState, IslandsMove, Variant> = {
+export const islandsModule: PuzzleModule<
+  IslandsPuzzle,
+  IslandsState,
+  IslandsMove,
+  Variant,
+  IslandsStep,
+  IslandsPage
+> = {
   logic: islands,
   describeVariant: ({ size }) => `${size}×${size}`,
   describeRule: ({ size }) =>
@@ -18,4 +28,11 @@ export const islandsModule: PuzzleModule<IslandsPuzzle, IslandsState, IslandsMov
   tool: { label: 'Sizes', Icon: NumberIcon, hint: 'Tap an area to write down its size' },
   Panel: SizePanel,
   spottedExample: 'The 5 at the top has to cover the middle of its area',
+  steps: {
+    logic: islands,
+    createPages,
+    StepView: IslandsStepView,
+    difficultyText: 'The puzzle’s difficulty is this total, on a scale from 0 to about 10.',
+    movesBefore,
+  },
 };

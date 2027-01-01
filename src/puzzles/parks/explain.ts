@@ -1,6 +1,7 @@
 import type { Explanation } from '../types';
 import { settle, startProgress, type Progress, type RuleSet } from './progress';
 import { pruneSteps } from './prune';
+import { sum } from '../score';
 import {
   advance,
   findEasiestRoute,
@@ -9,14 +10,13 @@ import {
   rateRoute,
   rateStep,
   scoreRoute,
-  sum,
 } from './score';
 import type { ParksStep } from './types';
 
 /** How much harder than necessary a step may be, if that makes the solution shorter. */
 const tolerance = 0.5;
 
-export function explain(puzzle: RuleSet): Explanation<ParksStep> {
+export function explain(puzzle: RuleSet): Required<Explanation<ParksStep>> {
   const easiest = rateRoute(puzzle, pruneSteps(puzzle, findEasiestRoute(puzzle)));
   const hardest = Math.max(0, ...easiest.map(({ rating }) => sum(rating.parts)));
   const acceptable = hardest + tolerance;

@@ -1,3 +1,4 @@
+import { describeParts } from '../../describe';
 import type { Rating } from '../../types';
 import { kindOf, type Kind } from '../score';
 import type { Bound, Containment, Count, Group, ParksStep } from '../types';
@@ -46,8 +47,6 @@ const reasons: Record<string, string> = {
   apart: 'the lines are not next to each other',
   finishedLines: 'finished lines in between',
   diminishing: 'for checking these together',
-  options: 'other options',
-  area: 'smaller area to search',
   awayFromEdge: 'not at the edge of the board',
   linesOnly: 'rows against columns',
   moreSquares: 'more squares',
@@ -57,25 +56,8 @@ const reasons: Record<string, string> = {
   fromLine: 'starts from a row or column',
 };
 
-/** For example "1 blocking + 0.5 starts from a row or column − 0.3 other options". */
-export function describeRating({ parts, relief, area }: Rating): string {
-  const all = [
-    ...parts,
-    { reason: 'options', value: -relief },
-    { reason: 'area', value: -area },
-  ];
-  return all
-    .filter(({ value }) => Math.abs(value) >= 0.005)
-    .map(({ reason, value }, index) => {
-      const sign = value < 0 ? ' − ' : index > 0 ? ' + ' : '';
-      const name = reasons[reason] ?? names[reason as Kind].toLowerCase();
-      return `${sign}${round(Math.abs(value))} ${name}`;
-    })
-    .join('');
-}
-
-/** At most two decimals, and none that aren't needed. */
-const round = (value: number) => String(Math.round(value * 100) / 100);
+export const describeRating = (rating: Rating) =>
+  describeParts(rating, (reason) => reasons[reason] ?? names[reason as Kind].toLowerCase());
 
 export function nameGroup({ kind, index }: Group): string {
   return kind === 'region' ? `the ${regionColours[index]} region` : `${kind} ${index + 1}`;

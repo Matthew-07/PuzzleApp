@@ -47,7 +47,7 @@ A generated puzzle is accepted only if it has one solution, the logical solver f
 
 A puzzle can start without difficulty levels, prepared lists and solving steps (`ExplainedLogic` and `StepsModule`). The screens then leave those out. It must still have one solution that needs no guessing.
 
-**Seeds:** generation uses a seeded random number generator, never `Math.random()`. The same seed, options and `generatorVersion` must give the same puzzle. Saves store the full puzzle as well as the seed, so generator changes never break a game in progress.
+**Seeds:** generation uses a seeded random number generator, never `Math.random()`. The same seed, options and `generatorVersion` must give the same puzzle. Saves store the full puzzle as well as the seed, so generator changes never break a game in progress. Variants can have a version of their own (`variantVersions`), so that changing one level leaves the seeds of the others alone.
 
 **Format:** seeds are short, like `k7f-4xp`, and leave out characters that are easily mixed up, because they get copied by hand to report a puzzle. Any other text works as a seed too. The board's ID, the seed and the generator version are in small print below every board, for example `8x8 · k7f-4xp · v1`. A tap copies that line, and New game takes it, or only the seed. For puzzles with prepared lists a seed has to be listed, and decides the level. Otherwise a typing error would give an ungraded puzzle.
 
@@ -365,11 +365,31 @@ Random boards almost never have a single solution, so they are repaired instead 
 - **No room:** if a cell were filled, or empty, or an area had a certain size, the area beside it would have no island left that fits. So it isn't. Nothing is followed further than these two areas.
 - **Shared sizes:** if two areas side by side can only have the same two sizes, no area beside them both can have either.
 
-The repair stops as soon as the solver can finish, so most boards made with a stronger one also need it. Those that don't need it often enough are thrown away. More than half of the numbers may be hidden. Hiding more numbers on medium boards was tried instead, but only a third of them became harder.
+The repair stops as soon as the solver can finish, so most boards made with a stronger one also need it. Up to six ways to hide the numbers are tried, until the solving steps below need "Leaving room" or "Shared sizes" often enough: once on 8×8, twice on 10×10 and three times on 12×12. Otherwise it starts again with another board. More than half of the numbers may be hidden. Hiding more numbers on medium boards was tried instead, but only a third of them became harder.
 
-Everything the solvers find holds in every solution, so finishing also proves that there is only one, without guessing. On a computer, the largest medium boards typically take 0.04 seconds. Hard boards take about 0.1, 0.5 and 1 second on average, and at most a few seconds.
+Everything the solvers find holds in every solution, so finishing also proves that there is only one, without guessing. On a computer, the largest medium boards typically take 0.04 seconds. Hard boards take about 0.15, 0.7 and 1.5 seconds on average, and now and then several seconds.
 
-Later: solving steps, hints and difficulty. Useful signs are how many islands have to be compared at once, and how often. Following an idea over three areas would give a level above hard.
+### Solving steps
+
+`steps.ts` finds the steps that a person could take, `rate.ts` gives them points and puts them into a route, and `explain.ts` is what the steps screen uses. This is separate from the solver above, which only has to be fast. Cells that a finished island leaves over, and those that crosses cut off, need no step.
+
+| Step | What it is | Points |
+| --- | --- | --- |
+| One area | What all islands that fit in an area have in common | 1 |
+| Different sizes | The same, without the sizes that neighbours have. Only names the neighbours it needs. | 1.25 |
+| Two pairs | Two areas with two open cells each that touch at one of them: both far ends are filled | 1.5 |
+| Blocking | Filling a cell would touch all that the area next to it has left | 1.75 |
+| Leaving room | What the islands have in common that leave a neighbour room for one of its own, or for another size | 2 |
+| Shared sizes | Two neighbours that can only have the same two sizes take both, so an area beside them has neither | 3 |
+
+These go up for many possible islands, an area whose size is open, each neighbour beyond the first, and a step that only shows a size, as nothing on the board changes. Other options and a small area to search take something off, and the steps add up to a score, both in the same way as in Parks (`src/puzzles/score.ts`).
+
+- **One route:** always the easiest step, without those that aren't needed. Areas that only need a look at themselves share a page, as long as none needs what another one shows.
+- **Leaving room** goes through whole islands of one area. Trying one cell at a time finds the same, but it took several steps for what a player sees as one thought.
+- Every board that the generator makes can be solved with these steps, as tests check.
+- The points are first guesses that agree with recorded pauses in their order. Only the number of demanding steps, "Leaving room" and "Shared sizes", decides what is hard. In the first 36 recorded solves of hard 8×8, when the level didn't ask for any, boards without them took a median of 53 seconds and those with them 99.
+
+Later: hints. Following an idea over three areas would give a level above hard.
 
 ## 8. Sudoku and Killer Sudoku
 
@@ -691,7 +711,7 @@ Later: solving steps, hints and difficulty. How often a bulb has to be imagined 
 - **New game:** pieces per row, difficulty and board. Remembers the last choice. Changing one keeps the others as close as possible. A certain puzzle can be played from its seed.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
-- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. There is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
+- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. Where a puzzle has both, as Parks does, there is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
 - **History:** every game that something was done in, by day, with its time, difficulty and how hard it felt. A past game shows its board, its steps where there are any, and can be played again or, if it isn't finished, continued. Solves recorded before there was a history are added to it once.
 - **Your solve:** questions about a recorded solve.
 - **Recorded solves:** how many there are, with saving, sending and deleting.
@@ -733,7 +753,7 @@ For checking the difficulty score against real play. The format is in `src/solve
 - **Players:** each device makes up a random ID. That tells players apart without knowing who they are. One person with two devices, or who deletes the app, counts as several players. The other way around, solves by someone else on the same device can be listed in `data/solves/not-me.txt`, and are then left out.
 - **Collecting:** save to a file, or send to `npm run solves`, which keeps each solve in `data/solves/`. Files saved by the app can also be put there directly. That folder is personal and not in git. The app is on HTTPS, so a phone can only send to an address that has it too.
 - **Comparing:** `npm run analyse` shows how well the scores agree with how hard puzzles felt and with the longest pause, and what the player was looking at during each pause. None of these is the truth. Ratings are swayed by the intended grade, the time taken and recent puzzles, and time also grows with the number of steps, however easy they are. So only change the score for what several of them show over many puzzles. If the player looked at the steps before the end, only what came before counts, and the solve is listed separately. Drawing an outline doesn't end a pause, because the position is still the same.
-- **Matching moves to steps:** `scripts/match-steps.ts` finds the easiest explanation for each move after a pause: one step, or up to three worked out before marking anything. Chains are rated as a puzzle with just those steps would be, so a hard step only explains a move if simple ones can't do so more easily. It shows what would have been easiest to see, not what the player saw.
+- **Matching moves to steps:** `scripts/match-steps.ts` finds the easiest explanation for each move after a pause: one step, or up to three worked out before marking anything. Chains are rated as a puzzle with just those steps would be, so a hard step only explains a move if simple ones can't do so more easily. It shows what would have been easiest to see, not what the player saw. `npm run analyse:islands` does this for Islands, and lists moves that were quick although their steps are rated as hard. There may be a simpler way that the solver doesn't know.
 - **Before asking others to share theirs:** say what is recorded and why, let them have it deleted, and find somewhere to send it that is always on.
 
 ## 15. Testing

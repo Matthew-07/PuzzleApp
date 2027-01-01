@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { filling } from '../src/puzzles/filling';
+import { islands, type IslandsMove, type IslandsPuzzle } from '../src/puzzles/islands';
+import { begin, findOptions, findRoute } from '../src/puzzles/islands/rate';
+import { advance, isSolved, type IslandsStep, type Technique } from '../src/puzzles/islands/steps';
+import { createPages, movesBefore } from '../src/puzzles/islands/ui/pages';
+import { describeStep } from '../src/puzzles/islands/ui/describe';
+
+/** A board from rows of letters for the areas. The numbers go by letter, in order. */
+function board(rows: string[], numbers: (number | null)[]): IslandsPuzzle {
+  const areas = rows.flatMap((row) => [...row].map((letter) => letter.charCodeAt(0) - 97));
+  return { size: rows.length, areas, numbers, solution: [] };
+}
+
+const findsOf = (puzzle: IslandsPuzzle, technique: Technique) =>
+  findOptions(begin(puzzle), Infinity).flatMap(({ step }) =>
+    step.technique === technique ? [step] : [],
+  );
+
+describe('steps', () => {
+  it('fills what every island in an area has in common', () => {
+    const [step] = findsOf(board(['aaa', 'bbb', 'bbb'], [2, null]), 'fit');
+    expect(step).toMatchObject({ areas: [0], filled: [1], crossed: [] });
+  });
+
+  it('leaves out the sizes of neighbours, and names only those that matter', () => {
+    const puzzle = board(['aab', 'aac', 'ccc'], [3, null, null]);
+    // The single cell of area 1 is an island of 1.
+    const steps = findsOf(puzzle, 'differ');
+    expect(steps).toEqual([]);
+    const start = begin(puzzle);
+    const fit = findOptions(start, Infinity).find(({ step }) => step.areas[0] === 1)!;
+    const after = findOptions(advance(start, fit.step), Infinity).map(({ step }) => step);
+    expect(after.filter(({ technique }) => technique === 'differ').every(({ besides }) => besides.length > 0)).toBe(true);
+  });
+
+  it('fills the far ends of two areas with two cells', () => {
+    const puzzle = board(['abcc', 'abcc', 'dbcc', 'dddd'], [null, null, null, null]);
+    expect(findsOf(puzzle, 'twins')).toEqual([]);
+    const pairs = board(['aabb', 'cccc', 'cccc', 'cccc'], [null, null, null]);
+    expect(findsOf(pairs, 'twins')).toMatchObject([{ areas: [0, 1], filled: [0, 3] }]);
+  });
+
+  it('keeps cells empty that touch all that an area has left', () => {
+    const puzzle = board(['abbb', 'aabb', 'bbbb', 'bbbb'], [1, 6]);
+    // No cell of b touches all three cells of a.
+    expect(findsOf(puzzle, 'block')).toEqual([]);
+    const corner = board(['abb', 'bbb', 'bcc'], [1, null, 2]);
+    expect(findsOf(corner, 'block').flatMap(({ crossed }) => crossed)).not.toContain(0);
+  });
+
+  it('leaves room for an island next door', () => {
+    // Area b is above three of the cells of a, which needs four of its six.
+    const puzzle = board(['bbcc', 'aacc', 'aacc', 'aacc'], [5, null, null]);
+    const steps = findsOf(puzzle, 'room').filter(({ areas }) => areas[1] === 0);
+    expect(steps.flatMap(({ filled }) => filled)).toEqual(expect.arrayContaining([8, 9, 12, 13]));
+  });
+});
+
+const checkStep = (step: IslandsStep, puzzle: IslandsPuzzle) => {
+  const isFilled = new Set(puzzle.solution);
+  const sizeOf = (area: number) =>
+    puzzle.solution.filter((cell) => puzzle.areas[cell] === area).length;
+  expect(step.filled.every((cell) => isFilled.has(cell))).toBe(true);
+  expect(step.crossed.some((cell) => isFilled.has(cell))).toBe(false);
+  for (const { area, sizes } of step.sizes) expect(sizes).toContain(sizeOf(area));
+};
+
+describe.each(islands.variants)('explaining $id', ({ id, size }) => {
+  const puzzles = Array.from({ length: size > 10 ? 4 : 10 }, (_, index) =>
+    islands.generate(id, `steps-${index}`),
+  );
+
+  it('only offers steps that are right, in every position on the way', () => {
+    for (const puzzle of puzzles.slice(0, 4)) {
+      let progress = begin(puzzle);
+      for (const step of findRoute(progress).steps) {
+        for (const option of findOptions(progress, Infinity)) checkStep(option.step, puzzle);
+        progress = advance(progress, step);
+      }
+      expect(isSolved(progress)).toBe(true);
+    }
+  });
+
+  it('ends with the solution, without steps that say nothing', () => {
+    for (const puzzle of puzzles) {
+      const { easiest, score } = islands.explain(puzzle);
+      const pages = createPages(puzzle, easiest);
+      const last = pages.at(-1)!;
+      expect([...last.filled, ...last.step.filled].sort((a, b) => a - b)).toEqual(puzzle.solution);
+      for (const page of pages) {
+        checkStep(page.step, puzzle);
+        expect(describeStep(page)).toMatch(/^[A-Z].*\.$/);
+        expect(describeStep(page)).not.toMatch(/undefined|null|NaN| {2}| \.| ,/);
+        expect(page.ratingText).not.toMatch(/undefined|NaN/);
+        expect(page.rating!.total).toBeGreaterThan(0);
+      }
+      expect(score.build).toHaveLength(pages.length);
+    }
+  });
+
+  it('puts the position before a step on the board', () => {
+    const puzzle = puzzles[0]!;
+    const page = createPages(puzzle, islands.explain(puzzle).easiest).at(-1)!;
+    const play = (state: ReturnType<typeof islands.initialState>, move: IslandsMove) =>
+      islands.applyMove(puzzle, state, move);
+    const state = movesBefore(page).reduce(play, islands.initialState(puzzle));
+    expect(islands.findMistakes(puzzle, state)).toEqual([]);
+    const done = play(state, { cells: page.step.filled, mark: 'filled' });
+    expect(filling.isComplete(puzzle, done)).toBe(true);
+  });
+});

@@ -1,5 +1,6 @@
 import type { Progress } from '../src/puzzles/parks/progress';
-import { addUp, findOptions, keyOf, kindOf, type Option } from '../src/puzzles/parks/score';
+import { addUp } from '../src/puzzles/score';
+import { findOptions, keyOf, kindOf, type Option } from '../src/puzzles/parks/score';
 import type { ParksStep } from '../src/puzzles/parks/types';
 
 /** Steps that together explain a move, and how difficult they are as a score. */

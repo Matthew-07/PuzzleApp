@@ -7,7 +7,8 @@ import {
   type ParksStep,
 } from '../src/puzzles/parks';
 import { settle, startProgress } from '../src/puzzles/parks/progress';
-import { advance, rateStep, sum } from '../src/puzzles/parks/score';
+import { sum } from '../src/puzzles/score';
+import { advance, rateStep } from '../src/puzzles/parks/score';
 import { gradePuzzle } from '../src/puzzles/parks/grade';
 import { gradedVariants } from '../src/puzzles/parks/graded';
 import { edgeNeighbours } from '../src/puzzles/cells';

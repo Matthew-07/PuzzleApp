@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { edgeNeighbours, isConnected } from '../src/puzzles/cells';
 import { islands, type IslandsPuzzle } from '../src/puzzles/islands';
+import { countDemanding } from '../src/puzzles/islands/explain';
 import { findFinished, findNeighbours, knownSizes, ruledOutCells, shownSizes } from '../src/puzzles/islands/play';
+import { versionOf } from '../src/game/game';
 import { createLayout, solveByAreas, solveByComparing } from '../src/puzzles/islands/solve';
 
 const count = Number(process.env['PUZZLES_PER_VARIANT'] ?? 30);
@@ -143,7 +145,8 @@ describe.each(islands.variants)('$id', ({ id, size, difficulty }) => {
         expect(solveByAreas(layout, numbers)).toContain(null);
         const { known, comparisons } = solveByComparing(layout, numbers)!;
         expect(known).toEqual(cells);
-        expect(comparisons).toBeGreaterThan(1);
+        expect(comparisons).toBeGreaterThan(0);
+        expect(countDemanding(puzzle)).toBeGreaterThanOrEqual(size / 2 - 3);
       } else {
         expect(solveByAreas(layout, numbers)).toEqual(cells);
         expect(solveByComparing(layout, numbers)).toEqual({ known: cells, comparisons: 0 });
@@ -185,9 +188,12 @@ it('still knows the seeds of sizes that are no longer offered', () => {
 });
 
 it('never changes what a seed gives', () => {
-  // If this fails on purpose, increase the generator version.
+  // If this fails on purpose, increase the generator version. Medium and hard have their own.
+  expect(versionOf(islands, '8x8')).toBe(1);
+  expect(versionOf(islands, 'hard-8x8')).toBe(2);
   expect(islands.generate('6x6', 'k7f-4xp')).toMatchSnapshot();
   expect(islands.generate('hard-8x8', 'k7f-4xp')).toMatchSnapshot();
+  expect(islands.generate('8x8', 'k7f-4xp')).toMatchSnapshot();
 });
 
 describe('playing', () => {

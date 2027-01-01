@@ -16,17 +16,19 @@ type Route = 'shortest' | 'easiest';
 
 interface Solution {
   game: Game;
-  pages: Record<Route, StepPage[]>;
+  pages: Record<Route, StepPage[] | null>;
   score: Score;
 }
 
 /** To return to the same page after trying something on the board. */
-let lastShown: { seed: string; route: Route; index: number } | null = null;
+let lastShown: { puzzle: string; route: Route; index: number } | null = null;
 
 const routes = [
   { value: 'shortest', label: 'Shortest' },
   { value: 'easiest', label: 'Easiest' },
 ] as const;
+
+const keyOf = ({ puzzleId, variantId, seed }: Game) => `${puzzleId}/${variantId}/${seed}`;
 
 const nameOptions = (count: number) =>
   count === 0 ? 'no others as easy' : `${count} ${count === 1 ? 'other' : 'others'} about as easy`;
@@ -56,12 +58,15 @@ export function Steps({ name, steps, past }: Props) {
       if (!game) throw new Error('There is no saved game');
       const { shortest, easiest, score } = await explain(logic.id, game.puzzle);
       const pages = {
-        shortest: steps.createPages(game.puzzle, shortest),
+        shortest: shortest ? steps.createPages(game.puzzle, shortest) : null,
         easiest: steps.createPages(game.puzzle, easiest),
       };
-      if (lastShown?.seed === game.seed && lastShown.index < pages[lastShown.route].length) {
-        setRoute(lastShown.route);
-        setIndex(lastShown.index);
+      const before = lastShown?.puzzle === keyOf(game) ? lastShown : null;
+      if (before && before.index < (pages[before.route]?.length ?? 0)) {
+        setRoute(before.route);
+        setIndex(before.index);
+      } else if (!pages.shortest) {
+        setRoute('easiest');
       }
       const known = (await loadScores(logic.id))(game.variantId, game.seed);
       setSolution({ game, pages, score });
@@ -91,7 +96,7 @@ export function Steps({ name, steps, past }: Props) {
   }
 
   const { game, score } = solution;
-  const pages = solution.pages[route];
+  const pages = solution.pages[route]!;
   const page = pages[index];
   const counts = new Map<string, number>();
   for (const { title, rating } of pages) {
@@ -99,7 +104,7 @@ export function Steps({ name, steps, past }: Props) {
   }
 
   const show = (newRoute: Route, newIndex: number) => {
-    lastShown = { seed: game.seed, route: newRoute, index: newIndex };
+    lastShown = { puzzle: keyOf(game), route: newRoute, index: newIndex };
     setRoute(newRoute);
     setIndex(newIndex);
   };
@@ -172,16 +177,19 @@ export function Steps({ name, steps, past }: Props) {
           </button>
         </>
       )}
-      <Choice
-        legend="Route"
-        name="route"
-        options={routes}
-        value={route}
-        onChange={(chosen) => show(chosen, 0)}
-      />
+      {solution.pages.shortest && (
+        <Choice
+          legend="Route"
+          name="route"
+          options={routes}
+          value={route}
+          onChange={(chosen) => show(chosen, 0)}
+        />
+      )}
       <ScoreTable
-        pages={solution.pages.easiest}
+        pages={solution.pages.easiest!}
         score={score}
+        difficultyText={steps.difficultyText}
         onSelect={(chosen) => show('easiest', chosen)}
       />
       <PuzzleCode game={game} />
@@ -202,19 +210,19 @@ interface ScoreTableProps {
   /** Of the easiest route. */
   pages: StepPage[];
   score: Score;
+  difficultyText: string;
   onSelect: (page: number) => void;
 }
 
 /** Shows how the steps of the easiest route add up, for tuning the score. */
-function ScoreTable({ pages, score, onSelect }: ScoreTableProps) {
+function ScoreTable({ pages, score, difficultyText, onSelect }: ScoreTableProps) {
   const rated = pages.flatMap((page, index) => (page.rating ? [{ ...page, index }] : []));
   return (
     <details class="score">
       <summary>How the easiest route adds up</summary>
       <p class="muted footnote">
         Its steps, from the easiest to the hardest. Each raises the total to at least its own
-        points, and then a little further. The puzzle’s difficulty is the average total over many
-        routes that people could take, on a scale from 0 to about 10.
+        points, and then a little further. {difficultyText}
       </p>
       <table>
         <thead>

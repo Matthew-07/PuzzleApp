@@ -54,8 +54,8 @@ export interface Score {
 }
 
 export interface Explanation<Step> {
-  /** Concise, without being much harder than necessary. For showing to a person. */
-  shortest: Rated<Step>[];
+  /** Concise, without being much harder than necessary, if the puzzle has such a route. */
+  shortest?: Rated<Step>[];
   /** Never needs a harder step than necessary. */
   easiest: Rated<Step>[];
   /** Of the easiest route only, in points. See `score` for the puzzle's own difficulty. */
@@ -74,6 +74,8 @@ export interface PuzzleLogic<Puzzle, State, Move, PuzzleVariant extends Variant 
   id: string;
   /** Increase whenever the same seed would give a different puzzle. */
   generatorVersion: number;
+  /** For variants whose puzzles changed at another time than the rest. See `versionOf` in `game.ts`. */
+  variantVersions?: Readonly<Record<string, number>>;
   /** What can be chosen. */
   variants: readonly PuzzleVariant[];
   /** Variants that were offered before, and which one is closest now. */
@@ -106,15 +108,11 @@ export interface ExplainedLogic<
   Step extends LogicStep = LogicStep,
   PuzzleVariant extends Variant = Variant,
 > extends PuzzleLogic<Puzzle, State, Move, PuzzleVariant> {
-  /** Counts solutions exhaustively, stopping at `limit`. */
-  countSolutions(puzzle: Puzzle, limit: number): number;
-  /** Solves using only human techniques, easiest first. */
-  solveLogically(puzzle: Puzzle): LogicResult<Step>;
   /** Routes to the solution worth showing to a person. */
   explain(puzzle: Puzzle): Explanation<Step>;
   /**
-   * How difficult the puzzle is, over all the ways to go about it. From 0, with most puzzles
-   * below 5 and the hardest around 10. Can take seconds.
+   * How difficult the puzzle is. From 0, with most puzzles below 5 and the hardest around 10.
+   * Can take seconds.
    */
   score(puzzle: Puzzle): number;
 }

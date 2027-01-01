@@ -37,6 +37,9 @@ export const parksModule: PuzzleModule<
     logic: parks,
     createPages,
     StepView: ParksStepView,
+    difficultyText:
+      'The puzzle’s difficulty is the average total over many routes that people could take, ' +
+      'on a scale from 0 to about 10.',
     movesBefore: ({ crosses, pieces }) => [
       { cells: crosses, mark: 'cross' },
       { cells: pieces, mark: 'piece' },

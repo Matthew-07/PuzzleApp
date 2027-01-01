@@ -1,18 +1,7 @@
 import { createRng } from '../random';
 import { settle, startProgress, type Progress, type RuleSet } from './progress';
-import {
-  addUp,
-  countOpen,
-  findOptions,
-  halfGap,
-  isUseful,
-  keyOf,
-  kindOf,
-  maxGap,
-  relieve,
-  simpleCells,
-  type Taken,
-} from './score';
+import { addUp, halfGap, maxGap, type Taken } from '../score';
+import { countOpen, findOptions, isUseful, keyOf, kindOf, relieve, simpleCells } from './score';
 
 /** A position, and what each player who is there did to reach it. */
 interface Place {

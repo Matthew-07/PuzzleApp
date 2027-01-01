@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { parks } from '../src/puzzles/parks';
 import { findCounting } from '../src/puzzles/parks/counting';
-import { findOptions, findSimple, kindOf, rateRoute, rateStep, scoreRoute, sum, toDifficulty } from '../src/puzzles/parks/score';
+import { sum, toDifficulty } from '../src/puzzles/score';
+import {
+  findOptions,
+  findSimple,
+  kindOf,
+  rateRoute,
+  rateStep,
+  scoreRoute,
+} from '../src/puzzles/parks/score';
 import { scoreRoutes } from '../src/puzzles/parks/routes';
 import { placePiece, ruleOut, startProgress, tidyUp } from '../src/puzzles/parks/progress';
 import { findWhatIf } from '../src/puzzles/parks/what-if';

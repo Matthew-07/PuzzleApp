@@ -1,4 +1,4 @@
-import type { ExplainedLogic } from '../types';
+import type { ExplainedLogic, Explanation, LogicResult } from '../types';
 import { countSolutions } from './exhaustive';
 import { generatePuzzle } from './generate';
 import { explain } from './explain';
@@ -7,7 +7,7 @@ import { boardFor, variants } from './levels';
 import { solveLogically } from './logic';
 import { applyMove, findMistakes, initialState, isComplete, isNote } from './play';
 import { scoreRoutes } from './routes';
-import { toDifficulty } from './score';
+import { toDifficulty } from '../score';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep, ParksVariant } from './types';
 
 export { nextStep } from './logic';
@@ -17,7 +17,18 @@ export type * from './types';
 /** Increase whenever the same seed would give a different puzzle, including by grading. */
 const generatorVersion = 1;
 
-export const parks: ExplainedLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, ParksVariant> = {
+type ParksLogic = Omit<
+  ExplainedLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, ParksVariant>,
+  'explain'
+> & {
+  /** Counts solutions exhaustively, stopping at `limit`. */
+  countSolutions(puzzle: ParksPuzzle, limit: number): number;
+  /** Solves using only human techniques, easiest first. */
+  solveLogically(puzzle: ParksPuzzle): LogicResult<ParksStep>;
+  explain(puzzle: ParksPuzzle): Required<Explanation<ParksStep>>;
+};
+
+export const parks: ParksLogic = {
   id: 'parks',
   generatorVersion,
   variants,

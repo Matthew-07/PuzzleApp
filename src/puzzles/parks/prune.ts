@@ -8,7 +8,8 @@ import {
   squeeze,
 } from './logic';
 import { copyProgress, settle, startProgress, type Progress, type RuleSet } from './progress';
-import { rateStep, sum } from './score';
+import { sum } from '../score';
+import { rateStep } from './score';
 import { findInLines } from './squares';
 import { reaches, type ParksStep, type Technique } from './types';
 import { whatIf } from './what-if';

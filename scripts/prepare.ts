@@ -17,7 +17,8 @@ import { randomSeed } from '../src/game/seed';
 import { parks } from '../src/puzzles/parks';
 import { boardFor, findVariant, scoreRanges, variants, type Board } from '../src/puzzles/parks/levels';
 import { pruneSteps } from '../src/puzzles/parks/prune';
-import { findEasiestRoute, rateRoute, scoreRoute, toDifficulty } from '../src/puzzles/parks/score';
+import { toDifficulty } from '../src/puzzles/score';
+import { findEasiestRoute, rateRoute, scoreRoute } from '../src/puzzles/parks/score';
 import type { ParksPuzzle } from '../src/puzzles/parks/types';
 import type { PreparedList } from '../src/puzzles/prepared';
 

@@ -592,6 +592,18 @@ h1 {
   fill: var(--sizes-edge);
 }
 
+/* On the steps screen, an area that matters as well. */
+.area-stripe {
+  fill: var(--sizes);
+  opacity: 0.75;
+}
+
+/* On the steps screen, a size that was just found. */
+.area-number-new {
+  fill: var(--mark-new);
+  font-weight: 800;
+}
+
 /* Behind the sizes that the selected area can't have. */
 .size-circle {
   fill: #fbfaf7;

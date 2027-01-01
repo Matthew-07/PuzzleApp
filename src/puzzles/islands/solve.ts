@@ -1,7 +1,7 @@
 import { edgeNeighbours } from '../cells';
 
 /** Some cells of one area, as bits: the first cell of the area is the lowest. */
-type Cells = number;
+export type Cells = number;
 
 /** Areas can't be larger, as there would be too many islands to go through. */
 export const largestArea = 12;
