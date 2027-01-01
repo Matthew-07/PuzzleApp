@@ -461,6 +461,23 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   await page.getByRole('heading', { name: 'Islands' }).click();
   await expect(sizes).toBeHidden();
   await expect(filled).toHaveCount(0);
+  // The buttons below are hidden meanwhile, and a touch where they were doesn't press them.
+  const steps = page.getByRole('button', { name: 'Show solving steps' });
+  const place = (await steps.boundingBox())!;
+  await hold();
+  await expect(steps).toBeHidden();
+  await page.mouse.click(place.x + place.width / 2, place.y + place.height - 2);
+  await expect(sizes).toBeHidden();
+  await expect(steps).toBeVisible();
+  // Between two numbers it stays open, but not in the empty space below them.
+  await hold();
+  const row = (await sizes.boundingBox())!;
+  const first = (await sizes.getByRole('button').first().boundingBox())!;
+  await page.mouse.click(first.x + first.width + 2, first.y + 20);
+  await expect(sizes).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.mouse.click(row.x + row.width / 2, row.y + row.height + 5);
+  await expect(sizes).toBeHidden();
   await hold();
   const wrongSize = right === 1 ? 2 : 1;
   await sizes.getByRole('button', { name: String(wrongSize), exact: true }).click();

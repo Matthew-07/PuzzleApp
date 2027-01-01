@@ -37,7 +37,8 @@ button {
 
 button:disabled {
   opacity: 0.4;
-  cursor: default;
+  /* A touch goes to what is behind it, so that it counts as one on an empty part. */
+  pointer-events: none;
 }
 
 :focus-visible {
@@ -277,6 +278,7 @@ h1 {
 }
 
 .size {
+  position: relative;
   /* Six in a row. */
   width: calc((100% - 5 * 6px) / 6);
   min-height: 44px;
@@ -284,6 +286,13 @@ h1 {
   background: var(--surface-strong);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* The gaps are part of the buttons, as a touch anywhere else closes the panel. */
+.size::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
 }
 
 .size[aria-pressed='true'] {

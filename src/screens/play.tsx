@@ -66,9 +66,9 @@ export function Play({ name, module, settings }: Props) {
   }, [game?.puzzle, game?.completed, isToolOn, isPaused]);
   useEffect(() => {
     if (selection === null) return;
-    /** Touching anything that does nothing itself closes the panel. */
+    /** Touching anything that does nothing itself closes the panel, even inside of it. */
     const close = ({ target }: Event) => {
-      const isInUse = (target as Element).closest('.board-surface, .board-panel, button');
+      const isInUse = (target as Element).closest('.board-surface, button');
       if (!isInUse) setSelection(null);
     };
     document.addEventListener('pointerdown', close);
@@ -256,7 +256,8 @@ export function Play({ name, module, settings }: Props) {
           )}
         </div>
       </div>
-      <div class="play-extras">
+      {/* Right below the panel, where a touch is most likely meant to close it. */}
+      <div class={`play-extras ${selection === null ? '' : 'play-extras-hidden'}`}>
         {!game.completed && !isPaused && (
           <div class="text-buttons">
             {module.steps && (

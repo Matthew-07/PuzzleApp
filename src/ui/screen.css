@@ -17,6 +17,16 @@
   display: contents;
 }
 
+/* They come back a little later, or the touch that closes the panel could press one of them. */
+.play-extras > * {
+  transition: visibility 0s 0.35s;
+}
+
+.play-extras-hidden > * {
+  visibility: hidden;
+  transition: none;
+}
+
 .screen-tight .play-extras {
   display: flex;
   justify-content: center;
