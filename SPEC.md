@@ -332,11 +332,11 @@ Nikoli publishes this puzzle as Shimaguni.
 
 | Level | Long waits to expect | Difficulty |
 | --- | --- | --- |
-| Medium | 0.13 to 0.3 | 2.0 to 2.5 |
-| Hard | 0.57 to 1.1 | 2.9 to 3.3 |
-| Expert | 1.5 to 3 | 3.5 to 3.9 |
+| Medium | 0.19 to 0.4 | 2.0 to 2.6 |
+| Hard | 0.6 to 1.1 | 2.9 to 3.4 |
+| Expert | 1.5 to 2.8 | 3.6 to 4.1 |
 
-Medium puzzles can also be solved by looking at one area at a time. Before this, hard puzzles went by what the solver needs, and nine in ten were anywhere between 2.1 and 3.7.
+Medium puzzles can also be solved by looking at one area at a time. Going only by what the solver needs, hard puzzles were anywhere from as easy as medium to as hard as expert.
 
 6×6 was too easy to be interesting. Two fingers zoom in and move the board there, as in Nonograms, and leave the sizes open that were.
 
@@ -372,9 +372,9 @@ Random boards almost never have a single solution, so they are repaired instead 
 
 More than half of the numbers may be hidden.
 
-**Aiming for a level:** most boards made like this are too easy, so a board is improved step by step. Change up to three cells in ways that keep it solvable, hide numbers again, and go on from there if the score went up. Once it is high enough, show numbers again until it isn't too high. After 15 changes in a row that didn't help, or 60 in all, start with another board. That is 15 to 20 times faster than making new boards until one fits.
+**Aiming for a level:** most boards made like this are too easy, so a board is improved step by step. Change up to three cells in ways that keep it solvable, hide numbers again, and go on from there if the score went up. This goes by a quick estimate, from the easiest steps alone, and only boards that look hard enough get the full score. If that is too high, show some numbers again. After 15 changes in a row that didn't help, or 60 in all, start with another board. That is 15 to 20 times faster than making new boards until one fits.
 
-Everything the solvers find holds in every solution, so finishing also proves that there is only one, without guessing. On a computer, medium boards typically take 0.04 to 0.3 seconds from the smallest to the largest, hard ones 0.2 to 0.5 and expert ones 0.4 to 0.7, and the slowest up to 3.
+Everything the solvers find holds in every solution, so finishing also proves that there is only one, without guessing. On a computer, medium boards typically take 0.07 to 0.3 seconds from the smallest to the largest, hard ones 0.2 to 0.8 and expert ones 0.7 to 1.3, and the slowest about 5.
 
 ### Solving steps
 
@@ -403,13 +403,15 @@ Everything the solvers find holds in every solution, so finishing also proves th
 | A part of the island is there already | −0.2 |
 | The island fills all that is left | −0.25 |
 
-Every step that can be taken could be seen first, so all others shorten the wait. Two equally easy ones take off a point.
+Every step that can be taken could be seen first, so all others shorten the wait. In recorded solves they helped less than they would independently, so their speeds add up as squares: two equally easy ones take off half a point.
 
 These come from 4,181 moves in 164 recorded solves by one player: which steps there were to choose from, which was taken first, and how long it took. On puzzles that weren't used to find them, they went with the pauses at 0.55, against 0.20 for the points before. How far away a number is, how jagged the area is and how many cells a step fills made no difference. Shared sizes is too rare to tell, so it counts like "Leaving room".
 
-**The score** is the number of waits of over 20 seconds to expect, adding up the chance of each step on the route. Easy steps hardly add to it, because a puzzle that only takes long isn't difficult. Don't judge it by how well it follows the time. The difficulty that is shown is 3.25 + 0.43 × log₂ of it, which is about how hard such puzzles felt from 1 to 5.
+**The score** (`routes.ts`) is the number of waits of over 40 seconds to expect, adding up the chance at each position on the way. Easy steps hardly add to it, because a puzzle that only takes long isn't difficult. Don't judge it by how well it follows the time. The difficulty that is shown is 3.3 + 0.55 × log₂ of it, which is about how hard such puzzles felt from 1 to 5.
 
-- **One route:** always the easiest step, without those that aren't needed. Areas that only need a look at themselves share a page, as long as none needs what another one shows. Each step keeps its rating among everything that could be found on the way there, also by steps that were left out.
+It is the average over 16 players who take different routes, each step as often as it would be seen first. Those who get to the same position go on together. With only the easiest steps, a score says less about the long pauses in recorded solves: the rank correlation with the three longest ones, between puzzles of the same level, was 0.51, and is 0.58 now. The total number of long waits is about right, but hard puzzles have more of them than expected, and easy ones fewer. So use it to compare puzzles.
+
+- **The steps screen shows one route:** always the easiest step, without those that aren't needed. Areas that only need a look at themselves share a page, as long as none needs what another one shows. Each step keeps its rating among everything that could be found on the way there, also by steps that were left out.
 - **Leaving room** goes through whole islands of one area. Trying one cell at a time finds the same, but it took several steps for what a player sees as one thought.
 - Every board that the generator makes can be solved with these steps, as tests check.
 - Changing the points changes what a seed gives, so it needs a new generator version. Scores are rounded, as browsers can differ in the last digits.

@@ -598,7 +598,7 @@ test('hard islands can be chosen, and the choice is kept', async ({ page }) => {
 test('two fingers zoom large islands and leave the sizes open', async ({ page }) => {
   await page.goto('/#/new/islands');
   await page.getByText('Play from a seed').click();
-  await page.getByLabel('Seed').fill('12x12 · k7f-4xp · v3');
+  await page.getByLabel('Seed').fill('12x12 · k7f-4xp · v4');
   await page.getByLabel('Seed').press('Enter');
   await expect(page.locator('.board-input')).toBeVisible();
   const { puzzle } = (await stored<SavedGame & { puzzle: { areas: number[]; numbers: (number | null)[] } }>(page, 'game:islands'))!;

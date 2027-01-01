@@ -14,7 +14,7 @@ export interface IslandsPage extends StepPage {
    * What is known about the size of each area's island, or nothing if it could still be any that
    * there is room for.
    */
-  sizes: number[][];
+  sizes: (readonly number[])[];
   /** Cells that can be crossed out right after the step, without any thought. */
   consequences: number[];
 }
@@ -24,7 +24,7 @@ export function createPages(
   steps: readonly Rated<IslandsStep>[],
 ): IslandsPage[] {
   let progress = begin(puzzle);
-  const sizes: number[][] = puzzle.numbers.map((number) => (number === null ? [] : [number]));
+  const sizes: (readonly number[])[] = puzzle.numbers.map((number) => (number === null ? [] : [number]));
   return steps.map((step) => {
     const { known } = progress;
     const after = advance(progress, step);
@@ -58,6 +58,6 @@ export function movesBefore({ filled, crossed, sizes }: IslandsPage): IslandsMov
     { cells: crossed, mark: 'cross' },
     { cells: filled, mark: 'filled' },
     // Given numbers are written down as well, which changes nothing.
-    ...sizes.flatMap((each, area) => (each.length > 0 ? [{ area, sizes: each }] : [])),
+    ...sizes.flatMap((each, area) => (each.length > 0 ? [{ area, sizes: [...each] }] : [])),
   ];
 }

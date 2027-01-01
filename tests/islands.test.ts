@@ -131,7 +131,7 @@ describe('solveByComparing', () => {
 describe.each(islands.variants)('$id', ({ id, size, difficulty }) => {
   const isHard = difficulty !== 'medium';
   /** How hard puzzles of a level should feel, from 1 to 5, whatever their size. */
-  const [lowest, highest] = { medium: [1.9, 2.6], hard: [2.8, 3.4], expert: [3.4, 4] }[difficulty as string]!;
+  const [lowest, highest] = { medium: [1.9, 2.6], hard: [2.8, 3.4], expert: [3.6, 4.2] }[difficulty as string]!;
 
   // Hard boards take up to a few seconds each, so there are fewer of them on every change.
   it('gives puzzles with one solution that need no guesses', { timeout: 600_000 }, () => {
@@ -188,7 +188,7 @@ it('still knows the seeds of sizes that are no longer offered', () => {
 
 it('never changes what a seed gives', () => {
   // If this fails on purpose, increase the generator version. Changing the points does it too.
-  expect(versionOf(islands, '8x8')).toBe(3);
+  expect(versionOf(islands, '8x8')).toBe(4);
   expect(versionOf(islands, '6x6')).toBe(1);
   expect(islands.generate('6x6', 'k7f-4xp')).toMatchSnapshot();
   expect(islands.generate('hard-8x8', 'k7f-4xp')).toMatchSnapshot();

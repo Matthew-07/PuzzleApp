@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { filling } from '../src/puzzles/filling';
 import { islands, type IslandsMove, type IslandsPuzzle } from '../src/puzzles/islands';
-import { begin, findOptions, findRoute, rateStep, scoreRoute } from '../src/puzzles/islands/rate';
-import { advance, isSolved, type IslandsStep, type Technique } from '../src/puzzles/islands/steps';
+import { begin, findFrom, findOptions, findRoute, rateStep, reliefAmong, scoreRoute } from '../src/puzzles/islands/rate';
+import { createFinder, expectWaits } from '../src/puzzles/islands/routes';
+import { advance, describeArea, isSolved, type IslandsStep, type Technique } from '../src/puzzles/islands/steps';
 import { createPages, movesBefore } from '../src/puzzles/islands/ui/pages';
 import { describeStep } from '../src/puzzles/islands/ui/describe';
 
@@ -81,6 +82,14 @@ describe('points', () => {
     expect(sumOf(second)).toBeLessThan(sumOf(first));
   });
 
+  it('takes off more for easier options, but less than for finding them independently', () => {
+    const relief = (...points: number[]) =>
+      reliefAmong(4, points.map((difficulty) => ({ difficulty }) as never));
+    expect(relief(4)).toBe(0);
+    expect(relief(4, 4)).toBeCloseTo(0.5);
+    expect(relief(4, 8)).toBeLessThan(0.01);
+  });
+
   it('does not make a puzzle difficult for having many easy steps', () => {
     const steps = (points: number, count: number) =>
       Array.from({ length: count }, () => ({ rating: { total: points } }) as never);
@@ -112,6 +121,33 @@ describe.each(islands.variants)('explaining $id', ({ id, size }) => {
         progress = advance(progress, step);
       }
       expect(isSolved(progress)).toBe(true);
+    }
+  });
+
+  it('remembers what an area offers only if all that matters is the same', () => {
+    for (const puzzle of puzzles.slice(0, 4)) {
+      const findAgain = createFinder(begin(puzzle));
+      // Different routes, as the same surroundings come back in other positions.
+      for (const taken of [0, 1, 2, 3, 5, 8]) {
+        let progress = begin(puzzle);
+        let before: { areas: string[]; found: ReturnType<typeof findAgain> } | undefined;
+        while (!isSolved(progress)) {
+          const areas = puzzle.numbers.map((_, area) => describeArea(progress, area));
+          const found = findAgain(progress, areas, before);
+          expect(found).toEqual(areas.map((_, area) => findFrom(progress, area)));
+          before = { areas, found };
+          const options = findOptions(progress);
+          progress = advance(progress, options[taken % options.length]!.step);
+        }
+      }
+    }
+  });
+
+  it('scores a puzzle the same every time, and about the same with more players', () => {
+    for (const puzzle of puzzles.slice(0, 3)) {
+      const score = expectWaits(puzzle);
+      expect(expectWaits(puzzle)).toBe(score);
+      expect(Math.abs(Math.log2(expectWaits(puzzle, 64) / score))).toBeLessThan(0.6);
     }
   });
 

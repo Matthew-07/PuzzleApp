@@ -102,7 +102,7 @@ export function rateStep(progress: Progress, step: IslandsStep): Parts {
 }
 
 /** Browsers can differ in the last digits, and a seed has to give the same puzzle in all of them. */
-const round = (value: number) => Math.round(value * 1e6) / 1e6;
+export const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
 const difficultyOf = (progress: Progress, step: IslandsStep) => round(sum(rateStep(progress, step)));
 
@@ -111,40 +111,54 @@ export interface Option {
   difficulty: number;
 }
 
+/** With what it finds out, to tell which options are different. */
+export interface Found extends Option {
+  key: string;
+}
+
 const finders = [findInArea, findTwins, findBlocks, findRoom, findPairs];
 
-/** What a step finds out, to tell which ones are different. */
 const resultOf = ({ filled, crossed, sizes }: IslandsStep) =>
   `${filled} ${crossed} ${sizes.map(({ area, sizes: left }) => `${area}:${left}`)}`;
 
-/**
- * All steps that can be taken here, from the easiest to the hardest. Of those that find the
- * same, only the easiest.
- */
-export function findOptions(progress: Progress): Option[] {
-  const options = new Map<string, Option>();
-  for (const area of progress.layout.cellsOf.keys()) {
-    if (countOpen(progress, area) === 0) continue;
-    for (const step of finders.flatMap((find) => find(progress, area))) {
-      const difficulty = difficultyOf(progress, step);
-      const key = resultOf(step);
-      const same = options.get(key);
-      if (!same || difficulty < same.difficulty) options.set(key, { step, difficulty });
-    }
+/** The steps that start from one area. They depend on nothing more than two borders away. */
+export function findFrom(progress: Progress, area: number): Found[] {
+  if (countOpen(progress, area) === 0) return [];
+  return finders
+    .flatMap((find) => find(progress, area))
+    .map((step) => ({ step, difficulty: difficultyOf(progress, step), key: resultOf(step) }));
+}
+
+/** From the easiest to the hardest. Of those that find the same, only the easiest. */
+export function mergeOptions(found: readonly Found[][]): Found[] {
+  const options = new Map<string, Found>();
+  for (const option of found.flat()) {
+    const same = options.get(option.key);
+    if (!same || option.difficulty < same.difficulty) options.set(option.key, option);
   }
   return [...options.values()].sort((a, b) => a.difficulty - b.difficulty);
+}
+
+/** All steps that can be taken here. */
+export const findOptions = (progress: Progress): Option[] =>
+  mergeOptions(progress.layout.cellsOf.map((_, area) => findFrom(progress, area)));
+
+/**
+ * What the steps that can be taken make up for together. Every one of them could be seen first,
+ * so each makes the wait shorter. But in recorded solves others helped less than that would
+ * say, so their speeds add up as squares: two that are equally easy take off half a point.
+ */
+export function reliefAmong(difficulty: number, options: readonly Option[]): number {
+  const squares = options.reduce((all, each) => all + 4 ** (difficulty - each.difficulty), 0);
+  return round(Math.log2(Math.max(1, squares)) / 2);
 }
 
 /** Options up to this much harder are shown as about as easy. */
 const halfAsFast = 1;
 
-/**
- * Rates a step among the others that can be taken. Every one of them could be seen first, so
- * each makes the wait shorter, and easy ones the most.
- */
+/** Rates a step among all that can be taken. */
 function rateAmong(progress: Progress, { step, difficulty }: Option, options: Option[]) {
-  const chance = options.reduce((all, each) => all + 2 ** (difficulty - each.difficulty), 0);
-  const relief = round(Math.log2(Math.max(1, chance)));
+  const relief = reliefAmong(difficulty, options);
   return {
     parts: rateStep(progress, step),
     options: options.filter((each) => each.step !== step && each.difficulty <= difficulty + halfAsFast)
@@ -288,14 +302,17 @@ export function joinFits(
 }
 
 /** How many points a step has that usually takes a second to find. */
-const oneSecond = 3.15;
-/** A wait that is long enough to feel stuck, in seconds. */
-const longWait = 20;
+const oneSecond = 2.73;
+/**
+ * A wait that is long enough to feel stuck, in seconds. In recorded solves about as many were
+ * longer than this as the score expects.
+ */
+const longWait = 40;
 /** How much luck there is: the higher, the more often a step takes far longer than usual. */
 const spread = 0.6;
 
 /** How likely it is that finding a step with these points takes a long time. */
-const chanceOfWait = (points: number) =>
+export const chanceOfWait = (points: number) =>
   round((1 + (spread * longWait) / 2 ** (points - oneSecond)) ** (-1 / spread));
 
 /**
@@ -318,3 +335,12 @@ export function begin(puzzle: IslandsPuzzle): Progress {
   settle(progress);
   return progress;
 }
+
+/**
+ * What `expectWaits` would say, going by the easiest steps alone. About eight times as fast,
+ * but only good enough to compare boards that are much alike, and mostly too high.
+ */
+export const estimateWaits = (puzzle: IslandsPuzzle): number =>
+  round(
+    findRoute(begin(puzzle)).steps.reduce((all, { rating }) => all + chanceOfWait(rating.total), 0),
+  );

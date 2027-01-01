@@ -25,7 +25,7 @@ export interface IslandsStep extends LogicStep<Technique> {
   /** What the step finds out. */
   filled: number[];
   crossed: number[];
-  sizes: { area: number; sizes: number[] }[];
+  sizes: { area: number; sizes: readonly number[] }[];
   /** How many islands the areas could still have, as a sign of how much there is to take in. */
   choices: number;
 }
@@ -45,8 +45,13 @@ export interface Progress {
 const bitOf = (size: number): Sizes => 1 << size;
 const isSingle = (bits: number) => bits !== 0 && (bits & (bits - 1)) === 0;
 const onlySize = (sizes: Sizes) => 31 - Math.clz32(sizes);
-export const listSizes = (sizes: Sizes): number[] =>
-  Array.from({ length: 13 }, (_, size) => size).filter((size) => sizes & bitOf(size));
+const sizeLists: (readonly number[])[] = [];
+export const listSizes = (sizes: Sizes): readonly number[] =>
+  (sizeLists[sizes] ??= Array.from({ length: 13 }, (_, size) => size).filter(
+    (size) => sizes & bitOf(size),
+  ));
+
+export const countSizes = (sizes: Sizes): number => countCells(sizes);
 
 export const copyProgress = ({ layout, known, sizes, shown }: Progress): Progress => ({
   layout,
@@ -116,6 +121,10 @@ function marksIn({ layout, known }: Progress, area: number): [inside: Cells, out
   });
   return [inside, outside];
 }
+
+/** All that is known about an area, to tell whether two positions are the same there. */
+export const describeArea = (progress: Progress, area: number): string =>
+  `${marksIn(progress, area).join('-')}-${progress.sizes[area]!}`;
 
 const fitsNow = (progress: Progress, area: number, sizes = progress.sizes[area]!): Fits =>
   findFits(progress.layout, area, ...marksIn(progress, area), sizes);
@@ -385,14 +394,26 @@ export function findRoom(progress: Progress, area: number): IslandsStep[] {
   });
 }
 
+type Touching = [place: number, touched: Cells][];
+
+const rememberedBorders = new WeakMap<Layout, Map<number, Touching>>();
+
 /** For each cell of an area at the border with another: its place, and what it touches there. */
-function touching({ cellsOf, across }: Layout, area: number, other: number): [number, Cells][] {
+function touching(layout: Layout, area: number, other: number): Touching {
+  const { cellsOf, across } = layout;
+  let borders = rememberedBorders.get(layout);
+  if (!borders) rememberedBorders.set(layout, (borders = new Map()));
+  const key = area * cellsOf.length + other;
+  const border = borders.get(key);
+  if (border) return border;
   const there = cellsOf[other]!;
-  return cellsOf[area]!.flatMap((cell, place): [number, Cells][] => {
+  const found = cellsOf[area]!.flatMap((cell, place): Touching => {
     const bits = across[cell]!.reduce((all, next) => {
       const at = there.indexOf(next);
       return at === -1 ? all : all | (1 << at);
     }, 0);
     return bits ? [[place, bits]] : [];
   });
+  borders.set(key, found);
+  return found;
 }

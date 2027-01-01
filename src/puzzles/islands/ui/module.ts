@@ -33,9 +33,9 @@ export const islandsModule: PuzzleModule<
     createPages,
     StepView: IslandsStepView,
     difficultyText:
-      'One more point takes about twice as long to find. The total is how many waits of over 20 ' +
-      'seconds to expect, so easy steps hardly add to it. The puzzle’s difficulty is this on a ' +
-      'scale from 1 to 5.',
+      'One more point takes about twice as long to find. The total is how many waits of over 40 ' +
+      'seconds to expect this way, so easy steps hardly add to it. The puzzle’s difficulty is the ' +
+      'average over many routes that people could take, on a scale from 1 to 5.',
     movesBefore,
   },
 };

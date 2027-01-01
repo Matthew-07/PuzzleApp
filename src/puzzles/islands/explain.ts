@@ -1,5 +1,6 @@
 import type { Explanation } from '../types';
 import { begin, findRoute, joinFits, pruneRoute, scoreRoute } from './rate';
+import { expectWaits } from './routes';
 import type { IslandsStep } from './steps';
 import type { IslandsPuzzle } from './types';
 
@@ -10,12 +11,9 @@ export function explain(puzzle: IslandsPuzzle): Explanation<IslandsStep> {
   return { easiest, score: scoreRoute(easiest) };
 }
 
-/** How many long waits to expect, see `scoreRoute`. */
-export const expectWaits = (puzzle: IslandsPuzzle): number => explain(puzzle).score.total;
-
 /**
- * Turns that into how hard such puzzles felt from 1 to 5 in recorded solves, as the levels of
- * Parks do. It goes up evenly for each doubling.
+ * Turns the long waits to expect into how hard such puzzles felt from 1 to 5 in recorded
+ * solves, as the levels of Parks do. It goes up evenly for each doubling.
  */
 export const score = (puzzle: IslandsPuzzle): number =>
-  Math.max(0, 3.25 + 0.43 * Math.log2(expectWaits(puzzle)));
+  Math.max(0, 3.3 + 0.55 * Math.log2(expectWaits(puzzle)));

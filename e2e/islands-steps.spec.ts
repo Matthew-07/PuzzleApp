@@ -8,7 +8,7 @@ test('Islands explains its steps, and goes on from one of them', async ({ page }
   await page.getByLabel('Seed').press('Enter');
   await expect(page.getByText('from another version')).toBeVisible();
   // Needs every kind of step.
-  await page.getByLabel('Seed').fill('hard-8x8 · 473-gwn · v3');
+  await page.getByLabel('Seed').fill('hard-8x8 · 3gn-67g · v4');
   await page.getByLabel('Seed').press('Enter');
   await expect(page.locator('.board-input')).toBeVisible();
 

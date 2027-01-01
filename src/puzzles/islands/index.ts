@@ -9,7 +9,7 @@ import type { IslandsMove, IslandsPuzzle, IslandsState } from './types';
 export type * from './types';
 
 /** Increase whenever the same seed would give a different puzzle. */
-const generatorVersion = 3;
+const generatorVersion = 4;
 
 interface Level {
   difficulty: Difficulty;
@@ -18,16 +18,16 @@ interface Level {
   /** Whether it may take looking at two areas together. */
   isHard: boolean;
   /**
-   * How many long waits to expect, see `scoreRoute`. The same for every size, so that a level
+   * How many long waits to expect, see `expectWaits`. The same for every size, so that a level
    * means the same. Each is twice as much at most, with room between them.
    */
   scores: readonly [lowest: number, highest: number];
 }
 
 const levels: readonly Level[] = [
-  { difficulty: 'medium', prefix: '', isHard: false, scores: [0.13, 0.3] },
-  { difficulty: 'hard', prefix: 'hard-', isHard: true, scores: [0.57, 1.1] },
-  { difficulty: 'expert', prefix: 'expert-', isHard: true, scores: [1.5, 3] },
+  { difficulty: 'medium', prefix: '', isHard: false, scores: [0.19, 0.4] },
+  { difficulty: 'hard', prefix: 'hard-', isHard: true, scores: [0.6, 1.1] },
+  { difficulty: 'expert', prefix: 'expert-', isHard: true, scores: [1.5, 2.8] },
 ];
 const sizes = [8, 10, 12];
 

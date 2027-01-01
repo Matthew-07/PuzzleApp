@@ -1,6 +1,7 @@
 import { edgeNeighbours, isConnected } from '../cells';
 import { createRng, type Rng } from '../random';
-import { expectWaits } from './explain';
+import { estimateWaits } from './rate';
+import { expectWaits } from './routes';
 import {
   countCells,
   createLayout,
@@ -31,6 +32,8 @@ const maxAttempts = 2000;
  */
 const maxTries = 60;
 const patience = 15;
+/** Estimates are mostly too high by about this much, and the full score takes far longer. */
+const margin = 1.5;
 /** How many cells to change each time. */
 const changesPerTry = 3;
 
@@ -116,13 +119,17 @@ function aimFor(
   for (let attempt = 0; attempt < maxTries && idle < patience; attempt++) {
     const next = attempt === 0 ? board : changeCells(size, board, solve, cache, rng);
     const puzzle = createPuzzle(size, next, solve, isHard, cache, rng);
-    const score = expectWaits(puzzle);
+    const estimate = estimateWaits(puzzle);
+    const score = estimate < scores[0] * margin ? 0 : expectWaits(puzzle);
+    const isHardEnough = score >= scores[0];
+    if (isHardEnough) {
+      const shown = score > scores[1] ? showSome(puzzle, countIslands(next), scores, rng) : puzzle;
+      if (shown) return shown;
+    }
     idle++;
-    if (score >= scores[0]) {
-      if (showUntil(puzzle, countIslands(next), scores, rng)) return puzzle;
-    } else if (score > best) {
+    if (!isHardEnough && estimate > best) {
       board = next;
-      best = score;
+      best = estimate;
       idle = 0;
     }
   }
@@ -150,22 +157,28 @@ function changeCells(
   return board;
 }
 
-/** Shows numbers again while the puzzle is too hard. Returns whether its score ends up right. */
-function showUntil(
+/** Shows numbers again in a puzzle that is too hard. Null if that leaves none in the range. */
+function showSome(
   puzzle: IslandsPuzzle,
   sizes: readonly number[],
   [lowest, highest]: readonly [number, number],
   rng: Rng,
-): boolean {
+): IslandsPuzzle | null {
   const hidden = puzzle.numbers.flatMap((number, area) => (number === null ? [area] : []));
   const order = rng.shuffle(hidden);
-  for (;;) {
-    const score = expectWaits(puzzle);
-    if (score <= highest) return score >= lowest;
-    const area = order.pop();
-    if (area === undefined) return false;
-    puzzle.numbers[area] = sizes[area]!;
+  // With more numbers the score nearly always goes down, so each try rules out half of them.
+  let [tooFew, tooMany] = [0, order.length + 1];
+  while (tooMany - tooFew > 1) {
+    const count = Math.floor((tooFew + tooMany) / 2);
+    const numbers = [...puzzle.numbers];
+    for (const area of order.slice(0, count)) numbers[area] = sizes[area]!;
+    const shown = { ...puzzle, numbers };
+    const score = expectWaits(shown);
+    if (score > highest) tooFew = count;
+    else if (score < lowest) tooMany = count;
+    else return shown;
   }
+  return null;
 }
 
 /** Divides the grid into areas of random sizes. Returns null if some cells or areas are left over. */
