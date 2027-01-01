@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   extendStroke,
   paint,
@@ -127,8 +127,9 @@ export function useFilling(options: Options) {
     finish(indexOf(current.start), current.move, current.joinsLast);
   }
 
-  // If the marks change once more, such as by undo, there is nothing left to continue.
-  useEffect(() => {
+  // If the marks change once more, such as by undo, there is nothing left to continue. This can't
+  // wait for the screen, as the next touch may come first.
+  useLayoutEffect(() => {
     if (lastTap.current?.isShown) lastTap.current = null;
     else if (lastTap.current) lastTap.current.isShown = true;
   }, [marks]);

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { markAlong, type EdgeMove } from '../puzzles/edges';
 import { paint, type FillMark, type FillRules } from '../puzzles/filling';
 import { edgesOnTrail, findEdge, followTrail, type Trail } from './edge-touch';
@@ -115,8 +115,9 @@ export function useEdges(options: Options) {
     finish(edges, current.joinsLast && edges[0] === current.trail.edge);
   }
 
-  // If the marks change once more, such as by undo, there is nothing left to continue.
-  useEffect(() => {
+  // If the marks change once more, such as by undo, there is nothing left to continue. This can't
+  // wait for the screen, as the next touch may come first.
+  useLayoutEffect(() => {
     if (lastTap.current?.isShown) lastTap.current = null;
     else if (lastTap.current) lastTap.current.isShown = true;
   }, [marks]);
