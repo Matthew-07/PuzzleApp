@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { filling } from '../src/puzzles/filling';
 import { islands, type IslandsMove, type IslandsPuzzle } from '../src/puzzles/islands';
-import { begin, findOptions, findRoute } from '../src/puzzles/islands/rate';
+import { begin, findOptions, findRoute, rateStep, scoreRoute } from '../src/puzzles/islands/rate';
 import { advance, isSolved, type IslandsStep, type Technique } from '../src/puzzles/islands/steps';
 import { createPages, movesBefore } from '../src/puzzles/islands/ui/pages';
 import { describeStep } from '../src/puzzles/islands/ui/describe';
@@ -13,7 +13,7 @@ function board(rows: string[], numbers: (number | null)[]): IslandsPuzzle {
 }
 
 const findsOf = (puzzle: IslandsPuzzle, technique: Technique) =>
-  findOptions(begin(puzzle), Infinity).flatMap(({ step }) =>
+  findOptions(begin(puzzle)).flatMap(({ step }) =>
     step.technique === technique ? [step] : [],
   );
 
@@ -29,8 +29,8 @@ describe('steps', () => {
     const steps = findsOf(puzzle, 'differ');
     expect(steps).toEqual([]);
     const start = begin(puzzle);
-    const fit = findOptions(start, Infinity).find(({ step }) => step.areas[0] === 1)!;
-    const after = findOptions(advance(start, fit.step), Infinity).map(({ step }) => step);
+    const fit = findOptions(start).find(({ step }) => step.areas[0] === 1)!;
+    const after = findOptions(advance(start, fit.step)).map(({ step }) => step);
     expect(after.filter(({ technique }) => technique === 'differ').every(({ besides }) => besides.length > 0)).toBe(true);
   });
 
@@ -57,6 +57,39 @@ describe('steps', () => {
   });
 });
 
+describe('points', () => {
+  const differ: IslandsStep = {
+    technique: 'differ', areas: [0], besides: [], filled: [], crossed: [], sizes: [], choices: 1,
+  };
+  const pointsOf = (reason: string, puzzle: IslandsPuzzle, step: Partial<IslandsStep>, shown = puzzle.numbers) =>
+    rateStep({ ...begin(puzzle), shown }, { ...differ, ...step }).find((part) => part.reason === reason)?.value ?? 0;
+  const puzzle = board(['aabb', 'aabb', 'ccdd', 'ccdd'], [3, 2, 1, null]);
+
+  it('goes up for every size that is needed, and more if the board does not show it', () => {
+    expect(pointsOf('moreSizes', puzzle, { besides: [1] })).toBe(0);
+    expect(pointsOf('moreSizes', puzzle, { besides: [1, 2] })).toBeGreaterThan(1);
+    expect(pointsOf('hiddenSizes', puzzle, { besides: [1, 2] })).toBe(0);
+    expect(pointsOf('hiddenSizes', puzzle, { besides: [1, 2] }, [3, 2, null, null])).toBeGreaterThan(1);
+  });
+
+  it('goes up with the open cells, and down for those that are settled', () => {
+    const start = begin(puzzle);
+    const [first, second] = [start, { ...start, known: start.known.with(0, false).with(1, false) }].map(
+      (progress) => rateStep(progress, differ),
+    );
+    const sumOf = (parts: typeof first) => parts!.reduce((all, { value }) => all + value, 0);
+    expect(sumOf(second)).toBeLessThan(sumOf(first));
+  });
+
+  it('does not make a puzzle difficult for having many easy steps', () => {
+    const steps = (points: number, count: number) =>
+      Array.from({ length: count }, () => ({ rating: { total: points } }) as never);
+    const score = (...groups: never[][]) => scoreRoute(groups.flat()).total;
+    expect(score(steps(1, 40))).toBeLessThan(score(steps(5, 1)));
+    expect(score(steps(1, 10), steps(5, 2))).toBeLessThan(score(steps(1, 5), steps(6, 2)));
+  });
+});
+
 const checkStep = (step: IslandsStep, puzzle: IslandsPuzzle) => {
   const isFilled = new Set(puzzle.solution);
   const sizeOf = (area: number) =>
@@ -75,7 +108,7 @@ describe.each(islands.variants)('explaining $id', ({ id, size }) => {
     for (const puzzle of puzzles.slice(0, 4)) {
       let progress = begin(puzzle);
       for (const step of findRoute(progress).steps) {
-        for (const option of findOptions(progress, Infinity)) checkStep(option.step, puzzle);
+        for (const option of findOptions(progress)) checkStep(option.step, puzzle);
         progress = advance(progress, step);
       }
       expect(isSolved(progress)).toBe(true);
@@ -93,7 +126,7 @@ describe.each(islands.variants)('explaining $id', ({ id, size }) => {
         expect(describeStep(page)).toMatch(/^[A-Z].*\.$/);
         expect(describeStep(page)).not.toMatch(/undefined|null|NaN| {2}| \.| ,/);
         expect(page.ratingText).not.toMatch(/undefined|NaN/);
-        expect(page.rating!.total).toBeGreaterThan(0);
+        expect(page.rating!.total).toBeGreaterThan(-3);
       }
       expect(score.build).toHaveLength(pages.length);
     }

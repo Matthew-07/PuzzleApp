@@ -38,6 +38,8 @@ export interface Progress {
   known: Known[];
   /** The sizes each area's island can have, as far as steps have shown. */
   sizes: Sizes[];
+  /** The sizes that the board shows, so that nobody has to remember them. */
+  shown: readonly (number | null)[];
 }
 
 const bitOf = (size: number): Sizes => 1 << size;
@@ -46,8 +48,9 @@ const onlySize = (sizes: Sizes) => 31 - Math.clz32(sizes);
 export const listSizes = (sizes: Sizes): number[] =>
   Array.from({ length: 13 }, (_, size) => size).filter((size) => sizes & bitOf(size));
 
-export const copyProgress = ({ layout, known, sizes }: Progress): Progress => ({
+export const copyProgress = ({ layout, known, sizes, shown }: Progress): Progress => ({
   layout,
+  shown,
   known: [...known],
   sizes: [...sizes],
 });
@@ -59,11 +62,15 @@ export function startProgress({ size, areas, numbers }: IslandsPuzzle): Progress
   return {
     layout,
     known: areas.map(() => null),
+    shown: numbers,
     sizes: numbers.map((number, area) =>
       number === null ? (bitOf(layout.cellsOf[area]!.length + 1) - 1) & ~1 : bitOf(number),
     ),
   };
 }
+
+export const countOpen = ({ layout, known }: Progress, area: number): number =>
+  layout.cellsOf[area]!.filter((cell) => known[cell] === null).length;
 
 export const isSolved = ({ known }: Progress) => !known.includes(null);
 

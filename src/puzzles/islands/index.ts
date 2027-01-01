@@ -1,5 +1,5 @@
 import { filling } from '../filling';
-import type { ExplainedLogic, Variant } from '../types';
+import type { Difficulty, ExplainedLogic, Variant } from '../types';
 import { explain, score } from './explain';
 import { generatePuzzle } from './generate';
 import { applyMove, findMistakes, initialState, isNote } from './play';
@@ -8,32 +8,54 @@ import type { IslandsMove, IslandsPuzzle, IslandsState } from './types';
 
 export type * from './types';
 
-/** Increase whenever the same seed would give a different puzzle, for the boards it is about. */
-const generatorVersion = 1;
-const hardVersion = 2;
+/** Increase whenever the same seed would give a different puzzle. */
+const generatorVersion = 3;
 
+interface Level {
+  difficulty: Difficulty;
+  /** Before the size in the ID. */
+  prefix: string;
+  /** Whether it may take looking at two areas together. */
+  isHard: boolean;
+  /**
+   * How many long waits to expect, see `scoreRoute`. The same for every size, so that a level
+   * means the same. Each is twice as much at most, with room between them.
+   */
+  scores: readonly [lowest: number, highest: number];
+}
+
+const levels: readonly Level[] = [
+  { difficulty: 'medium', prefix: '', isHard: false, scores: [0.13, 0.3] },
+  { difficulty: 'hard', prefix: 'hard-', isHard: true, scores: [0.57, 1.1] },
+  { difficulty: 'expert', prefix: 'expert-', isHard: true, scores: [1.5, 3] },
+];
 const sizes = [8, 10, 12];
 
-const variants: readonly Variant[] = [
-  ...sizes.map((size): Variant => ({ id: `${size}x${size}`, difficulty: 'medium', size })),
-  ...sizes.map((size): Variant => ({ id: `hard-${size}x${size}`, difficulty: 'hard', size })),
-];
-const versionOf = ({ difficulty }: Variant) => (difficulty === 'hard' ? hardVersion : generatorVersion);
-/** No longer offered, but their seeds still work. */
-const retired: readonly Variant[] = [{ id: '6x6', size: 6 }];
+const variants: readonly Variant[] = levels.flatMap(({ difficulty, prefix }) =>
+  sizes.map((size): Variant => ({ id: `${prefix}${size}x${size}`, difficulty, size })),
+);
+/** No longer offered, but its seeds still work. */
+const retired = { id: '6x6', size: 6, version: 1 };
 
 export const islands: ExplainedLogic<IslandsPuzzle, IslandsState, IslandsMove, IslandsStep> = {
   id: 'islands',
   generatorVersion,
-  variantVersions: Object.fromEntries(variants.map((each) => [each.id, versionOf(each)])),
+  variantVersions: { [retired.id]: retired.version },
   variants,
   replaced: { '6x6': '8x8' },
 
   generate(variantId, seed) {
-    const variant = [...variants, ...retired].find(({ id }) => id === variantId);
-    if (!variant) throw new Error(`Unknown Islands variant: ${variantId}`);
-    const { size, difficulty } = variant;
-    return generatePuzzle({ size, isHard: difficulty === 'hard' }, seed, versionOf(variant));
+    if (variantId === retired.id) {
+      const { size, version } = retired;
+      return generatePuzzle({ size, isHard: false }, `islands/${version}/${size}/${seed}`);
+    }
+    const variant = variants.find(({ id }) => id === variantId);
+    const level = levels.find(({ difficulty }) => difficulty === variant?.difficulty);
+    if (!variant || !level) throw new Error(`Unknown Islands variant: ${variantId}`);
+    return generatePuzzle(
+      { size: variant.size, isHard: level.isHard, scores: level.scores },
+      `islands/${generatorVersion}/${variantId}/${seed}`,
+    );
   },
   explain,
   score,

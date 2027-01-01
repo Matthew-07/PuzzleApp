@@ -10,10 +10,9 @@
 import { parseArgs } from 'node:util';
 import { islands, type IslandsPuzzle, type IslandsState } from '../src/puzzles/islands';
 import { knownSizes, ruledOutCells } from '../src/puzzles/islands/play';
-import { findRoute, pruneRoute, rateStep } from '../src/puzzles/islands/rate';
-import { advance, settle, startProgress, type Progress } from '../src/puzzles/islands/steps';
+import { findRoute, pruneRoute } from '../src/puzzles/islands/rate';
+import { settle, startProgress, type Progress } from '../src/puzzles/islands/steps';
 import { nameStep } from '../src/puzzles/islands/ui/describe';
-import { addUp, sum } from '../src/puzzles/score';
 import { activeTimes, findAnswer, stateBefore } from '../src/solves/review';
 import type { Solve, SolveEvent } from '../src/solves/types';
 import { readOthers, readSolves } from './solve-files';
@@ -29,7 +28,7 @@ const { values } = parseArgs({
 interface MatchedMove {
   /** Seconds without a move before this one. */
   pause: number;
-  /** The steps that lead to it, and how hard they are together. */
+  /** The steps that lead to it, and how hard they are together: a point more takes twice as long. */
   names: string[];
   points: number;
   place: string;
@@ -43,7 +42,8 @@ function seenIn(puzzle: IslandsPuzzle, { marks, sizes }: IslandsState): Progress
   const isFilled = new Set(puzzle.solution);
   const known = knownSizes(puzzle, { sizes });
   const ruledOut = ruledOutCells(puzzle, marks, known);
-  const progress = startProgress(puzzle);
+  // What the player wrote down is on the board as well.
+  const progress = { ...startProgress(puzzle), shown: known };
   marks.forEach((mark, cell) => {
     const isCrossed = mark === 'cross' || ruledOut.has(cell);
     const seen = mark === 'filled' ? true : isCrossed ? false : null;
@@ -80,14 +80,9 @@ function matchMoves(solve: Solve): MatchedMove[] {
     const isDone = ({ known }: Progress) => cells.every((cell) => known[cell] !== null);
     if (isDone(start)) return;
     const steps = pruneRoute(start, findRoute(start, isDone).steps, isDone);
-    let progress = start;
-    const taken = steps.map((step) => {
-      const difficulty = sum(rateStep(progress, step));
-      progress = advance(progress, step);
-      return { kind: nameStep(step), difficulty };
-    });
+    const points = Math.log2(steps.reduce((all, { rating }) => all + 2 ** rating.total, 0));
     const place = `${solve.variantId} ${solve.seed}, event ${first}`;
-    matched.push({ pause, names: taken.map(({ kind }) => kind), points: addUp(taken).total, place });
+    matched.push({ pause, names: steps.map(nameStep), points, place });
   });
   return matched;
 }
@@ -103,26 +98,46 @@ const solves = readSolves(values.folder).filter(
     puzzleId === 'islands' && !others.has(id) && events.some(({ type }) => type === 'solved'),
 );
 
-console.log('Solves, by how often they need Leaving room or Shared sizes\n');
-const groups = new Map<string, { seconds: number; felt: number | undefined }[]>();
-for (const solve of solves) {
-  const { easiest } = islands.explain(solve.puzzle as IslandsPuzzle);
-  const count = easiest.filter(({ technique }) => technique === 'room' || technique === 'pair').length;
-  const key = `${solve.variantId.padEnd(12)} ${count > 2 ? '3+' : count}`;
-  const seconds =
-    activeTimes(solve.events)[solve.events.findIndex(({ type }) => type === 'solved')]! / 1000;
-  groups.set(key, [...(groups.get(key) ?? []), { seconds, felt: findAnswer(solve.events, 'felt') }]);
-}
-for (const [key, each] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
-  const felt = each.flatMap((solve) => solve.felt ?? []);
+const played = solves.map((solve) => {
+  const end = solve.events.findIndex(({ type }) => type === 'solved');
+  const moves = matchMoves(solve);
+  return {
+    level: `${solve.variantId} v${solve.generatorVersion}`,
+    difficulty: islands.score(solve.puzzle as IslandsPuzzle),
+    seconds: activeTimes(solve.events)[end]! / 1000,
+    longest: Math.max(0, ...moves.map(({ pause }) => pause)),
+    felt: findAnswer(solve.events, 'felt'),
+    moves,
+  };
+});
+
+/** The longest pause matters most, as a puzzle that only takes long isn't difficult. */
+function summarize(name: string, group: typeof played): void {
+  if (group.length === 0) return;
+  const felt = group.flatMap((each) => each.felt ?? []);
   const average = felt.reduce((all, one) => all + one, 0) / felt.length;
   console.log(
-    `${key.padEnd(16)} ${String(each.length).padStart(3)} solves, ` +
-      `median ${median(each.map(({ seconds }) => seconds)).toFixed(0)} s, felt ${average.toFixed(1)}`,
+    `${name.padEnd(16)} ${String(group.length).padStart(3)} solves, ` +
+      `difficulty ${median(group.map((each) => each.difficulty)).toFixed(1)}, ` +
+      `felt ${average.toFixed(1)}, ` +
+      `longest pause ${median(group.map((each) => each.longest)).toFixed(0)} s, ` +
+      `time ${median(group.map((each) => each.seconds)).toFixed(0)} s (medians)`,
   );
 }
 
-const moves = solves.flatMap(matchMoves);
+console.log('By level\n');
+for (const level of [...new Set(played.map((each) => each.level))].sort()) {
+  summarize(level, played.filter((each) => each.level === level));
+}
+console.log('\nBy difficulty\n');
+for (let from = 0; from < 5; from += 0.5) {
+  summarize(
+    `${from} to ${from + 0.5}`,
+    played.filter(({ difficulty }) => difficulty >= from && difficulty < from + 0.5),
+  );
+}
+
+const moves = played.flatMap((each) => each.moves);
 console.log(`\nPauses before ${moves.length} moves, by the only step that they take\n`);
 for (const name of new Set(moves.flatMap(({ names }) => names))) {
   const pauses = moves.flatMap(({ names, pause }) =>
@@ -139,9 +154,9 @@ const line = ({ pause, points, names, place }: MatchedMove) =>
 const count = Number(values.list);
 /** Right after another move, a player often carries out what they saw before that one. */
 const follows = 1;
-const hard = moves.filter(({ points, pause }) => points >= 2.3 && pause > follows);
+const hard = moves.filter(({ points, pause }) => points >= 5 && pause > follows);
 console.log('\nHard by points but quick: is there a simpler way?\n');
 for (const move of hard.sort((a, b) => a.pause - b.pause).slice(0, count)) console.log(line(move));
-const easy = moves.filter(({ points }) => points < 1.7);
+const easy = moves.filter(({ points }) => points < 2.5);
 console.log('\nEasy by points but slow: what makes it hard to see?\n');
 for (const move of easy.sort((a, b) => b.pause - a.pause).slice(0, count)) console.log(line(move));

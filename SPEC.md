@@ -328,10 +328,15 @@ Nikoli publishes this puzzle as Shimaguni.
 
 ### Variants
 
-8×8, 10×10 and 12×12, each medium or hard. The two levels go by what the solver needs, not by a score:
+8×8, 10×10 and 12×12, each medium, hard or expert. The levels go by the score below, with the same narrow range for every size and room between them:
 
-- **Medium** puzzles can be solved by looking at one area at a time. Hardly any felt harder than 3 out of 5 in recorded solves. 12×12 is not only longer: 67% of them need the size of an area before any of its cells are known, against 44% at 10×10.
-- **Hard** puzzles need two areas compared, at least 2, 3 or 4 times from the smallest board to the largest. In a typical one that decides more than half of the cells.
+| Level | Long waits to expect | Difficulty |
+| --- | --- | --- |
+| Medium | 0.13 to 0.3 | 2.0 to 2.5 |
+| Hard | 0.57 to 1.1 | 2.9 to 3.3 |
+| Expert | 1.5 to 3 | 3.5 to 3.9 |
+
+Medium puzzles can also be solved by looking at one area at a time. Before this, hard puzzles went by what the solver needs, and nine in ten were anywhere between 2.1 and 3.7.
 
 6×6 was too easy to be interesting. Two fingers zoom in and move the board there, as in Nonograms, and leave the sizes open that were.
 
@@ -365,9 +370,11 @@ Random boards almost never have a single solution, so they are repaired instead 
 - **No room:** if a cell were filled, or empty, or an area had a certain size, the area beside it would have no island left that fits. So it isn't. Nothing is followed further than these two areas.
 - **Shared sizes:** if two areas side by side can only have the same two sizes, no area beside them both can have either.
 
-The repair stops as soon as the solver can finish, so most boards made with a stronger one also need it. Up to six ways to hide the numbers are tried, until the solving steps below need "Leaving room" or "Shared sizes" often enough: once on 8×8, twice on 10×10 and three times on 12×12. Otherwise it starts again with another board. More than half of the numbers may be hidden. Hiding more numbers on medium boards was tried instead, but only a third of them became harder.
+More than half of the numbers may be hidden.
 
-Everything the solvers find holds in every solution, so finishing also proves that there is only one, without guessing. On a computer, the largest medium boards typically take 0.04 seconds. Hard boards take about 0.15, 0.7 and 1.5 seconds on average, and now and then several seconds.
+**Aiming for a level:** most boards made like this are too easy, so a board is improved step by step. Change up to three cells in ways that keep it solvable, hide numbers again, and go on from there if the score went up. Once it is high enough, show numbers again until it isn't too high. After 15 changes in a row that didn't help, or 60 in all, start with another board. That is 15 to 20 times faster than making new boards until one fits.
+
+Everything the solvers find holds in every solution, so finishing also proves that there is only one, without guessing. On a computer, medium boards typically take 0.04 to 0.3 seconds from the smallest to the largest, hard ones 0.2 to 0.5 and expert ones 0.4 to 0.7, and the slowest up to 3.
 
 ### Solving steps
 
@@ -375,21 +382,39 @@ Everything the solvers find holds in every solution, so finishing also proves th
 
 | Step | What it is | Points |
 | --- | --- | --- |
-| One area | What all islands that fit in an area have in common | 1 |
-| Different sizes | The same, without the sizes that neighbours have. Only names the neighbours it needs. | 1.25 |
-| Two pairs | Two areas with two open cells each that touch at one of them: both far ends are filled | 1.5 |
-| Blocking | Filling a cell would touch all that the area next to it has left | 1.75 |
-| Leaving room | What the islands have in common that leave a neighbour room for one of its own, or for another size | 2 |
-| Shared sizes | Two neighbours that can only have the same two sizes take both, so an area beside them has neither | 3 |
+| One area | What all islands that fit in an area have in common | 3 |
+| Different sizes | The same, without the sizes that neighbours have. Only names the neighbours it needs. | 3.4 |
+| Two pairs | Two areas with two open cells each that touch at one of them: both far ends are filled | 3.9 |
+| Blocking | Filling a cell would touch all that the area next to it has left | 4.15 |
+| Leaving room | What the islands have in common that leave a neighbour room for one of its own, or for another size | 3.9 |
+| Shared sizes | Two neighbours that can only have the same two sizes take both, so an area beside them has neither | 3.9 |
 
-These go up for many possible islands, an area whose size is open, each neighbour beyond the first, and a step that only shows a size, as nothing on the board changes. Other options and a small area to search take something off, and the steps add up to a score, both in the same way as in Parks (`src/puzzles/score.ts`).
+**Points** say how long a step takes to find: one more is twice as long. Where it happens matters more than what kind of step it is:
 
-- **One route:** always the easiest step, without those that aren't needed. Areas that only need a look at themselves share a page, as long as none needs what another one shows.
+| What | Points |
+| --- | --- |
+| Each doubling of the open cells in the area | 0.3 |
+| Each halving of the area by cells that are settled | −1.15 |
+| Each area beside it | 0.33 |
+| Each neighbour beyond the first whose size is needed | 1.6 |
+| Each of those sizes that was worked out, but isn't on the board | 1.2 |
+| Each of those neighbours that is finished | −1.15 |
+| Each doubling of the open cells in the other area, if it takes two | 1.05 |
+| A part of the island is there already | −0.2 |
+| The island fills all that is left | −0.25 |
+
+Every step that can be taken could be seen first, so all others shorten the wait. Two equally easy ones take off a point.
+
+These come from 4,181 moves in 164 recorded solves by one player: which steps there were to choose from, which was taken first, and how long it took. On puzzles that weren't used to find them, they went with the pauses at 0.55, against 0.20 for the points before. How far away a number is, how jagged the area is and how many cells a step fills made no difference. Shared sizes is too rare to tell, so it counts like "Leaving room".
+
+**The score** is the number of waits of over 20 seconds to expect, adding up the chance of each step on the route. Easy steps hardly add to it, because a puzzle that only takes long isn't difficult. Don't judge it by how well it follows the time. The difficulty that is shown is 3.25 + 0.43 × log₂ of it, which is about how hard such puzzles felt from 1 to 5.
+
+- **One route:** always the easiest step, without those that aren't needed. Areas that only need a look at themselves share a page, as long as none needs what another one shows. Each step keeps its rating among everything that could be found on the way there, also by steps that were left out.
 - **Leaving room** goes through whole islands of one area. Trying one cell at a time finds the same, but it took several steps for what a player sees as one thought.
 - Every board that the generator makes can be solved with these steps, as tests check.
-- The points are first guesses that agree with recorded pauses in their order. Only the number of demanding steps, "Leaving room" and "Shared sizes", decides what is hard. In the first 36 recorded solves of hard 8×8, when the level didn't ask for any, boards without them took a median of 53 seconds and those with them 99.
+- Changing the points changes what a seed gives, so it needs a new generator version. Scores are rounded, as browsers can differ in the last digits.
 
-Later: hints. Following an idea over three areas would give a level above hard.
+Later: hints. Following an idea over three areas would give a level above expert.
 
 ## 8. Sudoku and Killer Sudoku
 

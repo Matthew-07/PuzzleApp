@@ -82,7 +82,7 @@ export interface StepsModule<Puzzle, Move, Step extends LogicStep, Page extends 
   /** Arranges a logical solution for reading, ending with the puzzle solved. */
   createPages(puzzle: Puzzle, steps: readonly Step[]): Page[];
   StepView: ComponentType<StepViewProps<Puzzle, Page>>;
-  /** How the puzzle's difficulty follows from the total of the easiest route. */
+  /** How the steps of the easiest route add up, and how the puzzle's difficulty follows. */
   difficultyText: string;
   /** The moves that set up the position before a page's step on an empty board. */
   movesBefore(page: Page): Move[];

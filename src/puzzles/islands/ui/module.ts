@@ -32,7 +32,10 @@ export const islandsModule: PuzzleModule<
     logic: islands,
     createPages,
     StepView: IslandsStepView,
-    difficultyText: 'The puzzle’s difficulty is this total, on a scale from 0 to about 10.',
+    difficultyText:
+      'One more point takes about twice as long to find. The total is how many waits of over 20 ' +
+      'seconds to expect, so easy steps hardly add to it. The puzzle’s difficulty is this on a ' +
+      'scale from 1 to 5.',
     movesBefore,
   },
 };

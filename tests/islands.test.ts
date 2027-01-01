@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { edgeNeighbours, isConnected } from '../src/puzzles/cells';
 import { islands, type IslandsPuzzle } from '../src/puzzles/islands';
-import { countDemanding } from '../src/puzzles/islands/explain';
 import { findFinished, findNeighbours, knownSizes, ruledOutCells, shownSizes } from '../src/puzzles/islands/play';
 import { versionOf } from '../src/game/game';
 import { createLayout, solveByAreas, solveByComparing } from '../src/puzzles/islands/solve';
@@ -130,7 +129,9 @@ describe('solveByComparing', () => {
 });
 
 describe.each(islands.variants)('$id', ({ id, size, difficulty }) => {
-  const isHard = difficulty === 'hard';
+  const isHard = difficulty !== 'medium';
+  /** How hard puzzles of a level should feel, from 1 to 5, whatever their size. */
+  const [lowest, highest] = { medium: [1.9, 2.6], hard: [2.8, 3.4], expert: [3.4, 4] }[difficulty as string]!;
 
   // Hard boards take up to a few seconds each, so there are fewer of them on every change.
   it('gives puzzles with one solution that need no guesses', { timeout: 600_000 }, () => {
@@ -142,16 +143,14 @@ describe.each(islands.variants)('$id', ({ id, size, difficulty }) => {
       const layout = createLayout(size, areas);
       const cells = areas.map((_, cell) => filled.has(cell));
       if (isHard) {
-        expect(solveByAreas(layout, numbers)).toContain(null);
-        const { known, comparisons } = solveByComparing(layout, numbers)!;
-        expect(known).toEqual(cells);
-        expect(comparisons).toBeGreaterThan(0);
-        expect(countDemanding(puzzle)).toBeGreaterThanOrEqual(size / 2 - 3);
+        expect(solveByComparing(layout, numbers)!.known).toEqual(cells);
       } else {
         expect(solveByAreas(layout, numbers)).toEqual(cells);
         expect(solveByComparing(layout, numbers)).toEqual({ known: cells, comparisons: 0 });
         expect(numbers.filter((each) => each !== null).length).toBeGreaterThanOrEqual(numbers.length / 2);
       }
+      expect(islands.score(puzzle)).toBeGreaterThan(lowest!);
+      expect(islands.score(puzzle)).toBeLessThan(highest!);
       numbers.forEach((_, area) => {
         const cells = areas.flatMap((each, cell) => (each === area ? [cell] : []));
         expect(cells.length).toBeGreaterThan(1);
@@ -188,9 +187,9 @@ it('still knows the seeds of sizes that are no longer offered', () => {
 });
 
 it('never changes what a seed gives', () => {
-  // If this fails on purpose, increase the generator version. Medium and hard have their own.
-  expect(versionOf(islands, '8x8')).toBe(1);
-  expect(versionOf(islands, 'hard-8x8')).toBe(2);
+  // If this fails on purpose, increase the generator version. Changing the points does it too.
+  expect(versionOf(islands, '8x8')).toBe(3);
+  expect(versionOf(islands, '6x6')).toBe(1);
   expect(islands.generate('6x6', 'k7f-4xp')).toMatchSnapshot();
   expect(islands.generate('hard-8x8', 'k7f-4xp')).toMatchSnapshot();
   expect(islands.generate('8x8', 'k7f-4xp')).toMatchSnapshot();

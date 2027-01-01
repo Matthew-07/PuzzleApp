@@ -1,7 +1,8 @@
-import { addUp, maxGap, relieveBy, sum, type Parts } from '../score';
+import { sum, type Parts } from '../score';
 import type { Rated, Score } from '../types';
 import {
   advance,
+  countOpen,
   findBlocks,
   findInArea,
   findPairs,
@@ -18,133 +19,183 @@ import {
 } from './steps';
 import type { IslandsPuzzle } from './types';
 
-/** Where each kind of step starts. */
+/*
+ * The points say how long a step takes to find: one more point is twice as long. They come from
+ * recorded solves. For each move these tell which steps there were to choose from, which one the
+ * player saw first, and how long that took.
+ */
+
+/** What each kind of step takes by itself. */
 const base: Record<Technique, number> = {
-  fit: 1,
-  differ: 1.25,
-  twins: 1.5,
-  block: 1.75,
-  room: 2,
-  pair: 3,
+  fit: 3,
+  differ: 3.4,
+  twins: 3.9,
+  block: 4.15,
+  room: 3.9,
+  // Too rare in recorded solves to tell, but it compares two areas as well.
+  pair: 3.9,
 };
 
 const extra = {
-  /** Each doubling of the islands that the areas could still have, beyond four. */
-  choices: 0.1,
-  /** The area has no number, so all its sizes have to be thought of. */
-  openSize: 0.25,
-  /** Nothing on the board changes, so the size has to be remembered or written down. */
-  onlySize: 0.5,
+  /** Each doubling of the open cells in the area. */
+  cells: 0.3,
+  /** Each halving of the area by cells that are settled already. */
+  settled: -1.15,
+  /** Each area beside it, as all of them could matter. */
+  neighbours: 0.33,
   /** Each neighbour beyond the first whose size is needed. */
-  moreNeighbours: 0.25,
-  /** The areas only look like twins because of crossed-out cells. */
-  pastCrosses: 0.25,
+  moreSizes: 1.6,
+  /** Each of those sizes that was worked out, but that the board doesn't show. */
+  hiddenSizes: 1.2,
+  /** Each of those neighbours that is finished, and stands out. */
+  finished: -1.15,
+  /** Each doubling of the cells that the other area has left, if there are two to compare. */
+  otherArea: 1.05,
+  /** A part of the island is there already. */
+  started: -0.2,
+  /** The island takes up all that is left. */
+  fillsAll: -0.25,
 };
+
+/** The area whose island a step is about, which for some kinds isn't the first. */
+const mainArea = ({ technique, areas }: IslandsStep) => areas[technique === 'room' ? 1 : 0]!;
+const otherArea = ({ technique, areas }: IslandsStep) => areas[technique === 'room' ? 0 : 1];
 
 /** What makes this step difficult, apart from how many others there are. */
 export function rateStep(progress: Progress, step: IslandsStep): Parts {
-  const { layout, sizes } = progress;
-  const { technique, areas, besides, filled, crossed, choices } = step;
-  const parts = [{ reason: technique as string, value: base[technique] }];
-  const add = (reason: string, value: number) => {
-    if (value > 0) parts.push({ reason, value });
+  const { layout, known, sizes, shown } = progress;
+  const area = mainArea(step);
+  const other = otherArea(step);
+  const cells = layout.cellsOf[area]!;
+  const open = Math.max(1, countOpen(progress, area));
+  const inside = cells.filter((cell) => known[cell] === true).length;
+  const left = listSizes(sizes[area]!);
+  const isFinished = (each: number) => countOpen(progress, each) === 0;
+  const count = (isIt: (each: number) => boolean) => step.besides.filter(isIt).length;
+
+  const values: Record<keyof typeof extra, number> = {
+    cells: Math.log2(open),
+    settled: Math.log2(cells.length / open),
+    neighbours: layout.besides[area]!.length,
+    moreSizes: Math.max(0, step.besides.length - 1),
+    hiddenSizes: count(
+      (each) => shown[each] === null && listSizes(sizes[each]!).length === 1 && !isFinished(each),
+    ),
+    finished: count(isFinished),
+    otherArea:
+      // A step that joins several areas only looks at one of them at a time.
+      other === undefined || step.technique === 'fit'
+        ? 0
+        : Math.log2(
+            Math.max(1, layout.cellsOf[other]!.filter((cell) => known[cell] !== false).length),
+          ),
+    started: inside > 0 ? 1 : 0,
+    fillsAll: left.length === 1 && left[0] === open + inside ? 1 : 0,
   };
-  if (technique !== 'twins' && technique !== 'pair') {
-    add('choices', extra.choices * Math.max(0, Math.log2(choices / 4)));
-    add('openSize', listSizes(sizes[areas[0]!]!).length > 1 ? extra.openSize : 0);
-  }
-  if (technique === 'twins' && areas.some((area) => layout.cellsOf[area]!.length > 2)) {
-    add('pastCrosses', extra.pastCrosses);
-  }
-  add('onlySize', filled.length + crossed.length === 0 ? extra.onlySize : 0);
-  add('moreNeighbours', extra.moreNeighbours * (besides.length - 1));
-  return parts;
+  return [
+    { reason: step.technique, value: base[step.technique] },
+    ...Object.entries(extra).flatMap(([reason, value]) => {
+      const times = values[reason as keyof typeof extra];
+      return times === 0 ? [] : [{ reason, value: value * times }];
+    }),
+  ];
 }
+
+/** Browsers can differ in the last digits, and a seed has to give the same puzzle in all of them. */
+const round = (value: number) => Math.round(value * 1e6) / 1e6;
+
+const difficultyOf = (progress: Progress, step: IslandsStep) => round(sum(rateStep(progress, step)));
 
 export interface Option {
   step: IslandsStep;
   difficulty: number;
 }
 
-/** Easiest first. The slower ones are only looked for if nothing easier is enough. */
-const tiers: { from: number; find: (progress: Progress, area: number) => IslandsStep[] }[] = [
-  { from: base.fit, find: findInArea },
-  { from: base.twins, find: findTwins },
-  { from: base.block, find: findBlocks },
-  { from: base.room, find: findRoom },
-  { from: base.pair, find: findPairs },
-];
+const finders = [findInArea, findTwins, findBlocks, findRoom, findPairs];
 
 /** What a step finds out, to tell which ones are different. */
-export const resultOf = ({ filled, crossed, sizes }: IslandsStep) =>
+const resultOf = ({ filled, crossed, sizes }: IslandsStep) =>
   `${filled} ${crossed} ${sizes.map(({ area, sizes: left }) => `${area}:${left}`)}`;
 
 /**
- * The steps that can be taken here, from the easiest up to `gap` harder than that, or than
- * `than` if it is given. Of those that find the same, only the easiest.
+ * All steps that can be taken here, from the easiest to the hardest. Of those that find the
+ * same, only the easiest.
  */
-export function findOptions(progress: Progress, gap: number, than = Infinity): Option[] {
+export function findOptions(progress: Progress): Option[] {
   const options = new Map<string, Option>();
-  let easiest = than;
-  for (const { from, find } of tiers) {
-    if (from > easiest + gap) break;
-    for (const area of progress.layout.cellsOf.keys()) {
-      for (const step of find(progress, area)) {
-        const difficulty = sum(rateStep(progress, step));
-        easiest = Math.min(easiest, difficulty);
-        const key = resultOf(step);
-        const same = options.get(key);
-        if (!same || difficulty < same.difficulty) options.set(key, { step, difficulty });
-      }
+  for (const area of progress.layout.cellsOf.keys()) {
+    if (countOpen(progress, area) === 0) continue;
+    for (const step of finders.flatMap((find) => find(progress, area))) {
+      const difficulty = difficultyOf(progress, step);
+      const key = resultOf(step);
+      const same = options.get(key);
+      if (!same || difficulty < same.difficulty) options.set(key, { step, difficulty });
     }
   }
-  return [...options.values()]
-    .filter(({ difficulty }) => difficulty <= easiest + gap)
-    .sort((a, b) => a.difficulty - b.difficulty);
+  return [...options.values()].sort((a, b) => a.difficulty - b.difficulty);
+}
+
+/** Options up to this much harder are shown as about as easy. */
+const halfAsFast = 1;
+
+/**
+ * Rates a step among the others that can be taken. Every one of them could be seen first, so
+ * each makes the wait shorter, and easy ones the most.
+ */
+function rateAmong(progress: Progress, { step, difficulty }: Option, options: Option[]) {
+  const chance = options.reduce((all, each) => all + 2 ** (difficulty - each.difficulty), 0);
+  const relief = round(Math.log2(Math.max(1, chance)));
+  return {
+    parts: rateStep(progress, step),
+    options: options.filter((each) => each.step !== step && each.difficulty <= difficulty + halfAsFast)
+      .length,
+    relief,
+    area: 0,
+    total: difficulty - relief,
+  };
 }
 
 /** Always takes the easiest step, until the goal is reached or nothing is left to find. */
 export function findRoute(
   start: Progress,
   isDone: (progress: Progress) => boolean = isSolved,
-): { steps: IslandsStep[]; end: Progress } {
-  const steps: IslandsStep[] = [];
+): { steps: Rated<IslandsStep>[]; end: Progress } {
+  const steps: Rated<IslandsStep>[] = [];
   let progress = start;
   while (!isDone(progress)) {
-    const easiest = findOptions(progress, 0)[0];
+    const options = findOptions(progress);
+    const easiest = options[0];
     if (!easiest) break;
-    steps.push(easiest.step);
+    steps.push({ ...easiest.step, rating: rateAmong(progress, easiest, options) });
     progress = advance(progress, easiest.step);
   }
   return { steps, end: progress };
 }
 
-/** Sums of the same parts can differ by this much. */
-const rounding = 1e-9;
-
-interface Limited {
-  step: IslandsStep;
+interface Limited<Step> {
+  step: Step;
   maxDifficulty: number;
 }
 
 /**
  * Leaves out the steps that a route can do without. Going backwards, each is dropped if those
- * after it still hold, without getting harder, and still reach the goal.
+ * after it still hold, without getting harder, and still reach the goal. Ratings stay as they
+ * were, among all that could be found on the way there.
  */
-export function pruneRoute(
+export function pruneRoute<Step extends IslandsStep>(
   start: Progress,
-  route: readonly IslandsStep[],
+  route: readonly Step[],
   isDone: (progress: Progress) => boolean = isSolved,
-): IslandsStep[] {
+): Step[] {
   const before: Progress[] = [];
   let progress = start;
-  const limited = route.map((step): Limited => {
+  const limited = route.map((step): Limited<Step> => {
     before.push(progress);
-    const maxDifficulty = sum(rateStep(progress, step));
+    const maxDifficulty = difficultyOf(progress, step);
     progress = advance(progress, step);
     return { step, maxDifficulty };
   });
-  let kept: Limited[] = [];
+  let kept: Limited<Step>[] = [];
   for (let index = route.length - 1; index >= 0; index--) {
     if (!replay(before[index]!, kept, isDone)) kept = [limited[index]!, ...kept];
   }
@@ -153,12 +204,12 @@ export function pruneRoute(
 }
 
 /** Takes these steps again from another position. Null if they no longer reach the goal. */
-function replay(
+function replay<Step extends IslandsStep>(
   from: Progress,
-  steps: readonly Limited[],
+  steps: readonly Limited<Step>[],
   isDone: (progress: Progress) => boolean,
-): IslandsStep[] | null {
-  const taken: IslandsStep[] = [];
+): Step[] | null {
+  const taken: Step[] = [];
   let progress = from;
   for (const { step, maxDifficulty } of steps) {
     if (isDone(progress)) break;
@@ -166,10 +217,10 @@ function replay(
     const found = findAgain(progress, step).find(
       (each) =>
         covers(progress, each, step) &&
-        sum(rateStep(progress, each)) <= maxDifficulty + rounding,
+        difficultyOf(progress, each) <= maxDifficulty,
     );
     if (!found) return null;
-    taken.push(found);
+    taken.push({ ...step, ...found });
     progress = advance(progress, found);
   }
   return isDone(progress) ? taken : null;
@@ -188,8 +239,7 @@ function covers({ known, sizes }: Progress, found: IslandsStep, step: IslandsSte
   );
 }
 
-function findAgain(progress: Progress, { technique, areas }: IslandsStep): IslandsStep[] {
-  const area = areas[technique === 'room' ? 1 : 0]!;
+function findAgain(progress: Progress, step: IslandsStep): IslandsStep[] {
   const find = {
     fit: findInArea,
     differ: findInArea,
@@ -197,16 +247,19 @@ function findAgain(progress: Progress, { technique, areas }: IslandsStep): Islan
     block: findBlocks,
     room: findRoom,
     pair: findPairs,
-  }[technique];
-  return find(progress, area);
+  }[step.technique];
+  return find(progress, mainArea(step));
 }
 
 /**
  * Areas that only need a look at themselves, one after the other, become one step as long as
  * none of them needs what another one shows. Taken apart they would fill many pages.
  */
-export function joinFits(start: Progress, route: readonly IslandsStep[]): IslandsStep[] {
-  const joined: IslandsStep[] = [];
+export function joinFits(
+  start: Progress,
+  route: readonly Rated<IslandsStep>[],
+): Rated<IslandsStep>[] {
+  const joined: Rated<IslandsStep>[] = [];
   let progress = start;
   let before = start;
   for (const step of route) {
@@ -216,9 +269,8 @@ export function joinFits(start: Progress, route: readonly IslandsStep[]): Island
         ? findInArea(before, step.areas[0]!).find((each) => covers(progress, each, step))
         : undefined;
     if (last && again?.technique === 'fit') {
-      const [harder, easier] = [last, again].sort(
-        (a, b) => sum(rateStep(before, b)) - sum(rateStep(before, a)),
-      ) as [IslandsStep, IslandsStep];
+      // The one that takes longest to find is the first, and the one that counts.
+      const [harder, easier] = last.rating.total < step.rating.total ? [step, last] : [last, step];
       joined[joined.length - 1] = {
         ...harder,
         areas: [...new Set([...harder.areas, ...easier.areas])],
@@ -235,41 +287,31 @@ export function joinFits(start: Progress, route: readonly IslandsStep[]): Island
   return joined;
 }
 
-export function rateRoute(start: Progress, route: readonly IslandsStep[]): Rated<IslandsStep>[] {
-  let progress = start;
-  return route.map((step) => {
-    const parts = rateStep(progress, step);
-    const difficulty = sum(parts);
-    const others = findOptions(progress, maxGap, difficulty).filter(
-      (option) => resultOf(option.step) !== resultOf(step) && isUseful(progress, option.step),
-    );
-    const open = progress.known.filter((each) => each === null).length;
-    const rest = relieveBy(others.map((option) => option.difficulty - difficulty), open);
-    progress = advance(progress, step);
-    return { ...step, rating: { parts, ...rest, total: difficulty - rest.relief - rest.area } };
+/** How many points a step has that usually takes a second to find. */
+const oneSecond = 3.15;
+/** A wait that is long enough to feel stuck, in seconds. */
+const longWait = 20;
+/** How much luck there is: the higher, the more often a step takes far longer than usual. */
+const spread = 0.6;
+
+/** How likely it is that finding a step with these points takes a long time. */
+const chanceOfWait = (points: number) =>
+  round((1 + (spread * longWait) / 2 ** (points - oneSecond)) ** (-1 / spread));
+
+/**
+ * How often to expect a long wait. Easy steps hardly add to it, no matter how many there are:
+ * a puzzle that only takes long isn't difficult.
+ */
+export function scoreRoute(route: readonly Rated<IslandsStep>[]): Score {
+  const order = route.map((_, step) => step);
+  order.sort((a, b) => route[a]!.rating.total - route[b]!.rating.total);
+  let total = 0;
+  const build = order.map((step) => {
+    total = round(total + chanceOfWait(route[step]!.rating.total));
+    return { step, after: total };
   });
+  return { total, build };
 }
-
-/** Whether a step fills a cell, settles a size, or makes that possible right after it. */
-function isUseful(progress: Progress, step: IslandsStep): boolean {
-  if (step.filled.length + step.sizes.length > 0) return true;
-  const { areaOf } = progress.layout;
-  const areas = new Set(step.crossed.map((cell) => areaOf[cell]!));
-  const count = (at: Progress) =>
-    [...areas].reduce(
-      (all, area) =>
-        all +
-        findInArea(at, area).reduce(
-          (found, { filled, sizes }) => found + filled.length + sizes.length,
-          0,
-        ),
-      0,
-    );
-  return count(advance(progress, step)) > count(progress);
-}
-
-export const scoreRoute = (route: readonly Rated<IslandsStep>[]): Score =>
-  addUp(route.map(({ technique, rating }) => ({ kind: technique, difficulty: rating.total })));
 
 export function begin(puzzle: IslandsPuzzle): Progress {
   const progress = startProgress(puzzle);

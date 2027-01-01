@@ -1,6 +1,6 @@
 import { edgeNeighbours, isConnected } from '../cells';
 import { createRng, type Rng } from '../random';
-import { countDemanding } from './explain';
+import { expectWaits } from './explain';
 import {
   countCells,
   createLayout,
@@ -25,8 +25,14 @@ const maxChanges = (size: number) => (size > 10 ? 2500 : 600);
 /** Around 60 on the largest board, so this is never reached. */
 const maxAttempts = 2000;
 
-/** How many times to hide the numbers of one board before making another. */
-const maxHidings = 6;
+/**
+ * How many times to change a board to get a harder one, and after how many in a row that didn't
+ * help to start again with another.
+ */
+const maxTries = 60;
+const patience = 15;
+/** How many cells to change each time. */
+const changesPerTry = 3;
 
 /** What solving a puzzle may take. */
 type Solve = (layout: Layout, numbers: readonly (number | null)[]) => Known[] | null;
@@ -34,17 +40,19 @@ type Solve = (layout: Layout, numbers: readonly (number | null)[]) => Known[] | 
 /** Looks at two areas together only where single ones don't lead on. */
 const solveHard: Solve = (layout, numbers) => solveByComparing(layout, numbers)?.known ?? null;
 
-/**
- * How many demanding steps a hard puzzle takes, at least. In recorded solves these made boards
- * slow, while other ways of comparing two areas hardly did. About half of the boards that need
- * areas to be compared at all have this many.
- */
-const minDemanding = (size: number) => size / 2 - 3;
-
 /** A board that follows the rules, but may have other solutions. */
 interface Board {
   areas: number[];
   filled: boolean[];
+}
+
+/** What kind of puzzle to make. */
+export interface Wanted {
+  size: number;
+  /** Whether solving it may take looking at two areas together. */
+  isHard: boolean;
+  /** The lowest and highest score that it can have. Without these, any will do. */
+  scores?: readonly [lowest: number, highest: number] | undefined;
 }
 
 /**
@@ -52,11 +60,10 @@ interface Board {
  * until it can be solved with all numbers given, and then hides those that aren't needed.
  */
 export function generatePuzzle(
-  { size, isHard }: { size: number; isHard: boolean },
+  { size, isHard, scores }: Wanted,
   seed: string,
-  version: number,
 ): IslandsPuzzle {
-  const rng = createRng(`islands/${version}/${isHard ? 'hard-' : ''}${size}/${seed}`);
+  const rng = createRng(seed);
   const solve = isHard ? solveHard : solveByAreas;
   const cache: IslandCache = new Map();
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -64,19 +71,101 @@ export function generatePuzzle(
     const filled = areas && placeIslands(createLayout(size, areas, cache), rng);
     const board = filled && makeUnique(size, { areas, filled }, solve, cache, rng);
     if (!board) continue;
-    const layout = createLayout(size, board.areas, cache);
-    // Which numbers are hidden matters as much as the board, and is much quicker to try again.
-    for (let hiding = 0; hiding < (isHard ? maxHidings : 1); hiding++) {
-      const puzzle = {
-        size,
-        areas: board.areas,
-        numbers: hideNumbers(layout, countIslands(board), solve, isHard, rng),
-        solution: board.filled.flatMap((each, cell) => (each ? [cell] : [])),
-      };
-      if (!isHard || countDemanding(puzzle) >= minDemanding(size)) return puzzle;
+    const puzzle = scores
+      ? aimFor(scores, size, board, solve, isHard, cache, rng)
+      : createPuzzle(size, board, solve, isHard, cache, rng);
+    if (puzzle) return puzzle;
+  }
+  throw new Error(`Seed ${seed} gives no islands`);
+}
+
+function createPuzzle(
+  size: number,
+  board: Board,
+  solve: Solve,
+  isHard: boolean,
+  cache: IslandCache,
+  rng: Rng,
+): IslandsPuzzle {
+  const layout = createLayout(size, board.areas, cache);
+  return {
+    size,
+    areas: board.areas,
+    numbers: hideNumbers(layout, countIslands(board), solve, isHard, rng),
+    solution: board.filled.flatMap((each, cell) => (each ? [cell] : [])),
+  };
+}
+
+/**
+ * Keeps changing a few cells of a board, and goes on from whatever gives the hardest puzzle,
+ * until one has a score in the range. That is many times faster than making new boards until
+ * one happens to fit, as most are easy. Returns null if it gets stuck.
+ */
+function aimFor(
+  scores: readonly [lowest: number, highest: number],
+  size: number,
+  start: Board,
+  solve: Solve,
+  isHard: boolean,
+  cache: IslandCache,
+  rng: Rng,
+): IslandsPuzzle | null {
+  let board = start;
+  let best = -1;
+  let idle = 0;
+  for (let attempt = 0; attempt < maxTries && idle < patience; attempt++) {
+    const next = attempt === 0 ? board : changeCells(size, board, solve, cache, rng);
+    const puzzle = createPuzzle(size, next, solve, isHard, cache, rng);
+    const score = expectWaits(puzzle);
+    idle++;
+    if (score >= scores[0]) {
+      if (showUntil(puzzle, countIslands(next), scores, rng)) return puzzle;
+    } else if (score > best) {
+      board = next;
+      best = score;
+      idle = 0;
     }
   }
-  throw new Error(`Seed ${seed} gives no ${size}×${size} islands`);
+  return null;
+}
+
+/** Changes some cells at random, where the board can still be solved with all numbers given. */
+function changeCells(
+  size: number,
+  start: Board,
+  solve: Solve,
+  cache: IslandCache,
+  rng: Rng,
+): Board {
+  let board = start;
+  // Most changes break a rule or leave cells open, so this can end with fewer.
+  for (let attempt = 0, made = 0; attempt < 60 && made < changesPerTry; attempt++) {
+    const changed = changeCell(size, board, rng.int(size * size), rng);
+    if (!changed) continue;
+    const known = solve(createLayout(size, changed.areas, cache), countIslands(changed))!;
+    if (known.includes(null)) continue;
+    board = changed;
+    made++;
+  }
+  return board;
+}
+
+/** Shows numbers again while the puzzle is too hard. Returns whether its score ends up right. */
+function showUntil(
+  puzzle: IslandsPuzzle,
+  sizes: readonly number[],
+  [lowest, highest]: readonly [number, number],
+  rng: Rng,
+): boolean {
+  const hidden = puzzle.numbers.flatMap((number, area) => (number === null ? [area] : []));
+  const order = rng.shuffle(hidden);
+  for (;;) {
+    const score = expectWaits(puzzle);
+    if (score <= highest) return score >= lowest;
+    const area = order.pop();
+    if (area === undefined) return false;
+    puzzle.numbers[area] = sizes[area]!;
+  }
 }
 
 /** Divides the grid into areas of random sizes. Returns null if some cells or areas are left over. */
@@ -199,22 +288,27 @@ function makeUnique(
     if (change === maxChanges(size)) return null;
     const near = rng.pick(open);
     const cell = rng.int(3) > 0 ? near : rng.pick(edgeNeighbours(size, near));
-    const from = board.areas[cell]!;
-    const to = rng.pick([from, ...edgeNeighbours(size, cell).map((next) => board.areas[next]!)]);
-    const isFilled = rng.int(2) === 1;
-    if (to === from && isFilled === board.filled[cell]) continue;
-
-    const changed = {
-      areas: board.areas.with(cell, to),
-      filled: board.filled.with(cell, isFilled),
-    };
-    if (!followsRules(size, changed, [from, to])) continue;
+    const changed = changeCell(size, board, cell, rng);
+    if (!changed) continue;
     const stillOpen = findOpen(changed);
     if (stillOpen.length > open.length) continue;
     board = changed;
     open = stillOpen;
   }
   return board;
+}
+
+/** Gives a cell another area, fills or empties it, or both. Null if that breaks a rule. */
+function changeCell(size: number, board: Board, cell: number, rng: Rng): Board | null {
+  const from = board.areas[cell]!;
+  const to = rng.pick([from, ...edgeNeighbours(size, cell).map((next) => board.areas[next]!)]);
+  const isFilled = rng.int(2) === 1;
+  if (to === from && isFilled === board.filled[cell]) return null;
+  const changed = {
+    areas: board.areas.with(cell, to),
+    filled: board.filled.with(cell, isFilled),
+  };
+  return followsRules(size, changed, [from, to]) ? changed : null;
 }
 
 /** Whether a board is still right after something changed in these areas. */

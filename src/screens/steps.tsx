@@ -221,8 +221,7 @@ function ScoreTable({ pages, score, difficultyText, onSelect }: ScoreTableProps)
     <details class="score">
       <summary>How the easiest route adds up</summary>
       <p class="muted footnote">
-        Its steps, from the easiest to the hardest. Each raises the total to at least its own
-        points, and then a little further. {difficultyText}
+        Its steps, from the easiest to the hardest. {difficultyText}
       </p>
       <table>
         <thead>

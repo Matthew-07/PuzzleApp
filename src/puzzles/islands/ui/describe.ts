@@ -15,11 +15,15 @@ const names: Record<Technique, string> = {
 export const nameStep = ({ technique }: IslandsStep) => names[technique];
 
 const reasons: Record<string, string> = {
-  choices: 'many possible islands',
-  openSize: 'its size is open',
-  onlySize: 'only shows a size',
-  moreNeighbours: 'more neighbours',
-  pastCrosses: 'relies on crossed-out cells',
+  cells: 'open cells',
+  settled: 'settled cells',
+  neighbours: 'areas around it',
+  moreSizes: 'more than one size needed',
+  hiddenSizes: 'a size that isn’t on the board',
+  finished: 'finished neighbour',
+  otherArea: 'open cells in the other area',
+  started: 'island begun',
+  fillsAll: 'fills all that is left',
 };
 
 export const describeRating = (rating: Rating) =>

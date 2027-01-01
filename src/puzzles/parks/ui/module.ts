@@ -38,6 +38,7 @@ export const parksModule: PuzzleModule<
     createPages,
     StepView: ParksStepView,
     difficultyText:
+      'Each raises the total to at least its own points, and then a little further. ' +
       'The puzzle’s difficulty is the average total over many routes that people could take, ' +
       'on a scale from 0 to about 10.',
     movesBefore: ({ crosses, pieces }) => [
