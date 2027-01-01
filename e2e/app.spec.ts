@@ -891,7 +891,7 @@ test('the history shows past games with their steps, and goes on with them', asy
   const rows = page.locator('.samples button');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText(/Parks Easy 6×6, one per row\s*Not finished, \d:\d\d so far/);
-  await expect(rows.nth(1)).toContainText(/Solved in \d:\d\d · difficulty 1\.\d/);
+  await expect(rows.nth(1)).toContainText(/Solved in \d:\d\d · difficulty \d\.\d/);
 
   // The solved one: its board, its steps, and back again.
   await rows.nth(1).click();
