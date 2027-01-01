@@ -11,12 +11,14 @@ import {
 } from '../src/puzzles/galaxies/dots';
 import {
   addOpposites,
+  findCertain,
   findImplied,
   findJoined,
   findRegions,
   hasLooseBorders,
   isGalaxy,
   pickColours,
+  type Board,
 } from '../src/puzzles/galaxies/play';
 import { solve } from '../src/puzzles/galaxies/solve';
 import { createRng } from '../src/puzzles/random';
@@ -274,7 +276,7 @@ describe('playing', () => {
   });
 
   it('mirrors the outside of the board and borders beside cells that belong to a dot', () => {
-    const implied = (state = start) => sorted([...findImplied(puzzle, state.marks)]);
+    const implied = (state = start) => sorted([...findImplied(puzzle, state.marks).keys()]);
     // Below the pair at the top, on both sides of the single cell, and above the last row's middle.
     expect(implied()).toEqual(sorted([right(1), 3, 4, 5, 7]));
     // Joining the first cell of the last row to its dot brings the borders above the whole row.
@@ -285,7 +287,54 @@ describe('playing', () => {
     expect(implied(mark(puzzle.solution, 'filled'))).toEqual([]);
   });
 
-  it('only mirrors to where the solution has a border', () => {
+  it('knows whose a cell is once borders and other galaxies leave it one way out', () => {
+    // A dot in the middle of each end of the second row, and one in the middle of the board.
+    const row: Board = { size: 5, dots: [{ x: 5, y: 5 }, { x: 1, y: 5 }, { x: 9, y: 5 }] };
+    const edge = (cell: number, side: 0 | 1 | 2 | 3) => edgesOfCell(5, cell)[side];
+    const draw = (borders: number[], crosses: number[] = []) => {
+      const marks = new Array<FillMark>(countEdges(5)).fill('empty');
+      for (const each of borders) marks[each] = 'filled';
+      for (const each of crosses) marks[each] = 'cross';
+      return marks;
+    };
+    expect(findCertain(row, draw([]))[11]).toBeNull();
+    // The cell to the left of the middle can only go on to the right, and so can its opposite.
+    const closed = [edge(11, 0), edge(11, 2), edge(11, 3)];
+    const owners = findCertain(row, draw(closed));
+    expect([owners[11], owners[13], owners[6]]).toEqual([0, 0, null]);
+    expect(findImplied(row, draw(closed))).toEqual(
+      new Map([edge(13, 0), edge(13, 1), edge(13, 2)].map((each) => [each, 'filled'])),
+    );
+    // One side less, and it could belong to another dot.
+    expect(findImplied(row, draw(closed.slice(1))).has(edge(13, 2))).toBe(false);
+    // Two cells that a cross joins, which only then turn out to belong to the middle.
+    const pair = [edge(6, 0), edge(6, 1), edge(6, 3), edge(11, 3)];
+    const open = findImplied(row, draw(pair, [edge(11, 0)]));
+    expect([edge(13, 2), edge(18, 2)].some((each) => open.has(each))).toBe(false);
+    const both = findImplied(row, draw([...pair, edge(11, 2)], [edge(11, 0)]));
+    expect(both.get(edge(13, 2))).toBe('cross');
+    expect(both.get(edge(18, 2))).toBe('filled');
+  });
+
+  it('mirrors crosses that were there before the cell was known to belong to a dot', () => {
+    // Dots in the middle and above it at the top. Everything else could belong to either.
+    const board: Board = { size: 5, dots: [{ x: 5, y: 5 }, { x: 5, y: 1 }] };
+    const marks = new Array<FillMark>(countEdges(5)).fill('empty');
+    const opposite = edgesOfCell(5, 18)[0];
+    marks[edgesOfCell(5, 6)[2]] = 'cross';
+    expect(findImplied(board, marks).has(opposite)).toBe(false);
+    marks[edgesOfCell(5, 11)[1]] = 'cross';
+    expect(findImplied(board, marks).get(opposite)).toBe('cross');
+  });
+
+  it('draws nothing more in a part that is already wrong', () => {
+    // The dot of the last row with the cell above its end, cut off from everything else.
+    const uneven = mark([5, 6, 7, right(4)], 'filled');
+    const own = findCertain(puzzle, uneven.marks);
+    expect(own[5]).toBeNull();
+  });
+
+  it('only mirrors to what the solution has too', () => {
     let [found, atStart] = [0, 0];
     for (let index = 0; index < 60; index++) {
       const { id } = galaxies.variants[index % 3]!;
@@ -300,8 +349,8 @@ describe('playing', () => {
           const as = borders.has(edge) ? 'filled' : 'cross';
           state = galaxies.applyMove(random, state, { edges: [edge], mark: as });
         }
-        for (const edge of findImplied(random, state.marks)) {
-          expect(borders.has(edge)).toBe(true);
+        for (const [edge, as] of findImplied(random, state.marks)) {
+          expect(as).toBe(borders.has(edge) ? 'filled' : 'cross');
           found++;
         }
       }

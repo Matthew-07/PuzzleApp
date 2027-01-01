@@ -12,10 +12,11 @@ export interface Group {
   dots: number[];
 }
 
-type Board = Pick<GalaxiesPuzzle, 'size' | 'dots'>;
+export type Board = Pick<GalaxiesPuzzle, 'size' | 'dots'>;
 
 /** Puts cells together where the edge between them lets them. */
 function groupCells({ size, dots }: Board, joins: (edge: number) => boolean): Group[] {
+  const centres = dots.map((dot) => cellsAtDot(size, dot)[0]!);
   const seen = new Set<number>();
   const groups: Group[] = [];
   for (let start = 0; start < size * size; start++) {
@@ -27,7 +28,7 @@ function groupCells({ size, dots }: Board, joins: (edge: number) => boolean): Gr
       }
     }
     for (const cell of cells) seen.add(cell);
-    const own = [...dots.keys()].filter((dot) => cells.has(cellsAtDot(size, dots[dot]!)[0]!));
+    const own = [...dots.keys()].filter((dot) => cells.has(centres[dot]!));
     groups.push({ cells: [...cells].sort((a, b) => a - b), dots: own });
   }
   return groups;
@@ -39,8 +40,14 @@ export const findRegions = (board: Board, marks: Marks): Group[] =>
 
 /** The cells that crosses join, and those that are on the same dot. */
 export function findJoined(board: Board, marks: Marks): Group[] {
-  const openEdges = findOpenEdges(board.size, board.dots);
-  return groupCells(board, (edge) => marks[edge] === 'cross' || !openEdges.has(edge));
+  const atDots = new Map(
+    board.dots.flatMap((dot, index) => cellsAtDot(board.size, dot).map((cell) => [cell, index])),
+  );
+  const isInDot = (edge: number) => {
+    const [a, b] = cellsOfEdge(board.size, edge).map((cell) => atDots.get(cell ?? -1));
+    return a !== undefined && a === b;
+  };
+  return groupCells(board, (edge) => marks[edge] === 'cross' || isInDot(edge));
 }
 
 /** The cells whose opposite isn't in the same region. */
@@ -107,23 +114,71 @@ export function addOpposites(puzzle: GalaxiesPuzzle, marks: Marks, move: EdgeMov
 }
 
 /**
- * The edges without a mark that must have a border, because the opposite edge of the same galaxy
- * has one or is on the outside of the board. This also finds those that follow from others here.
+ * For each cell, the dot it must belong to as far as the marks show, without trying shapes. On top
+ * of those that crosses join, these are cells that borders and the cells of other dots cut off
+ * from every dot but one, and the cells opposite them.
  */
-export function findImplied({ size, dots }: Board, marks: Marks): Set<number> {
+export function findCertain(board: Board, marks: Marks): (number | null)[] {
+  const { size, dots } = board;
+  const owners = findOwners(board, marks);
+  // A part that is already wrong is pointed out, and says nothing about its cells.
+  const wrong = new Set(
+    findRegions(board, marks)
+      .filter((region) => region.dots.length < 2 && !isGalaxy(board, region))
+      .flatMap(({ cells }) => cells),
+  );
+  const isOpen = (edge: number) =>
+    marks[edge] !== 'filled' && cellsOfEdge(size, edge).every((cell) => cell !== null);
+  for (let isNew = true; isNew; ) {
+    isNew = false;
+    const isUnknown = (edge: number) =>
+      isOpen(edge) && cellsOfEdge(size, edge).every((cell) => owners[cell!] === null);
+    for (const { cells, dots: own } of groupCells(board, isUnknown)) {
+      if (owners[cells[0]!] !== null || wrong.has(cells[0]!)) continue;
+      const beside = cells
+        .flatMap((cell) => edgesOfCell(size, cell).filter(isOpen))
+        .flatMap((edge) => cellsOfEdge(size, edge).map((cell) => owners[cell!]!));
+      const [dot, ...others] = new Set([...own, ...beside.filter((owner) => owner !== null)]);
+      if (dot === undefined || others.length > 0) continue;
+      for (const cell of cells) {
+        owners[cell] = dot;
+        const opposite = oppositeCell(size, dots[dot]!, cell);
+        if (opposite !== null) owners[opposite] ??= dot;
+      }
+      isNew = true;
+    }
+  }
+  return owners;
+}
+
+/**
+ * The marks that empty edges must have, because the opposite edge of the same galaxy has one or is
+ * on the outside of the board. This also finds those that follow from others here.
+ */
+export function findImplied(board: Board, marks: Marks): Map<number, FillMark> {
+  const { size, dots } = board;
   const openEdges = findOpenEdges(size, dots);
-  const owners = findOwners({ size, dots }, marks);
-  const implied = new Set<number>();
-  const isBorder = (edge: number) =>
-    marks[edge] === 'filled' || cellsOfEdge(size, edge).includes(null);
-  const borders = new Set([...marks.keys()].filter(isBorder));
-  for (const edge of borders) {
-    for (const cell of cellsOfEdge(size, edge)) {
-      const owner = cell === null ? null : owners[cell]!;
-      const opposite = owner === null ? null : oppositeEdge(size, dots[owner]!, edge);
-      if (opposite === null || !openEdges.has(opposite) || marks[opposite] !== 'empty') continue;
-      implied.add(opposite);
-      borders.add(opposite);
+  const implied = new Map<number, FillMark>();
+  const all = marks.map((mark, edge) =>
+    cellsOfEdge(size, edge).includes(null) ? 'filled' : mark,
+  );
+  for (let isNew = true; isNew; ) {
+    isNew = false;
+    const owners = findCertain(board, all);
+    for (const [edge, mark] of all.entries()) {
+      if (mark === 'empty') continue;
+      for (const cell of cellsOfEdge(size, edge)) {
+        const owner = cell === null ? null : owners[cell]!;
+        if (owner === null) continue;
+        const dot = dots[owner]!;
+        const opposite = oppositeEdge(size, dot, edge);
+        if (opposite === null || !openEdges.has(opposite) || all[opposite] !== 'empty') continue;
+        // Otherwise something is wrong already.
+        if (owners[oppositeCell(size, dot, cell!) ?? -1] !== owner) continue;
+        implied.set(opposite, mark);
+        all[opposite] = mark;
+        isNew = true;
+      }
     }
   }
   return implied;

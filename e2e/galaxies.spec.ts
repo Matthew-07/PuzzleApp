@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { cellsOfEdge, countEdges, edgesOfCell, placeOfEdge } from '../src/puzzles/edges';
 import type { FillMark } from '../src/puzzles/filling';
 import { cellsAtDot, findOpenEdges, oppositeEdge } from '../src/puzzles/galaxies/dots';
-import { findImplied } from '../src/puzzles/galaxies/play';
+import { addOpposites, findImplied } from '../src/puzzles/galaxies/play';
 
 interface SavedGame {
   puzzle: { size: number; dots: { x: number; y: number }[]; solution: number[] };
@@ -114,7 +114,7 @@ test('opposite borders come along only with automatic marks', async ({ page }) =
     await expect(page.locator('.board-input')).toBeVisible();
   };
   const none = new Array<FillMark>(countEdges(size)).fill('empty');
-  const implied = findImplied(puzzle, none);
+  const implied = new Set(findImplied(puzzle, none).keys());
   expect(implied.size).toBeGreaterThan(0);
   // An edge beside a dot where the opposite edge can have a border too.
   const isFree = (edge: number | null) => edge !== null && open.has(edge) && !implied.has(edge);
@@ -163,4 +163,34 @@ test('crosses give cells the colour of their dot', async ({ page }) => {
   await tap(edge);
   await expect(page.locator('.edge-cross')).toHaveCount(1);
   await expect(page.locator('.galaxy-begun')).toHaveCount(1);
+});
+
+test('marks that are already there are mirrored once their cell turns out to belong to a dot', async ({
+  page,
+}) => {
+  const { puzzle, tap, line, open } = await start(page);
+  const { size, dots, solution } = puzzle;
+  await page.goto('/#/settings');
+  await page.getByText('Automatic marks').click();
+  await page.goto('/#/play/galaxies');
+  await expect(page.locator('.board-input')).toBeVisible();
+
+  // Solving it edge by edge, until one brings along a mark that isn't opposite itself.
+  const marks = new Array<FillMark>(countEdges(size)).fill('empty');
+  const isShown = (edge: number) => page.locator(`.edge-line[data-edge="${edge}"]`).count();
+  for (const edge of solution.filter((each) => open.has(each))) {
+    const before = findImplied(puzzle, marks);
+    if (marks[edge] !== 'empty' || before.has(edge)) continue;
+    const { edges } = addOpposites(puzzle, marks, { edges: [edge], mark: 'filled' });
+    for (const each of edges) marks[each] = 'filled';
+    await tap(edge);
+    await expect(line(edge)).toBeAttached();
+    const coming = [...findImplied(puzzle, marks)].filter(([each]) => !before.has(each));
+    if (coming.length === 0) continue;
+    for (const [each] of coming) expect(await isShown(each)).toBe(1);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    for (const [each] of coming) await expect(line(each)).toHaveCount(0);
+    return;
+  }
+  expect(dots).toEqual([]);
 });

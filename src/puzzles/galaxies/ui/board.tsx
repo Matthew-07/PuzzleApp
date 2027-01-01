@@ -23,7 +23,11 @@ import {
 import type { GalaxiesMove, GalaxiesPuzzle, GalaxiesState } from '../types';
 import './board.css';
 
-const nothing: ReadonlySet<number> = new Set();
+const nothing: ReadonlyMap<number, FillMark> = new Map();
+
+/** The marks with the automatic ones, which are only on empty edges. */
+const addAutomatic = (marks: readonly FillMark[], automatic: ReadonlyMap<number, FillMark>) =>
+  automatic.size > 0 ? marks.map((mark, edge) => automatic.get(edge) ?? mark) : marks;
 
 export function GalaxiesBoard({
   puzzle,
@@ -42,13 +46,15 @@ export function GalaxiesBoard({
   const openEdges = useMemo(() => findOpenEdges(size, dots), [puzzle]);
   const findAutomatic = (marks: readonly FillMark[]) =>
     autoCross ? findImplied(puzzle, marks) : nothing;
-  /** Automatic borders. They aren't in the state, so they go when what they follow from does. */
+  /** Automatic marks. They aren't in the state, so they go when what they follow from does. */
   const settled = useMemo(() => findAutomatic(state.marks), [puzzle, state, autoCross]);
 
   function move(next: GalaxiesMove, joinsLast: boolean): void {
     onMove(next, joinsLast);
     const own = paint(state.marks, next.edges, next.mark);
-    const missing = [...findAutomatic(own)];
+    const missing = [...findAutomatic(own)].flatMap(([edge, mark]) =>
+      mark === 'filled' ? [edge] : [],
+    );
     // The last borders can be automatic ones, but only the state counts for being solved.
     if (missing.length > 0 && drawing.isComplete(puzzle, { marks: paint(own, missing, 'filled') })) {
       onMove({ edges: missing, mark: 'filled' }, false);
@@ -58,7 +64,7 @@ export function GalaxiesBoard({
   const draw = useEdges({
     puzzle,
     marks: state.marks,
-    rules: { ruledOut: () => nothing, crossesFirst: false },
+    rules: { ruledOut: () => new Set(), crossesFirst: false },
     canMark: (edge) => openEdges.has(edge) && !settled.has(edge),
     alsoMark: autoCross ? (move) => addOpposites(puzzle, state.marks, move) : undefined,
     locked,
@@ -67,7 +73,7 @@ export function GalaxiesBoard({
   });
   const automatic = useMemo(() => findAutomatic(draw.marks), [puzzle, draw.marks, autoCross]);
   const marks = useMemo(
-    () => paint(draw.marks, [...automatic], 'filled'),
+    () => addAutomatic(draw.marks, automatic),
     [draw.marks, automatic],
   );
   const { cursor, hideCursor, keys } = useEdgeCursor(size, locked, draw.tap);
@@ -93,7 +99,7 @@ export function GalaxiesBoard({
   const broken = useMemo(
     () =>
       settled.size > 0
-        ? findConflicts(puzzle, { marks: paint(state.marks, [...settled], 'filled') })
+        ? findConflicts(puzzle, { marks: [...addAutomatic(state.marks, settled)] })
         : conflicts,
     [puzzle, state, settled, conflicts],
   );
@@ -147,7 +153,7 @@ export function GalaxiesBoard({
             <EdgeMarks
               size={size}
               marks={marks}
-              automatic={nothing}
+              automatic={new Set()}
               touched={draw.touched}
               lookOf={lookOf}
             />
