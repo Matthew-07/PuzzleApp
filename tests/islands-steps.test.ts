@@ -4,8 +4,9 @@ import { islands, type IslandsMove, type IslandsPuzzle } from '../src/puzzles/is
 import { begin, findFrom, findOptions, findRoute, rateStep, reliefAmong, scoreRoute } from '../src/puzzles/islands/rate';
 import { createFinder, expectWaits } from '../src/puzzles/islands/routes';
 import { advance, describeArea, isSolved, type IslandsStep, type Technique } from '../src/puzzles/islands/steps';
-import { createPages, movesBefore } from '../src/puzzles/islands/ui/pages';
-import { describeStep } from '../src/puzzles/islands/ui/describe';
+import { readBoard } from '../src/puzzles/islands/hint';
+import { createHintPage, createPages, movesBefore, movesFor } from '../src/puzzles/islands/ui/pages';
+import { askAbout, describeStep } from '../src/puzzles/islands/ui/describe';
 
 /** A board from rows of letters for the areas. The numbers go by letter, in order. */
 function board(rows: string[], numbers: (number | null)[]): IslandsPuzzle {
@@ -207,5 +208,36 @@ describe.each(islands.variants)('explaining $id', ({ id, size }) => {
     expect(islands.findMistakes(puzzle, state)).toEqual([]);
     const done = play(state, { cells: page.step.filled, mark: 'filled' });
     expect(filling.isComplete(puzzle, done)).toBe(true);
+  });
+
+  it('can be finished by following one hint at a time, from any position', () => {
+    for (const [index, puzzle] of puzzles.entries()) {
+      // Some of the solution is there already, in a pattern that no route would give.
+      const marks: IslandsMove = {
+        cells: puzzle.solution.filter((cell) => index % 2 && (cell * 7 + index) % 5 === 0),
+        mark: 'filled',
+      };
+      let state = islands.applyMove(puzzle, islands.initialState(puzzle), marks);
+      for (let step = islands.findHint(puzzle, state); step; step = islands.findHint(puzzle, state)) {
+        const page = createHintPage(puzzle, state, step);
+        expect(describeStep(page)).not.toMatch(/undefined|null|NaN| {2}| \.| ,/);
+        expect(askAbout(puzzle, page).question).toMatch(/^[A-Z][^_]*\?$/);
+        expect(askAbout(puzzle, page).question).not.toMatch(/undefined|null|NaN/);
+        expect(askAbout(puzzle, page).cells.length).toBeGreaterThan(0);
+        const before = state;
+        state = movesFor(page).reduce((from, move) => islands.applyMove(puzzle, from, move), state);
+        expect(state).not.toBe(before);
+        expect(islands.findMistakes(puzzle, state)).toEqual([]);
+      }
+      expect(islands.isComplete(puzzle, state)).toBe(true);
+    }
+  });
+
+  it('goes by the sizes that the player wrote down', () => {
+    // With four cells and no numbers, only the note says that the first area is full.
+    const puzzle = board(['aab', 'aac', 'ccc'], [null, null, null]);
+    const noted = islands.applyMove(puzzle, islands.initialState(puzzle), { area: 0, sizes: [4] });
+    const options = findOptions(readBoard(puzzle, noted)).map(({ step }) => step);
+    expect(options.find(({ areas }) => areas[0] === 0)).toMatchObject({ filled: [0, 1, 3, 4] });
   });
 });

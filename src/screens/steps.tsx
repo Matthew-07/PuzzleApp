@@ -164,6 +164,7 @@ export function Steps({ name, steps, past }: Props) {
             )}
           </p>
           <StepView puzzle={game.puzzle} page={page} />
+          <p class="step-text">{steps.describePage(game.puzzle, page)}</p>
           {page.rating && <p class="muted footnote">{page.ratingText}</p>}
           {index === pages.length - 1 && <p>That completes the puzzle.</p>}
           <button

@@ -60,6 +60,14 @@ export function explain(puzzleId: string, puzzle: unknown): Promise<Explanation<
   return main.ask({ type: 'explain', puzzleId, puzzle }) as Promise<Explanation<LogicStep>>;
 }
 
+export function findHint(
+  puzzleId: string,
+  puzzle: unknown,
+  state: unknown,
+): Promise<LogicStep | null> {
+  return main.ask({ type: 'hint', puzzleId, puzzle, state }) as Promise<LogicStep | null>;
+}
+
 export function score(puzzleId: string, puzzle: unknown): Promise<number> {
   return scoring.ask({ type: 'score', puzzleId, puzzle }) as Promise<number>;
 }

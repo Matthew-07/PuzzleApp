@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { choose } from './menu';
 
 test('Islands explains its steps, and goes on from one of them', async ({ page }) => {
   await page.goto('/#/new/islands');
@@ -12,7 +13,7 @@ test('Islands explains its steps, and goes on from one of them', async ({ page }
   await page.getByLabel('Seed').press('Enter');
   await expect(page.locator('.board-input')).toBeVisible();
 
-  await page.getByText('Show solving steps').click();
+  await choose(page, 'Solving steps');
   await expect(page.getByText(/^1 of \d+: /)).toBeVisible();
   await expect(page.locator('.footnote').first()).toHaveText(/^Difficulty \d\.\d/);
   // The shorter route comes first, and shows what becomes obvious along with a step.
@@ -43,6 +44,6 @@ test('Islands explains its steps, and goes on from one of them', async ({ page }
   await expect(page.locator('.board-input')).toBeVisible();
   await expect(marked).toHaveCount(given);
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
-  await page.getByText('Show solving steps').click();
+  await choose(page, 'Solving steps');
   await expect(page.getByText(heading)).toBeVisible();
 });

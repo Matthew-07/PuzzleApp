@@ -1,9 +1,10 @@
 import type { StepPage } from '../../module';
+import { readBoard } from '../hint';
 import { applyStep } from '../logic';
-import { findPlacements, placeRound, startProgress, tidyUp, type Placement } from '../progress';
+import { findPlacements, placeRound, startProgress, tidyUp, type Placement, type Progress } from '../progress';
 import { isDeduction } from '../prune';
 import type { Rating } from '../../types';
-import type { ParksPuzzle, ParksStep } from '../types';
+import type { ParksMove, ParksPuzzle, ParksState, ParksStep } from '../types';
 import { describeRating, nameStep } from './describe';
 
 /** One picture of the solution: a deduction, some placements, or both. */
@@ -33,39 +34,8 @@ export function createPages(
   const progress = startProgress(puzzle);
   const pages: ParksPage[] = [];
 
-  /** Applies the changes and adds a page that shows them. */
-  function addPage(
-    title: string,
-    step: (ParksStep & { rating?: Rating }) | null,
-    maxRounds: number,
-  ): void {
-    const pieces = [...progress.pieces];
-    const wasOpen = [...progress.open];
-    if (step) {
-      applyStep(progress, step);
-      tidyUp(progress);
-    }
-    const rounds: Placement[][] = [];
-    while (rounds.length < maxRounds) {
-      const round = findPlacements(progress);
-      if (round.length === 0) break;
-      placeRound(progress, round);
-      rounds.push(round);
-    }
-    const shown = new Set([...progress.pieces, ...(step?.eliminated ?? [])]);
-    pages.push({
-      title,
-      rating: step?.rating ?? null,
-      ratingText: step?.rating ? describeRating(step.rating) : '',
-      step,
-      pieces,
-      crosses: wasOpen.flatMap((open, cell) => (open || pieces.includes(cell) ? [] : [cell])),
-      rounds,
-      consequences: wasOpen.flatMap((open, cell) =>
-        open && !progress.open[cell] && !shown.has(cell) ? [cell] : [],
-      ),
-    });
-  }
+  const addPage = (title: string, step: (ParksStep & { rating?: Rating }) | null, maxRounds: number) =>
+    pages.push(turnPage(progress, title, step, maxRounds));
 
   const deductions = steps.filter(isDeduction);
   const addPlacements = () => {
@@ -79,3 +49,51 @@ export function createPages(
   if (findPlacements(progress).length > 0) addPage('Finishing', null, Infinity);
   return pages;
 }
+
+/** Applies the changes and returns a page that shows them. */
+function turnPage(
+  progress: Progress,
+  title: string,
+  step: (ParksStep & { rating?: Rating }) | null,
+  maxRounds: number,
+): ParksPage {
+  const pieces = [...progress.pieces];
+  const wasOpen = [...progress.open];
+  if (step) {
+    applyStep(progress, step);
+    tidyUp(progress);
+  }
+  const rounds: Placement[][] = [];
+  while (rounds.length < maxRounds) {
+    const round = findPlacements(progress);
+    if (round.length === 0) break;
+    placeRound(progress, round);
+    rounds.push(round);
+  }
+  const shown = new Set([...progress.pieces, ...(step?.eliminated ?? [])]);
+  return {
+    title,
+    rating: step?.rating ?? null,
+    ratingText: step?.rating ? describeRating(step.rating) : '',
+    step,
+    pieces,
+    crosses: wasOpen.flatMap((open, cell) => (open || pieces.includes(cell) ? [] : [cell])),
+    rounds,
+    consequences: wasOpen.flatMap((open, cell) =>
+      open && !progress.open[cell] && !shown.has(cell) ? [cell] : [],
+    ),
+  };
+}
+
+/** A step from what the player has on the board. */
+export const createHintPage = (
+  puzzle: ParksPuzzle,
+  state: ParksState,
+  step: ParksStep,
+): ParksPage =>
+  turnPage(readBoard(puzzle, state), isDeduction(step) ? nameStep(step) : 'Placing trees', step, 0);
+
+export const movesFor = ({ step }: ParksPage): ParksMove[] => [
+  { cells: step?.placed ?? [], mark: 'piece' },
+  { cells: step?.eliminated ?? [], mark: 'cross' },
+];

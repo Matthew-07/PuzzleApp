@@ -1,19 +1,19 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import {
-  nextStep,
   parks,
   type Group,
   type ParksPuzzle,
   type ParksStep,
 } from '../src/puzzles/parks';
-import { settle, startProgress } from '../src/puzzles/parks/progress';
+import { begin, settle, startProgress } from '../src/puzzles/parks/progress';
 import { sum } from '../src/puzzles/score';
 import { advance, rateStep } from '../src/puzzles/parks/score';
 import { gradePuzzle } from '../src/puzzles/parks/grade';
 import { gradedVariants } from '../src/puzzles/parks/graded';
 import { edgeNeighbours } from '../src/puzzles/cells';
 import { isDeduction, pruneSteps } from '../src/puzzles/parks/prune';
-import { createPages } from '../src/puzzles/parks/ui/pages';
+import { askAbout } from '../src/puzzles/parks/ui/describe';
+import { createHintPage, createPages, movesFor } from '../src/puzzles/parks/ui/pages';
 
 const requested = Number(process.env.PUZZLES_PER_VARIANT) || 0;
 const perVariant = requested || 10;
@@ -65,7 +65,7 @@ function checkPages(puzzle: ParksPuzzle, steps: ParksStep[]): void {
 
 /** Checks that the shorter solution is complete, sound, no harder, and can't be shortened. */
 function checkPruned(puzzle: ParksPuzzle, steps: ParksStep[]): void {
-  const pruned = pruneSteps(puzzle, steps);
+  const pruned = pruneSteps(begin(puzzle), steps);
   const deductions = steps.filter(isDeduction);
   expect(pruned.length).toBeLessThanOrEqual(deductions.length);
   const hardest = (list: ParksStep[], technique: string) =>
@@ -76,7 +76,7 @@ function checkPruned(puzzle: ParksPuzzle, steps: ParksStep[]): void {
     expect(hardest(pruned, technique)).toBeLessThanOrEqual(hardest(deductions, technique));
   }
   checkPages(puzzle, pruned);
-  expect(pruneSteps(puzzle, pruned)).toHaveLength(pruned.length);
+  expect(pruneSteps(begin(puzzle), pruned)).toHaveLength(pruned.length);
 }
 
 /** Checks that the pieces the inner groups still need are exactly those of the outer ones. */
@@ -229,9 +229,13 @@ export function testVariants(part: number, parts: number): void {
     it('can be finished by following one hint at a time', () => {
       const puzzle = parks.generate(variant.id, 'hints');
       let state = parks.initialState(puzzle);
-      for (let step = nextStep(puzzle, state); step; step = nextStep(puzzle, state)) {
-        state = parks.applyMove(puzzle, state, { cells: step.placed, mark: 'piece' });
-        state = parks.applyMove(puzzle, state, { cells: step.eliminated, mark: 'cross' });
+      for (let step = parks.findHint(puzzle, state); step; step = parks.findHint(puzzle, state)) {
+        const page = createHintPage(puzzle, state, step);
+        expect(askAbout(step)).toMatch(/^[A-Z].*\?$/);
+        expect(askAbout(step)).not.toMatch(/undefined|NaN|null|\s\s/);
+        const before = state;
+        state = movesFor(page).reduce((from, move) => parks.applyMove(puzzle, from, move), state);
+        expect(state).not.toBe(before);
       }
       expect(parks.isComplete(puzzle, state)).toBe(true);
       expect(parks.findMistakes(puzzle, state)).toEqual([]);

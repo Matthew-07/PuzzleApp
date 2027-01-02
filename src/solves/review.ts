@@ -1,4 +1,4 @@
-import { createGame, currentState, type Game } from '../game/game';
+import { applyMove, createGame, currentState, type Game } from '../game/game';
 import type { AnyPuzzleLogic } from '../puzzles/types';
 import type { Solve, SolveEvent } from './types';
 
@@ -38,7 +38,7 @@ export function findLongestPause(
   let longest: Pause | null = null;
   let [before, previous] = [0, -1];
   for (const [index, event] of events.entries()) {
-    if (event.type !== 'move' || logic.isNote(event.move)) continue;
+    if (event.type !== 'move' || event.isHint || logic.isNote(event.move)) continue;
     const duration = active[index]! - before;
     if (!longest || duration > longest.duration) longest = { duration, first: index, last: index };
     else if (longest.last === previous && duration < together) longest.last = index;
@@ -84,7 +84,7 @@ function replay(
       moves = moves.slice(0, position);
     }
     const before = states[position];
-    const after = logic.applyMove(puzzle, before, event.move);
+    const after = applyMove(logic, puzzle, before, event.move);
     if (after === before) continue;
     moves = [...moves.slice(0, position), event.move];
     position += 1;

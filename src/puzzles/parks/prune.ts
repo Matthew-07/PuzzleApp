@@ -7,7 +7,7 @@ import {
   isSolved,
   squeeze,
 } from './logic';
-import { copyProgress, settle, startProgress, type Progress, type RuleSet } from './progress';
+import { copyProgress, settle, type Progress } from './progress';
 import { sum } from '../score';
 import { rateStep } from './score';
 import { findInLines } from './squares';
@@ -29,12 +29,10 @@ export const isDeduction = ({ technique }: ParksStep) => !automatic.has(techniqu
  * after all if they stay within an `acceptable` difficulty.
  */
 export function pruneSteps(
-  puzzle: RuleSet,
+  start: Progress,
   steps: readonly ParksStep[],
   acceptable = 0,
 ): ParksStep[] {
-  const start = startProgress(puzzle);
-  settle(start);
   let current = steps.filter(isDeduction);
   // With fewer steps before it, a step can settle more cells itself, which can make
   // others redundant in turn.

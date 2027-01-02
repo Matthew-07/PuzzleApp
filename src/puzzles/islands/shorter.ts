@@ -26,23 +26,26 @@ const tolerance = 0.5;
  * How much harder it may be to find all that an area's neighbours tell about it, instead of a
  * part. In recorded solves, players nearly always did that in one go.
  */
-const finishing = 2;
+export const finishing = 2;
 /** But no more than this beyond the limit for other steps. */
 const leeway = 0.5;
 /** A step that is this many points harder has to find twice as much. */
 const pointsPerDoubling = 2;
 
+/** Whether the second step goes by more neighbours of the same area, and finds all that the first does. */
+export const isPartOf = (half: IslandsStep, whole: IslandsStep): boolean =>
+  half.technique === 'differ' &&
+  whole.technique === 'differ' &&
+  half.areas[0] === whole.areas[0] &&
+  half.besides.length < whole.besides.length &&
+  half.filled.every((cell) => whole.filled.includes(cell)) &&
+  half.crossed.every((cell) => whole.crossed.includes(cell)) &&
+  half.sizes.length <= whole.sizes.length;
+
 /** What can be taken, without steps that stop halfway through an area. */
 function leaveOutHalves(options: readonly Option[], hardest: number): Option[] {
   const isHalfOf = (half: Option, whole: Option) =>
-    half !== whole &&
-    half.step.technique === 'differ' &&
-    whole.step.technique === 'differ' &&
-    half.step.areas[0] === whole.step.areas[0] &&
-    half.step.besides.length < whole.step.besides.length &&
-    half.step.filled.every((cell) => whole.step.filled.includes(cell)) &&
-    half.step.crossed.every((cell) => whole.step.crossed.includes(cell)) &&
-    half.step.sizes.length <= whole.step.sizes.length &&
+    isPartOf(half.step, whole.step) &&
     whole.difficulty <= Math.min(half.difficulty + finishing, hardest + leeway);
   const isPossible = ({ difficulty }: Option) => difficulty <= hardest;
   return options.filter(

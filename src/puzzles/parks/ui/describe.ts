@@ -153,6 +153,7 @@ export function describePlacements(
 /** Explains a step in plain words, to read beside a board that shows its cells. */
 export function describeStep(step: ParksStep, size: number): string {
   const group = step.groups[0] ? nameGroup(step.groups[0]) : '';
+  const trees = step.placed.length === 1 ? 'tree' : 'trees';
   const place = (cell: number) => `row ${Math.floor(cell / size) + 1}, column ${(cell % size) + 1}`;
 
   switch (step.technique) {
@@ -190,13 +191,17 @@ export function describeStep(step: ParksStep, size: number): string {
         ? `A tree in a crossed cell would leave ${group} with cells too close together for the trees it needs.`
         : `A tree in a crossed cell would leave ${group} without room, given how full other rows, columns and regions are.`;
     case 'counting':
-      return step.containment
-        ? describeContainment(step.containment, step.counts[0]!.total)
-        : describeCount(step.counts[0]!);
+      return (
+        (step.containment
+          ? describeContainment(step.containment, step.counts[0]!.total)
+          : describeCount(step.counts[0]!)) +
+        (step.placed.length > 0 ? ` Every way that is left has the marked ${trees}.` : '')
+      );
     case 'squares':
       return (
         `${capital(nameGroups(step.groups))} need ${pieces(step.squares.length)} and their open ` +
-        `cells fit in ${step.squares.length} squares of 2×2, so each square has exactly one.`
+        `cells fit in ${step.squares.length} squares of 2×2, so each square has exactly one.` +
+        (step.placed.length > 0 ? ` Where only one cell of a square is open, that is its tree.` : '')
       );
     case 'linked':
       return (
@@ -213,5 +218,31 @@ export function describeStep(step: ParksStep, size: number): string {
         `That leaves ${nameGroup(contradiction)} without room.`
       );
     }
+  }
+}
+
+/** What to ask yourself to find a step, without giving it away. */
+export function askAbout(step: ParksStep): string {
+  const groups = nameGroups(step.groups);
+  const need = (which: Group[]) => `${which.length === 1 ? 'does' : 'do'} ${nameGroups(which)} need`;
+  switch (step.technique) {
+    case 'confinement':
+      return `What else do the open cells of ${groups} have in common?`;
+    case 'squeeze':
+      return `How can the trees of ${groups} be placed?`;
+    case 'blocking':
+      return `Where would a tree leave no room for ${groups}?`;
+    case 'counting':
+      return step.containment
+        ? `How many trees ${need(step.containment.inner)}, and where can they go?`
+        : `How many trees ${need(step.counts[0]!.within)}, and who can have them?`;
+    case 'squares':
+      return `Can the open cells of ${groups} be split into squares of 2×2?`;
+    case 'linked':
+      return `How many trees ${need(step.counts[0]!.within)}, and what does that leave for ${groups}?`;
+    case 'whatIf':
+      return 'What would follow if this cell had a tree?';
+    default:
+      return `How many open cells are left in ${groups}?`;
   }
 }

@@ -1,6 +1,6 @@
 import type { LogicStep } from '../types';
 import { countCells, createLayout, type Cells, type IslandCache, type Known, type Layout } from './solve';
-import type { IslandsPuzzle } from './types';
+import type { IslandsPuzzle, IslandsState } from './types';
 
 /**
  * - `fit`: what all islands that an area has room for have in common.
@@ -79,6 +79,24 @@ export function startProgress({ size, areas, numbers }: IslandsPuzzle): Progress
       number === null ? (bitOf(layout.cellsOf[area]!.length + 1) - 1) & ~1 : bitOf(number),
     ),
   };
+}
+
+/** The same from what is on the player's board. `shown` are the sizes that it makes certain. */
+export function continueFrom(
+  puzzle: IslandsPuzzle,
+  { marks, sizes }: IslandsState,
+  shown: readonly (number | null)[],
+): Progress {
+  const progress = { ...startProgress(puzzle), shown };
+  marks.forEach((mark, cell) => {
+    if (mark === 'filled') fill(progress, cell);
+    else if (mark === 'cross') progress.known[cell] = false;
+  });
+  sizes.forEach((noted, area) => {
+    if (noted.length === 0) return;
+    progress.sizes[area]! &= noted.reduce((bits, size) => bits | bitOf(size), 0);
+  });
+  return progress;
 }
 
 export const countOpen = ({ layout, known }: Progress, area: number): number =>

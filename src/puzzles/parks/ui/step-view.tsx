@@ -23,34 +23,31 @@ export function ParksStepView({ puzzle, page }: StepViewProps<ParksPuzzle, Parks
     ));
 
   return (
-    <>
-      <Drawing puzzle={puzzle} label="The position, with the cells of this step" focus={focus}>
-        {draw(page.crosses, 'cross')}
-        {draw(page.pieces, 'piece')}
-        {draw(imagined, 'piece', 'mark-imagined')}
-        {draw(consequences, 'cross', 'mark-follows')}
-        {step && draw(step.eliminated, 'cross', 'mark-new')}
-        {step && draw(step.placed, 'piece', 'mark-new')}
-        {placedInRound.flatMap((cells, round) =>
-          cells.map((cell) => {
-            const x = columnOf(cell, size) + 0.5;
-            const y = rowOf(cell, size) + 0.5;
-            return (
-              <g key={`next-${cell}`}>
-                <MarkShape cell={cell} size={size} kind="piece" look="mark-next" />
-                <circle class="mark-ring" cx={x} cy={y} r="0.37" />
-                {rounds.length > 1 && (
-                  <text class="mark-number" x={x} y={y - leavesAbove + 0.34 * toBaseline}>
-                    {round + 1}
-                  </text>
-                )}
-              </g>
-            );
-          }),
-        )}
-      </Drawing>
-      <p class="step-text">{describePage(page, size)}</p>
-    </>
+    <Drawing puzzle={puzzle} label="The position, with the cells of this step" focus={focus}>
+      {draw(page.crosses, 'cross')}
+      {draw(page.pieces, 'piece')}
+      {draw(imagined, 'piece', 'mark-imagined')}
+      {draw(consequences, 'cross', 'mark-follows')}
+      {step && draw(step.eliminated, 'cross', 'mark-new')}
+      {step && draw(step.placed, 'piece', 'mark-new')}
+      {placedInRound.flatMap((cells, round) =>
+        cells.map((cell) => {
+          const x = columnOf(cell, size) + 0.5;
+          const y = rowOf(cell, size) + 0.5;
+          return (
+            <g key={`next-${cell}`}>
+              <MarkShape cell={cell} size={size} kind="piece" look="mark-next" />
+              <circle class="mark-ring" cx={x} cy={y} r="0.37" />
+              {rounds.length > 1 && (
+                <text class="mark-number" x={x} y={y - leavesAbove + 0.34 * toBaseline}>
+                  {round + 1}
+                </text>
+              )}
+            </g>
+          );
+        }),
+      )}
+    </Drawing>
   );
 }
 

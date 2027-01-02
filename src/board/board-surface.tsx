@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 
 interface Props {
   children: ComponentChildren;
+  isHidden?: boolean | undefined;
   /** Told about every touch or click, at a place from 0 to 1 across and down. */
   onTouch?: ((type: 'down' | 'up', x: number, y: number) => void) | undefined;
 }
@@ -11,7 +12,7 @@ interface Props {
  * Wraps a board so touches on it only ever reach the puzzle: no scrolling,
  * double-tap zoom or magnifier. Pointer events still fire as usual.
  */
-export function BoardSurface({ children, onTouch }: Props) {
+export function BoardSurface({ children, isHidden, onTouch }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export function BoardSurface({ children, onTouch }: Props) {
     <div
       class="board-surface"
       ref={ref}
+      hidden={isHidden}
       onPointerDownCapture={report('down')}
       onPointerUpCapture={report('up')}
     >

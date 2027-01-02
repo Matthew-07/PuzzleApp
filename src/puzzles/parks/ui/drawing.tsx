@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useMemo } from 'preact/hooks';
 import { borderPath, gridPath } from '../../../board/lines';
+import { Frame } from '../../../board/look-at';
 import { litLeaves, treeLeaves, treeTrunk, trunkShade } from '../../../board/tree';
 import type { ParksPuzzle } from '../types';
 
@@ -11,14 +12,16 @@ interface Props {
   puzzle: ParksPuzzle;
   label: string;
   /** If given, every other cell is dimmed. */
-  focus?: ReadonlySet<number>;
+  focus?: ReadonlySet<number> | undefined;
+  /** Whether the cells in focus have a line around them as well. */
+  isFramed?: boolean;
   /** What lies on the regions, below the grid. */
   ground?: ComponentChildren;
   children: ComponentChildren;
 }
 
 /** The grid and its regions, with marks and input drawn on top by the caller. */
-export function Drawing({ puzzle, label, focus, ground, children }: Props) {
+export function Drawing({ puzzle, label, focus, isFramed, ground, children }: Props) {
   const { size } = puzzle;
   const clip = useId();
   const cells = useMemo(
@@ -64,6 +67,7 @@ export function Drawing({ puzzle, label, focus, ground, children }: Props) {
             ),
           )}
         <path class="board-grid" d={gridPath(size)} />
+        {focus && isFramed && <Frame size={size} cells={[...focus]} />}
         <path class="board-borders" d={borders} />
       </g>
       <rect class="board-outline" width={size} height={size} rx="0.4" />

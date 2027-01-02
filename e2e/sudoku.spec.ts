@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './menu';
 
 interface SavedGame {
   puzzle: { size: number; solution: number[]; givens: (number | null)[] };
@@ -82,7 +83,7 @@ test('writes notes, erases, and comes back to the same position', async ({ page 
   await expect(notesAt(cell)).toHaveText(['2']);
   await key('Erase').tap();
   await expect(notesAt(cell)).toHaveCount(0);
-  await expect(key('Clear')).toBeDisabled();
+  await expect(key('Erase')).toBeDisabled();
   await key('Undo').tap();
   await expect(notesAt(cell)).toHaveText(['2']);
 
@@ -98,7 +99,7 @@ test('writes notes, erases, and comes back to the same position', async ({ page 
   await expect.poll(async () => (await savedGame(page)).moves.length).toBe(7);
   await page.reload();
   await expect(notesAt(cell)).toHaveText(['2', '5']);
-  await key('Clear').tap();
+  await choose(page, 'Clear board');
   await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).tap();
   await expect(page.locator('[data-notes] text')).toHaveCount(0);
   await expect(page.locator('.digit')).toHaveCount(81 - open.length);
@@ -131,7 +132,7 @@ test('shows equal digits at once, and other mistakes only with Check', async ({ 
   await key(String(digit)).tap();
   await expect(digitAt(at)).toHaveText(String(digit));
   await expect(page.locator('.conflict-cell, .digit-wrong')).toHaveCount(0);
-  await key('Check').tap();
+  await choose(page, 'Check');
   await expect(page.getByText('1 mistake marked')).toBeVisible();
   await expect(digitAt(at)).toHaveClass(/digit-wrong/);
 });
@@ -181,11 +182,10 @@ test('slides to a cell, and can be played with a keyboard', async ({ page }) => 
   await expect(page.locator('.cell-selected')).toHaveCount(0);
 });
 
-test('fits on the screen without scrolling, also with the pause button', async ({ page }) => {
+test('fits on the screen without scrolling', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByText('Record my solves').click();
   await startSudoku(page);
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   // What the notch and the home indicator of an iPhone 16 Pro take.
   await page.addStyleTag({
     content: '.screen { padding-top: 62px !important; padding-bottom: 34px !important }',
@@ -195,6 +195,6 @@ test('fits on the screen without scrolling, also with the pause button', async (
     return element.getBoundingClientRect().bottom - last.bottom;
   });
   expect(room).toBeGreaterThanOrEqual(8);
-  await page.getByRole('button', { name: 'Pause' }).click();
+  await choose(page, 'Pause');
   await expect(page.locator('.number-pad')).toHaveCount(0);
 });

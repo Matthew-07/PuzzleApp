@@ -6,7 +6,8 @@ import { islands } from '..';
 import type { IslandsStep } from '../steps';
 import type { IslandsMove, IslandsPuzzle, IslandsState } from '../types';
 import { IslandsBoard } from './board';
-import { createPages, movesBefore, type IslandsPage } from './pages';
+import { askAbout, describeStep } from './describe';
+import { createHintPage, createPages, movesBefore, movesFor, type IslandsPage } from './pages';
 import { SizePanel } from './sizes';
 import { IslandsStepView } from './step-view';
 
@@ -32,10 +33,12 @@ export const islandsModule: PuzzleModule<
     logic: islands,
     createPages,
     StepView: IslandsStepView,
+    describePage: (_, page) => describeStep(page),
     difficultyText:
       'One more point takes about twice as long to find. The total is how many waits of over 40 ' +
       'seconds to expect this way, so easy steps hardly add to it. The puzzle’s difficulty is the ' +
       'average over many routes that people could take, on a scale from 1 to 5.',
     movesBefore,
+    hint: { createPage: createHintPage, ask: askAbout, movesFor },
   },
 };

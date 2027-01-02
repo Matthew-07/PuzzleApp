@@ -3,8 +3,9 @@ import type { PuzzleModule } from '../../module';
 import { parks } from '..';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep, ParksVariant } from '../types';
 import { ParksBoard } from './board';
-import { createPages, type ParksPage } from './pages';
-import { ParksStepView } from './step-view';
+import { askAbout } from './describe';
+import { createHintPage, createPages, movesFor, type ParksPage } from './pages';
+import { describePage, ParksStepView } from './step-view';
 
 export const parksModule: PuzzleModule<
   ParksPuzzle,
@@ -37,6 +38,7 @@ export const parksModule: PuzzleModule<
     logic: parks,
     createPages,
     StepView: ParksStepView,
+    describePage: ({ size }, page) => describePage(page, size),
     difficultyText:
       'Each raises the total to at least its own points, and then a little further. ' +
       'The puzzle’s difficulty is the average total over many routes that people could take, ' +
@@ -45,6 +47,14 @@ export const parksModule: PuzzleModule<
       { cells: crosses, mark: 'cross' },
       { cells: pieces, mark: 'piece' },
     ],
+    hint: {
+      createPage: createHintPage,
+      ask: (_, { step }) => ({
+        question: askAbout(step!),
+        cells: step!.whatIf ? [step!.whatIf.cell] : step!.evidence,
+      }),
+      movesFor,
+    },
   },
   hasSamples: true,
 };

@@ -95,7 +95,11 @@ function median(items: readonly number[]): number {
 const others = readOthers(values.folder);
 const solves = readSolves(values.folder).filter(
   ({ id, puzzleId, events }) =>
-    puzzleId === 'islands' && !others.has(id) && events.some(({ type }) => type === 'solved'),
+    puzzleId === 'islands' &&
+    !others.has(id) &&
+    events.some(({ type }) => type === 'solved') &&
+    // Nobody knows how long they would have taken alone.
+    !events.some(({ type }) => type === 'hint'),
 );
 
 const played = solves.map((solve) => {

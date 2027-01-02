@@ -111,6 +111,11 @@ export interface ExplainedLogic<
   /** Routes to the solution worth showing to a person. */
   explain(puzzle: Puzzle): Explanation<Step>;
   /**
+   * The easiest step from the player's position that helps to solve it, or null if there is none.
+   * It trusts the player's marks, so look for mistakes first.
+   */
+  findHint(puzzle: Puzzle, state: State): Step | null;
+  /**
    * How difficult the puzzle is. From 0, with most puzzles below 5 and the hardest around 10.
    * Can take seconds.
    */

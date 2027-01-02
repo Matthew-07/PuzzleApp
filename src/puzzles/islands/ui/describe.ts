@@ -1,6 +1,7 @@
 import { describeParts } from '../../describe';
 import type { Rating } from '../../types';
 import type { IslandsStep, Technique } from '../steps';
+import type { IslandsPuzzle } from '../types';
 import type { IslandsPage } from './pages';
 
 const names: Record<Technique, string> = {
@@ -113,4 +114,22 @@ function describeReason({ step, sizes }: IslandsPage): string {
       );
     }
   }
+}
+
+/** What to ask yourself to find the step, without giving it away. */
+export function askAbout({ areas }: IslandsPuzzle, { step, sizes }: IslandsPage) {
+  const size = sizes[step.areas[0]!]!;
+  const questions: Record<Technique, string> = {
+    fit:
+      size.length === 1
+        ? `What do all islands of ${size[0]!} that fit here have in common?`
+        : 'What do all islands that fit here have in common?',
+    differ: 'Which sizes do its neighbours leave for this area?',
+    twins: 'These islands can’t be the same size. What does that say about both far ends?',
+    block: 'Which cells next to this area would leave it no room?',
+    room: 'How can one of these areas leave the other enough room?',
+    pair: 'Which sizes do these two areas take between them?',
+  };
+  const cells = areas.flatMap((area, cell) => (step.areas.includes(area) ? [cell] : []));
+  return { question: questions[step.technique], cells };
 }

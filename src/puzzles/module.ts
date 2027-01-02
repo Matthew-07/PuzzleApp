@@ -12,6 +12,8 @@ export interface BoardProps<Puzzle, State, Move> {
   mistakes: readonly Mistake[];
   /** Where the marks break a rule in plain sight, from the logic's `findConflicts`. */
   conflicts?: readonly Mistake[];
+  /** Cells that a hint is about. All others are dimmed. */
+  lookAt?: readonly number[] | undefined;
   /** Draw crosses that follow from the player's marks. */
   autoCross: boolean;
   /** Ignore input, once the puzzle is solved. */
@@ -76,16 +78,35 @@ export interface BoardTool {
   hint: string;
 }
 
+/** For helping a player who is stuck with one step from their own position. */
+export interface HintModule<Puzzle, State, Move, Step extends LogicStep, Page extends StepPage> {
+  createPage(puzzle: Puzzle, state: State, step: Step): Page;
+  /** A question that leads to the step without giving it away, and the cells to look at. */
+  ask(puzzle: Puzzle, page: Page): { question: string; cells: number[] };
+  /** What the step finds. */
+  movesFor(page: Page): Move[];
+}
+
 /** For showing how to solve a puzzle. */
-export interface StepsModule<Puzzle, Move, Step extends LogicStep, Page extends StepPage> {
+export interface StepsModule<
+  Puzzle,
+  State,
+  Move,
+  Step extends LogicStep,
+  Page extends StepPage,
+> {
   logic: AnyExplainedLogic;
   /** Arranges a logical solution for reading, ending with the puzzle solved. */
   createPages(puzzle: Puzzle, steps: readonly Step[]): Page[];
+  /** The board, with what the step is about. */
   StepView: ComponentType<StepViewProps<Puzzle, Page>>;
+  /** Explains the step, to read below it. */
+  describePage(puzzle: Puzzle, page: Page): string;
   /** How the steps of the easiest route add up, and how the puzzle's difficulty follows. */
   difficultyText: string;
   /** The moves that set up the position before a page's step on an empty board. */
   movesBefore(page: Page): Move[];
+  hint: HintModule<Puzzle, State, Move, Step, Page>;
 }
 
 /** Everything the shared screens need to know about a playable puzzle. */
@@ -122,11 +143,11 @@ export interface PuzzleModule<
   /** Something a player could have spotted, as an example of an answer. */
   spottedExample: string;
   /** Missing if the app can't explain how to solve it yet. */
-  steps?: StepsModule<Puzzle, Move, Step, Page>;
+  steps?: StepsModule<Puzzle, State, Move, Step, Page>;
   /** Whether there are test puzzles, see `src/samples/`. */
   hasSamples?: boolean;
 }
 
 /** For shared code, which passes these values around without looking inside. */
 export type AnyPuzzleModule = PuzzleModule<any, any, any, any, any, any>;
-export type AnyStepsModule = StepsModule<any, any, any, any>;
+export type AnyStepsModule = StepsModule<any, any, any, any, any>;

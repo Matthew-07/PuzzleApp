@@ -58,9 +58,15 @@ export function restartGame(logic: AnyPuzzleLogic, game: Game, setup: unknown[] 
   return { ...createGame(logic, variantId, seed, puzzle), generatorVersion, setup };
 }
 
+/** Makes a move, or several that were filled in for the player in one go, as a list. */
+export function applyMove(logic: AnyPuzzleLogic, puzzle: unknown, state: unknown, move: unknown) {
+  const moves: unknown[] = Array.isArray(move) ? move : [move];
+  return moves.reduce((before, each) => logic.applyMove(puzzle, before, each), state);
+}
+
 export function currentState(logic: AnyPuzzleLogic, game: Game): unknown {
   return [...(game.setup ?? []), ...game.moves.slice(0, game.position)].reduce<unknown>(
-    (state, move) => logic.applyMove(game.puzzle, state, move),
+    (state, move) => applyMove(logic, game.puzzle, state, move),
     logic.initialState(game.puzzle),
   );
 }
@@ -81,7 +87,7 @@ export function play(
     return play(logic, shorter, move);
   }
   const before = currentState(logic, game);
-  const after = logic.applyMove(game.puzzle, before, move);
+  const after = applyMove(logic, game.puzzle, before, move);
   if (after === before) return game;
   return {
     ...game,

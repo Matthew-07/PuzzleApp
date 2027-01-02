@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './menu';
 
 interface SavedGame {
   puzzle: { size: number; solution: number[]; clues: (number | null)[] };
@@ -72,7 +73,7 @@ test('marks clues without letting go of the cell, and keeps them', async ({ page
   await key('Undo').tap();
   await expect(clueAt(first)).toHaveClass('tower-clue-used');
 
-  await key('Pause').tap();
+  await choose(page, 'Pause');
   await key('Continue').tap();
   await expect(page.locator('.tower-clue-used')).toHaveCount(2);
 
@@ -83,7 +84,7 @@ test('marks clues without letting go of the cell, and keeps them', async ({ page
   await page.reload();
   await expect(page.locator('.tower-clue-used')).toHaveCount(2);
 
-  await key('Clear').tap();
+  await choose(page, 'Clear board');
   await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).tap();
   await expect(page.locator('.tower-clue-used')).toHaveCount(0);
 });
@@ -121,10 +122,7 @@ test('shows a wrong clue and equal heights at once', async ({ page }) => {
 
 for (const board of ['5×5', '6×6', '7×7', '8×8']) {
   test(`fits on the screen without scrolling at ${board}`, async ({ page }) => {
-    await page.goto('/#/settings');
-    await page.getByText('Record my solves').click();
     await startSkyscrapers(page, board);
-    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     // What the notch and the home indicator of an iPhone 16 Pro take.
     await page.addStyleTag({
       content: '.screen { padding-top: 62px !important; padding-bottom: 34px !important }',

@@ -68,10 +68,7 @@ test('points out a cage with the wrong sum at once', async ({ page }) => {
 test('fits on the screen without scrolling, with a rule of two lines and the pause button', async ({
   page,
 }) => {
-  await page.goto('/#/settings');
-  await page.getByText('Record my solves').click();
   await startKiller(page, '9×9');
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   // What the notch and the home indicator of an iPhone 16 Pro take.
   await page.addStyleTag({
     content: '.screen { padding-top: 62px !important; padding-bottom: 34px !important }',

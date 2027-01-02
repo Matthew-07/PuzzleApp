@@ -1,5 +1,5 @@
 import type { Explanation } from '../types';
-import { settle, startProgress, type Progress, type RuleSet } from './progress';
+import { begin, type Progress, type RuleSet } from './progress';
 import { pruneSteps } from './prune';
 import { sum } from '../score';
 import {
@@ -17,12 +17,13 @@ import type { ParksStep } from './types';
 const tolerance = 0.5;
 
 export function explain(puzzle: RuleSet): Required<Explanation<ParksStep>> {
-  const easiest = rateRoute(puzzle, pruneSteps(puzzle, findEasiestRoute(puzzle)));
+  const start = begin(puzzle);
+  const easiest = rateRoute(puzzle, pruneSteps(start, findEasiestRoute(start)));
   const hardest = Math.max(0, ...easiest.map(({ rating }) => sum(rating.parts)));
   const acceptable = hardest + tolerance;
   const direct = findDirectRoute(puzzle, acceptable);
   return {
-    shortest: rateRoute(puzzle, pruneSteps(puzzle, direct, acceptable)),
+    shortest: rateRoute(puzzle, pruneSteps(start, direct, acceptable)),
     easiest,
     score: scoreRoute(easiest),
   };
@@ -34,8 +35,7 @@ export function explain(puzzle: RuleSet): Required<Explanation<ParksStep>> {
  */
 function findDirectRoute(puzzle: RuleSet, maxDifficulty: number): ParksStep[] {
   const route: ParksStep[] = [];
-  let progress = startProgress(puzzle);
-  settle(progress);
+  let progress = begin(puzzle);
   for (;;) {
     const step =
       mostRewarding(progress, findSimple(progress), maxDifficulty) ??

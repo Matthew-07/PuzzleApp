@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './menu';
 
 interface SavedGame {
   puzzle: {
@@ -56,13 +57,17 @@ test('solves a board, and says what each cage has to make', async ({ page }) => 
 });
 
 test('shows a cage with the wrong result at once, and comes back to it', async ({ page }) => {
-  const { size, solution, cages, key, write } = await startCalcudoku(page);
+  let game = await startCalcudoku(page);
+  const findPair = () => game.cages.find(({ cells }) => cells.length === 2);
+  // Now and then a board has none.
+  while (!findPair()) game = await startCalcudoku(page);
+  const { size, solution, key, write } = game;
   // Two other digits that differ, but make something else.
   const makes = (operation: string, a: number, b: number) => {
     const [high, low] = [Math.max(a, b), Math.min(a, b)];
     return { '+': a + b, '−': high - low, '×': a * b, '÷': high / low }[operation];
   };
-  const cage = cages.find(({ cells }) => cells.length === 2)!;
+  const cage = findPair()!;
   const [first, second] = cage.cells as [number, number];
   const wrong = Array.from({ length: size }, (_, index) => index + 1).find(
     (digit) =>
@@ -72,7 +77,7 @@ test('shows a cage with the wrong result at once, and comes back to it', async (
   await expect(page.locator('.conflict-cell')).toHaveCount(0);
   await write(second, wrong);
   await expect(page.locator('.conflict-cell')).toHaveCount(2);
-  await key('Check').tap();
+  await choose(page, 'Check');
   await expect(page.getByText('1 mistake marked')).toBeVisible();
 
   await expect.poll(async () => (await savedGame(page)).position).toBe(2);
@@ -84,10 +89,7 @@ test('shows a cage with the wrong result at once, and comes back to it', async (
 
 for (const board of ['5×5', '6×6', '7×7', '8×8']) {
   test(`fits on the screen without scrolling at ${board}`, async ({ page }) => {
-    await page.goto('/#/settings');
-    await page.getByText('Record my solves').click();
     await startCalcudoku(page, board);
-    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     // What the notch and the home indicator of an iPhone 16 Pro take.
     await page.addStyleTag({
       content: '.screen { padding-top: 62px !important; padding-bottom: 34px !important }',

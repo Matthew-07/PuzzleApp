@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './menu';
 
 interface SavedGame {
   puzzle: { size: number; solution: number[]; walls: { cell: number; number: number | null }[] };
@@ -108,7 +109,7 @@ test('broken rules show at once, and mistakes only with Check', async ({ page })
   await expect(page.locator('.clash')).toHaveCount(1);
   await expect(page.getByText('Bulbs shine on each other')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('2 mistakes marked')).toBeVisible();
   await expect(page.locator('.bulb.mark-wrong')).toHaveCount(2);
   await expect(conflicts).toHaveCount(0);

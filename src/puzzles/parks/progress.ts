@@ -220,6 +220,13 @@ export function settle(progress: Progress): void {
   }
 }
 
+/** Before the first step that takes any thought. */
+export function begin(puzzle: RuleSet): Progress {
+  const progress = startProgress(puzzle);
+  settle(progress);
+  return progress;
+}
+
 export function copyProgress(progress: Progress): Progress {
   return {
     ...progress,

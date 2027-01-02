@@ -171,3 +171,27 @@ const tileArt: Record<string, ComponentChildren> = {
 };
 
 export const PuzzleIcon = ({ id }: { id: string }) => <Icon>{tileArt[id]}</Icon>;
+
+export const HintIcon = () => (
+  <Icon>
+    <path d="M9 16c0-2.6-3.5-3.6-3.5-7.5a6.5 6.5 0 0 1 13 0C18.5 12.4 15 13.4 15 16ZM9.5 19h5m-3.5 2.5h2" />
+  </Icon>
+);
+
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />
+  </Icon>
+);
+
+export const PauseIcon = () => (
+  <Icon>
+    <path d="M9 6v12m6-12v12" stroke-width="2.4" />
+  </Icon>
+);
+
+export const StepsIcon = () => (
+  <Icon>
+    <path d="M10 6h10M10 12h10M10 18h10M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+  </Icon>
+);

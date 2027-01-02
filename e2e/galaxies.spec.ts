@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './menu';
 import { cellsOfEdge, countEdges, edgesOfCell, placeOfEdge } from '../src/puzzles/edges';
 import type { FillMark } from '../src/puzzles/filling';
 import { cellsAtDot, findOpenEdges, oppositeEdge } from '../src/puzzles/galaxies/dots';
@@ -68,10 +69,10 @@ test('galaxies are drawn, checked and solved', async ({ page }) => {
 
   const wrong = [...open].find((edge) => !solution.includes(edge))!;
   await tap(wrong);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('1 mistake marked')).toBeVisible();
   await expect(line(wrong)).toHaveClass(/mark-wrong/);
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await choose(page, 'Clear board');
   await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
   await expect(lines).toHaveCount(0);
 

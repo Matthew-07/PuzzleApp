@@ -418,7 +418,7 @@ It is the average over 16 players who take different routes, each step as often 
 - Every board that the generator makes can be solved with these steps, as tests check.
 - Changing the points changes what a seed gives, so it needs a new generator version. Scores are rounded, as browsers can differ in the last digits.
 
-Later: hints. Following an idea over three areas would give a level above expert.
+Later: following an idea over three areas would give a level above expert.
 
 ## 8. Sudoku and Killer Sudoku
 
@@ -738,7 +738,7 @@ Later: solving steps, hints and difficulty. How often a bulb has to be imagined 
 
 - **Home:** one large tile per puzzle, with other names people may know it by in small print. Names that don't fit slide past once, after the page has been still for a moment. The tile continues the saved game if there is one, with a separate New button.
 - **New game:** pieces per row, difficulty and board. Remembers the last choice. Changing one keeps the others as close as possible. A certain puzzle can be played from its seed.
-- **Play:** board in the middle, controls at the bottom within thumb reach, minimal header.
+- **Play:** board in the middle, controls at the bottom within thumb reach, minimal header. The row at the bottom only has what is used all the time: undo, redo, the puzzle's tool and, for number puzzles, erase. A menu has the rest by name, with what is used most closest to the thumb: hint, check, solving steps, pause and clear.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
 - **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. Where a puzzle has both, as Parks does, there is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
 - **History:** every game that something was done in, by day, with its time, difficulty and how hard it felt. A past game shows its board, its steps where there are any, and can be played again or, if it isn't finished, continued. Solves recorded before there was a history are added to it once.
@@ -755,7 +755,8 @@ Later: solving steps, hints and difficulty. How often a bulb has to be imagined 
 - One current game per puzzle type. Starting another moves it to the history, so nothing is lost. If nothing was done in it, it is dropped.
 - **Check** marks mistakes on request. Mistakes are never flagged automatically.
 - **Broken rules** that anyone can see at a glance, such as two equal digits in a row, are pointed out at once in the newer puzzles (`findConflicts`). They only depend on the rules and the player's marks, never on the solution, and look different from what Check shows. Whatever takes several steps to find out is left to the player.
-- **Hints** come in two stages: first highlight where to look and name the technique, then explain and offer to apply the step. If the board contains a mistake, point that out first.
+- **Hints** come in two stages, for puzzles with solving steps. First the board shows where to look, with the name of the technique and a question that leads to the step. The player can go on from there, or have the step explained and filled in, which is one step to undo. If the board contains a mistake, that is pointed out first.
+- **Which step:** the first one of the easiest way to finish from the player's position (`findHint`), without steps that lead nowhere. It goes by the marks and written sizes on the board. What follows without thought counts as known, even if it isn't crossed out. In Parks, a tree that has only one place left comes first. In Islands, a hint takes in all neighbours that matter for an area, not just some.
 - Timer hidden by default. Clear asks for confirmation, and can be undone like any other move.
 
 ### Look and accessibility

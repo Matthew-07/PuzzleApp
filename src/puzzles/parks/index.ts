@@ -2,6 +2,7 @@ import type { ExplainedLogic, Explanation, LogicResult } from '../types';
 import { countSolutions } from './exhaustive';
 import { generatePuzzle } from './generate';
 import { explain } from './explain';
+import { findHint } from './hint';
 import { gradedVariants, replaced } from './graded';
 import { boardFor, variants } from './levels';
 import { solveLogically } from './logic';
@@ -10,7 +11,6 @@ import { scoreRoutes } from './routes';
 import { toDifficulty } from '../score';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep, ParksVariant } from './types';
 
-export { nextStep } from './logic';
 export { ruledOutCells, visibleOutlines } from './play';
 export type * from './types';
 
@@ -46,6 +46,7 @@ export const parks: ParksLogic = {
   countSolutions,
   solveLogically: (puzzle) => solveLogically(puzzle),
   explain,
+  findHint,
   score: (puzzle) => toDifficulty(scoreRoutes(puzzle)),
   initialState,
   applyMove,

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef } from 'preact/hooks';
 import { cellAt, type Cell } from '../../../board/geometry';
 import { borderPath, gridPath } from '../../../board/lines';
+import { Dim, Frame } from '../../../board/look-at';
 import { Cross } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
@@ -23,6 +24,7 @@ export function IslandsBoard({
   locked,
   isToolOn = false,
   onMove,
+  lookAt,
   selection = null,
   onSelect,
 }: BoardProps<IslandsPuzzle, IslandsState, IslandsMove>) {
@@ -126,8 +128,8 @@ export function IslandsBoard({
     draw.handlers.onPointerDown(event);
   }
 
-  // A solved puzzle is there to be looked at.
-  useEffect(zoom.showAll, [puzzle, locked]);
+  // A solved puzzle is there to be looked at, and a hint can be about any place.
+  useEffect(zoom.showAll, [puzzle, locked, lookAt]);
 
   return (
     <div class="board-keys" {...keys} {...zoom.fingers}>
@@ -153,6 +155,7 @@ export function IslandsBoard({
               )}
             </Sea>
             <Land size={size} areas={areas} isLand={isLand} lookOf={lookOf} />
+            {lookAt && <Dim size={size} cells={lookAt} />}
             {/* Above the islands, so that their cells can be counted. */}
             <path class="board-grid" d={gridPath(size)} />
             {/* Water says that a cell is crossed out. One that is pointed out gets a cross too. */}
@@ -160,6 +163,7 @@ export function IslandsBoard({
               const look = mark === 'cross' && lookOf(cell);
               return look ? <Cross key={cell} cell={cell} size={size} look={look} /> : null;
             })}
+            {lookAt && <Frame size={size} cells={lookAt} />}
             <path class="board-borders" d={borders} />
             {[...labels].map(([cell, { area, sizes }]) => {
               const isCircled = neighbours?.has(area) && sizes.length === 1;

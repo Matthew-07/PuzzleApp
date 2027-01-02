@@ -2,6 +2,7 @@ import { filling } from '../filling';
 import type { Difficulty, ExplainedLogic, Variant } from '../types';
 import { explain, score } from './explain';
 import { generatePuzzle } from './generate';
+import { findHint } from './hint';
 import { applyMove, findMistakes, initialState, isNote } from './play';
 import type { IslandsStep } from './steps';
 import type { IslandsMove, IslandsPuzzle, IslandsState } from './types';
@@ -58,6 +59,7 @@ export const islands: ExplainedLogic<IslandsPuzzle, IslandsState, IslandsMove, I
     );
   },
   explain,
+  findHint,
   score,
   initialState,
   applyMove,

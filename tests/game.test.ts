@@ -70,6 +70,14 @@ describe('a game', () => {
     expect(play(parks, start, piece, true).moves).toEqual([piece]);
   });
 
+  it('takes back everything that was filled in at once', () => {
+    const filled = play(parks, play(parks, start, cross(1)), [cross(2), { cells: [0], mark: 'piece' }]);
+    expect(marksOf(filled).slice(0, 3)).toEqual(['piece', 'cross', 'cross']);
+    expect(marksOf(undo(filled)).slice(0, 3)).toEqual(['empty', 'cross', 'empty']);
+    expect(marksOf(redo(undo(filled)))).toEqual(marksOf(filled));
+    expect(play(parks, filled, [cross(1), cross(2)])).toBe(filled);
+  });
+
   it('can start again, also from a position that undo never goes behind', () => {
     const { solution } = puzzle as ParksPuzzle;
     const done = play(parks, start, { cells: solution, mark: 'piece' });

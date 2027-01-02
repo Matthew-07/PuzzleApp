@@ -56,7 +56,7 @@ interface Result {
   puzzle: string;
   variant: string;
   felt: number | undefined;
-  /** Whether the player looked at the steps before the end. */
+  /** Whether the player looked at the steps or a hint before the end. */
   hadHelp: boolean;
   /** Until the end, or until the player had help. */
   time: number;
@@ -88,9 +88,11 @@ function usableSolves(): Solve[] {
   );
 }
 
+const isHelp = (type: Solve['events'][number]['type']) => type === 'steps' || type === 'hint';
+
 /** The event up to which the player worked alone, or -1 if the solve was simply left. */
 function findEnd(events: Solve['events']): number {
-  return events.findIndex(({ type }) => type === 'solved' || type === 'steps');
+  return events.findIndex(({ type }) => type === 'solved' || isHelp(type));
 }
 
 function analyse(solve: Solve): Result {
@@ -103,7 +105,7 @@ function analyse(solve: Solve): Result {
     puzzle: name,
     variant: solve.variantId,
     felt: findAnswer(solve.events, 'felt'),
-    hadHelp: solve.events[end]!.type === 'steps',
+    hadHelp: isHelp(solve.events[end]!.type),
     time: activeTimes(solve.events)[end]!,
     longest: Math.max(0, ...pauses.map(({ ms }) => ms)),
     average: parks.score(puzzle),
@@ -251,7 +253,7 @@ function report(results: Result[]): void {
   show('Scored high for how they felt', surprises.slice(0, 6));
   show('Scored low for how they felt', surprises.slice(-6).reverse());
 
-  console.log('\nLooked at the steps before the end');
+  console.log('\nLooked at the steps or a hint before the end');
   for (const { puzzle, felt, average, time } of results.filter(({ hadHelp }) => hadHelp)) {
     console.log(`  ${puzzle.padEnd(22)} felt ${felt ?? '-'}, average ${average.toFixed(2)}, after ${seconds(time)}`);
   }

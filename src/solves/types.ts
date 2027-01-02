@@ -54,8 +54,13 @@ export type SolveAction =
   | { type: 'settings'; autoCross: boolean }
   /** A finger or mouse button, at a place from 0 to 1 across and down the board. */
   | { type: 'down' | 'up'; x: number; y: number }
-  /** If it `joinsLast`, undo takes the move before it back as well. */
-  | { type: 'move'; move: unknown; joinsLast?: true }
+  /**
+   * If it `joinsLast`, undo takes the move before it back as well. One that a hint filled in can be
+   * a list of moves, which undo takes back together.
+   */
+  | { type: 'move'; move: unknown; joinsLast?: true; isHint?: true }
+  /** The player asked where to look, or for the whole step. */
+  | { type: 'hint'; shown: 'place' | 'step'; technique: string }
   | { type: 'undo' | 'redo' }
   /** The player turned the puzzle's extra tool on or off, such as outlining for Parks. */
   | { type: 'tool'; on: boolean }

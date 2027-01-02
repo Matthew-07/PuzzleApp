@@ -16,6 +16,7 @@ import { availableParallelism } from 'node:os';
 import { randomSeed } from '../src/game/seed';
 import { parks } from '../src/puzzles/parks';
 import { boardFor, findVariant, scoreRanges, variants, type Board } from '../src/puzzles/parks/levels';
+import { begin } from '../src/puzzles/parks/progress';
 import { pruneSteps } from '../src/puzzles/parks/prune';
 import { toDifficulty } from '../src/puzzles/score';
 import { findEasiestRoute, rateRoute, scoreRoute } from '../src/puzzles/parks/score';
@@ -62,8 +63,9 @@ function search({ board, wanted }: Task): Found | null {
  * twentieth of the time. For 98% of the test puzzles it is at most 0.5 lower or 1 higher.
  */
 function mayFit(puzzle: ParksPuzzle, wanted: string[]): boolean {
-  const route = findEasiestRoute(puzzle);
-  const estimate = toDifficulty(scoreRoute(rateRoute(puzzle, pruneSteps(puzzle, route))).total);
+  const start = begin(puzzle);
+  const route = findEasiestRoute(start);
+  const estimate = toDifficulty(scoreRoute(rateRoute(puzzle, pruneSteps(start, route))).total);
   return variants
     .filter(({ id }) => wanted.includes(id))
     .map(({ difficulty }) => scoreRanges[difficulty])

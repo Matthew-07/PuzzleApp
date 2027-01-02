@@ -270,6 +270,10 @@ h1 {
   background: var(--bg);
 }
 
+.hint {
+  padding-top: var(--space-3);
+}
+
 .sizes {
   display: flex;
   flex-wrap: wrap;
@@ -748,6 +752,14 @@ h1 {
   opacity: 0.6;
 }
 
+.board-frame {
+  fill: none;
+  stroke: var(--mark-new);
+  /* Only the half inside the cells shows. */
+  stroke-width: 0.26;
+  stroke-linecap: square;
+}
+
 .board-cursor {
   fill: none;
   stroke: var(--board-ink);
@@ -898,6 +910,42 @@ h1 {
   .finish .text-button {
     min-height: 44px;
   }
+}
+
+.menu {
+  position: fixed;
+  inset: auto var(--space-3) calc(var(--space-4) + 60px + var(--space-2) + env(safe-area-inset-bottom)) auto;
+  min-width: 220px;
+  margin: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 18%);
+}
+
+.menu:focus-visible {
+  outline: none;
+}
+
+.menu:not([open]) {
+  display: none;
+}
+
+.menu::backdrop {
+  background: rgb(0 0 0 / 15%);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-3);
+  border-radius: 14px;
+  text-align: left;
 }
 
 .confirm {

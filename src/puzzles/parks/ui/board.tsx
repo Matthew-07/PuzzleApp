@@ -28,6 +28,7 @@ export function ParksBoard({
   mistakes,
   autoCross,
   locked,
+  lookAt,
   isToolOn = false,
   onMove,
   onRemovable,
@@ -49,6 +50,7 @@ export function ParksBoard({
   const wrongOutlines = new Set(
     mistakes.flatMap((mistake) => ('note' in mistake ? [mistake.note] : [])),
   );
+  const focus = useMemo(() => lookAt && new Set(lookAt), [lookAt]);
   const outlines = visibleOutlines(shown, automatic);
   const levels = findLevels(outlines.map(({ left }) => left));
   const current = isToolOn ? outlines.find(({ id }) => id === selected) : undefined;
@@ -167,6 +169,8 @@ export function ParksBoard({
       <Drawing
         puzzle={puzzle}
         label={`Parks board, ${size} by ${size}`}
+        focus={focus}
+        isFramed
         ground={
           <Grass puzzle={puzzle} isGrown={(cell) => marks[cell] !== 'empty' || automatic.has(cell)} />
         }

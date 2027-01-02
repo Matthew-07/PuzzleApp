@@ -12,7 +12,7 @@
   margin-top: var(--space-2);
 }
 
-/* What is below the board: one below the other, or side by side on a tight screen. */
+/* What is below the board. */
 .play-extras {
   display: contents;
 }
@@ -31,11 +31,6 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  /* The same with and without the pause button. */
-  min-height: 44px;
-}
-
-.screen-tight .play-extras .text-button {
   min-height: 44px;
 }
 

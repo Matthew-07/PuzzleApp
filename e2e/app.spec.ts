@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose, openMenu } from './menu';
 
 test('loads, then reopens offline', async ({ page, context }) => {
   await page.goto('/');
@@ -103,15 +104,20 @@ test('a drag is one move, which undo and redo treat as a whole', async ({ page }
   await page.getByRole('button', { name: 'Redo' }).click();
   await expect(crosses).toHaveCount(5);
 
-  const clear = page.getByRole('button', { name: 'Clear' });
-  await clear.click();
+  const clear = page.getByRole('button', { name: 'Clear board' });
+  await choose(page, 'Clear board');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(crosses).toHaveCount(5);
-  await clear.click();
+  await choose(page, 'Clear board');
   await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
   await expect(crosses).toHaveCount(0);
+  await openMenu(page);
   await expect(clear).toBeDisabled();
+  // A touch beside the menu only closes it.
+  await page.mouse.click(centre(0).x, centre(0).y);
+  await expect(clear).toBeHidden();
+  await expect(crosses).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(crosses).toHaveCount(5);
 });
@@ -165,7 +171,7 @@ test('outlines cells, also separate ones, and undoes and removes that', async ({
   await drag(12, 13);
   await expect(outlines).toHaveCount(2);
   // A mistake still shows as selected, with only a light fill.
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(outlines.last()).toHaveCSS('fill-opacity', '0.16');
   await page.getByRole('button', { name: 'Remove outline' }).click();
   await expect(outlines).toHaveCount(1);
@@ -186,13 +192,13 @@ test('outlines cells, also separate ones, and undoes and removes that', async ({
 
 test('check points out mistakes only when asked', async ({ page }) => {
   const { puzzle, tap } = await startParks(page);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('No mistakes so far')).toBeVisible();
 
   await tap(puzzle.solution[0]!);
   await expect(page.getByText('No mistakes so far')).toBeHidden();
   await expect(page.locator('.mark-wrong')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('1 mistake marked')).toBeVisible();
   await expect(page.locator('.mark-wrong')).toHaveCount(1);
 });
@@ -233,7 +239,7 @@ test('solving a puzzle finishes it and explains the steps', async ({ page }) => 
   await expect(page.locator('.board-input')).toBeVisible();
   await expect(page.locator('.mark-piece')).toHaveCount(given);
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
-  await page.getByText('Show solving steps').click();
+  await choose(page, 'Solving steps');
   await expect(page.getByText(heading)).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.locator('.board-input')).toBeVisible();
@@ -320,7 +326,9 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   // Crossing out leaves filled cells alone, unless it starts on one, which erases.
   const tool = page.getByRole('button', { name: 'Cross out' });
   await tool.click();
-  await expect(page.getByRole('button', { name: 'Clear' })).toBeEnabled();
+  await openMenu(page);
+  await expect(page.getByRole('button', { name: 'Clear board' })).toBeEnabled();
+  await page.keyboard.press('Escape');
   await page.mouse.move(...at(0, 9));
   await page.mouse.down();
   await page.mouse.move(...at(0, 0));
@@ -339,7 +347,7 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   const tap = (cell: number) => page.touchscreen.tap(...at(Math.floor(cell / size), cell % size));
   const undo = page.getByRole('button', { name: 'Undo' });
   await tap(blank);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.locator('.mark-wrong')).toHaveCount(1);
   await undo.click();
   await expect(filled).toHaveCount(0);
@@ -461,14 +469,14 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   await page.getByRole('heading', { name: 'Islands' }).click();
   await expect(sizes).toBeHidden();
   await expect(filled).toHaveCount(0);
-  // The buttons below are hidden meanwhile, and a touch where they were doesn't press them.
-  const steps = page.getByRole('button', { name: 'Show solving steps' });
-  const place = (await steps.boundingBox())!;
+  // The button below is hidden meanwhile, and a touch where it was doesn't press it.
+  const code = page.locator('.code');
+  const place = (await code.boundingBox())!;
   await hold();
-  await expect(steps).toBeHidden();
+  await expect(code).toBeHidden();
   await page.mouse.click(place.x + place.width / 2, place.y + place.height - 2);
   await expect(sizes).toBeHidden();
-  await expect(steps).toBeVisible();
+  await expect(code).toBeVisible();
   // Between two numbers it stays open, but not in the empty space below them.
   await hold();
   const row = (await sizes.boundingBox())!;
@@ -481,7 +489,7 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
   await hold();
   const wrongSize = right === 1 ? 2 : 1;
   await sizes.getByRole('button', { name: String(wrongSize), exact: true }).click();
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(sizes).toBeHidden();
   await expect(page.locator('.area-number-wrong')).toHaveCount(1);
   // With the button on, a tap is enough.
@@ -499,7 +507,7 @@ test('islands can be drawn, crossed out, checked and solved', async ({ page }) =
 
   const blank = areas.findIndex((_, cell) => !solution.includes(cell));
   await tap(blank);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.locator('.mark-wrong')).toHaveCount(1);
   await tap(blank);
   // An area without a number gets one when nothing in it is left open.
@@ -701,7 +709,7 @@ test('bridges are built by dragging and tapping, checked and solved', async ({ p
   for (let count = 0; count < 3; count++) await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
 
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('No mistakes so far')).toBeVisible();
   // A link that can have more bridges than it should. Otherwise counting would be enough.
   const isOne = (cell: number) => islands.some((each) => each.cell === cell && each.number === 1);
@@ -709,10 +717,10 @@ test('bridges are built by dragging and tapping, checked and solved', async ({ p
     ({ from, to }, link) => solution[link]! < (isOne(from) || isOne(to) ? 1 : 2),
   );
   for (let count = 0; count <= solution[wrong]!; count++) await drag(wrong);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('1 mistake marked')).toBeVisible();
   await expect(bridge(wrong)).toHaveClass(/mark-wrong/);
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await choose(page, 'Clear board');
   await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
   await expect(built).toHaveCount(0);
 
@@ -819,7 +827,7 @@ test('a solve is recorded only when asked, with answers, and can be sent', async
     .toMatchObject({ recordSolves: true });
   const { puzzle, tap } = await startParks(page);
 
-  await page.getByRole('button', { name: 'Pause' }).click();
+  await choose(page, 'Pause');
   await expect(page.locator('.board-input')).toBeHidden();
   await page.getByRole('button', { name: 'Continue' }).click();
   for (const cell of puzzle.solution) {

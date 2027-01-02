@@ -401,10 +401,9 @@ export const keyOf = ({ open }: Progress) => open.map(Number).join('');
  * The route that always takes the easiest step. As deductions never undo each other, no
  * other route gets by with easier steps.
  */
-export function findEasiestRoute(puzzle: RuleSet): ParksStep[] {
+export function findEasiestRoute(start: Progress): ParksStep[] {
   const route: ParksStep[] = [];
-  let progress = startProgress(puzzle);
-  settle(progress);
+  let progress = start;
   for (;;) {
     const options = findOptions(progress, 0);
     if (options.length === 0) return route;

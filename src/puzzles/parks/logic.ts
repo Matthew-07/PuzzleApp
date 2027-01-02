@@ -22,7 +22,6 @@ import { findWhatIf } from './what-if';
 import {
   techniques,
   type ParksLogicResult,
-  type ParksState,
   type Reach,
   type ParksStep,
 } from './types';
@@ -84,19 +83,6 @@ export function applyStep(progress: Progress, step: ParksStep): void {
 }
 
 /**
- * The easiest deduction available from the player's position, or null if there is none.
- * It trusts the player's marks, so look for mistakes first.
- */
-export function nextStep(puzzle: RuleSet, state: ParksState): ParksStep | null {
-  const progress = startProgress(puzzle);
-  state.marks.forEach((mark, cell) => {
-    if (mark === 'piece') placePiece(progress, cell);
-    else if (mark === 'cross') ruleOut(progress, [cell]);
-  });
-  return findStep(progress);
-}
-
-/**
  * The least demanding step at the easiest level that has any. Deductions never undo each
  * other, so the order they are made in can't lead to a dead end.
  */
@@ -139,7 +125,7 @@ function findComplete(progress: Progress): ParksStep[] {
   });
 }
 
-function findFill(progress: Progress): ParksStep[] {
+export function findFill(progress: Progress): ParksStep[] {
   // Regions come last in the numbering but are the easiest to see.
   return unfinishedGroups(progress)
     .reverse()

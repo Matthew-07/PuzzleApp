@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './menu';
 
 interface SavedGame {
   puzzle: { size: number; areas: number[]; solution: number[] };
@@ -78,7 +79,7 @@ test('LITS can be drawn, crossed out, checked and solved', async ({ page }) => {
   await tap(extra);
   await expect(coloured).toHaveCount(0);
   await expect(page.locator(`.conflict-cell[data-conflict="${extra}"]`)).toHaveCount(1);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('1 mistake marked')).toBeVisible();
   await expect(page.locator('.lits-pointer.mark-wrong')).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();

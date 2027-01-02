@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './menu';
 import { edgesAtPoint, edgesOfCell, placeOfEdge, pointsOfEdge } from '../src/puzzles/edges';
 
 interface SavedGame {
@@ -92,10 +93,10 @@ test('lines are drawn by tapping and dragging, checked and solved', async ({ pag
   );
   const mistake = wrong ?? edgesOfCell(size, size).find((edge) => !solution.includes(edge))!;
   await tap(mistake);
-  await page.getByRole('button', { name: 'Check' }).click();
+  await choose(page, 'Check');
   await expect(page.getByText('1 mistake marked')).toBeVisible();
   await expect(line(mistake)).toHaveClass(/mark-wrong/);
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await choose(page, 'Clear board');
   await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
   await expect(lines).toHaveCount(0);
 
