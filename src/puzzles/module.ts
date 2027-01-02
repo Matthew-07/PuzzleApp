@@ -38,6 +38,8 @@ export interface BoardProps<Puzzle, State, Move> {
  */
 export interface StepPage {
   title: string;
+  /** How many pictures it takes to explain, if more than one. */
+  pictures?: number;
   /** Which part of the board it is about, for steps without a rating. */
   place?: string;
   /** How hard the page's step is, if it has one. Every step of a route has its own page. */
@@ -49,6 +51,8 @@ export interface StepPage {
 export interface StepViewProps<Puzzle, Page> {
   puzzle: Puzzle;
   page: Page;
+  /** Which of the page's pictures, from 0. */
+  picture: number;
 }
 
 /** Choices about something selected on the board, shown below it. */
@@ -102,8 +106,8 @@ export interface StepsModule<
   createPages(puzzle: Puzzle, steps: readonly Step[]): Page[];
   /** The board, with what the step is about. */
   StepView: ComponentType<StepViewProps<Puzzle, Page>>;
-  /** Explains the step, to read below it. */
-  describePage(puzzle: Puzzle, page: Page): string;
+  /** Explains the step, or one of its pictures, to read below it. */
+  describePage(puzzle: Puzzle, page: Page, picture: number): string;
   /**
    * How the points of the easiest route add up, and how the puzzle's difficulty follows. Only for
    * puzzles with a score.

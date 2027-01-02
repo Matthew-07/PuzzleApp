@@ -4,6 +4,7 @@ import { applyStep } from '../logic';
 import { findPlacements, placeRound, startProgress, tidyUp, type Placement, type Progress } from '../progress';
 import { isDeduction } from '../prune';
 import type { Rating } from '../../types';
+import { explainWhatIf, type Link } from '../what-if';
 import type { ParksMove, ParksPuzzle, ParksState, ParksStep } from '../types';
 import { describeRating, nameStep } from './describe';
 
@@ -20,6 +21,8 @@ export interface ParksPage extends StepPage {
   rounds: Placement[][];
   /** Cells ruled out by the new pieces: those touching them, and the rest of full groups. */
   consequences: number[];
+  /** For a what-if: its reasoning. Each link has a picture, before the one of the result. */
+  links: Link[];
 }
 
 /**
@@ -59,6 +62,7 @@ function turnPage(
 ): ParksPage {
   const pieces = [...progress.pieces];
   const wasOpen = [...progress.open];
+  const links = step?.whatIf ? explainWhatIf(progress, step.whatIf) : [];
   if (step) {
     applyStep(progress, step);
     tidyUp(progress);
@@ -73,6 +77,9 @@ function turnPage(
   const shown = new Set([...progress.pieces, ...(step?.eliminated ?? [])]);
   return {
     title,
+    // The result only needs one of its own if something follows from it.
+    pictures: links.length + (links.length === 0 || rounds.length > 0 ? 1 : 0),
+    links,
     rating: step?.rating ?? null,
     ratingText: step?.rating ? describeRating(step.rating) : '',
     step,

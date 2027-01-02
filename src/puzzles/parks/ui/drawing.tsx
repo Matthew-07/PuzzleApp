@@ -13,15 +13,15 @@ interface Props {
   label: string;
   /** If given, every other cell is dimmed. */
   focus?: ReadonlySet<number> | undefined;
-  /** Whether the cells in focus have a line around them as well. */
-  isFramed?: boolean;
+  /** Cells with a line around them. */
+  framed?: readonly number[] | undefined;
   /** What lies on the regions, below the grid. */
   ground?: ComponentChildren;
   children: ComponentChildren;
 }
 
 /** The grid and its regions, with marks and input drawn on top by the caller. */
-export function Drawing({ puzzle, label, focus, isFramed, ground, children }: Props) {
+export function Drawing({ puzzle, label, focus, framed, ground, children }: Props) {
   const { size } = puzzle;
   const clip = useId();
   const cells = useMemo(
@@ -67,7 +67,7 @@ export function Drawing({ puzzle, label, focus, isFramed, ground, children }: Pr
             ),
           )}
         <path class="board-grid" d={gridPath(size)} />
-        {focus && isFramed && <Frame size={size} cells={[...focus]} />}
+        {framed && <Frame size={size} cells={framed} />}
         <path class="board-borders" d={borders} />
       </g>
       <rect class="board-outline" width={size} height={size} rx="0.4" />

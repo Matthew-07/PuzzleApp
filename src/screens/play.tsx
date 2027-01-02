@@ -20,6 +20,7 @@ import { findAnswer } from '../solves/review';
 import { Choice } from '../ui/choice';
 import { Confirm } from '../ui/confirm';
 import {
+  BackIcon,
   CheckIcon,
   EraserIcon,
   HintIcon,
@@ -42,6 +43,8 @@ interface Hint {
   question: string;
   cells: number[];
   isExplained: boolean;
+  /** Which picture of the explanation. */
+  picture: number;
 }
 
 interface Props {
@@ -159,7 +162,7 @@ export function Play({ name, module, settings }: Props) {
       return;
     }
     const page = hints.createPage(game!.puzzle, state, step);
-    setHint({ technique: step.technique, page, ...hints.ask(game!.puzzle, page), isExplained: false });
+    setHint({ technique: step.technique, page, ...hints.ask(game!.puzzle, page), isExplained: false, picture: 0 });
     recorder?.add({ type: 'hint', shown: 'place', technique: step.technique });
   }
   const showSteps = () => {
@@ -248,7 +251,23 @@ export function Play({ name, module, settings }: Props) {
       <button class="button" onClick={() => setHint(null)}>
         Close
       </button>
-      {hint.isExplained ? (
+      {hint.picture > 0 && (
+        <button
+          class="button button-icon"
+          aria-label="Previous"
+          onClick={() => setHint({ ...hint, picture: hint.picture - 1 })}
+        >
+          <BackIcon />
+        </button>
+      )}
+      {hint.isExplained && hint.picture < (hint.page.pictures ?? 1) - 1 ? (
+        <button
+          class="button button-primary"
+          onClick={() => setHint({ ...hint, picture: hint.picture + 1 })}
+        >
+          Next
+        </button>
+      ) : hint.isExplained ? (
         <button
           class="button button-primary"
           onClick={() => {
@@ -335,7 +354,7 @@ export function Play({ name, module, settings }: Props) {
       {!game.completed && <p class="muted centred">{module.describeRule(game.puzzle)}</p>}
       {/* Hidden while paused, as looking at it would be playing. */}
       <div class={`board-area ${isPaused ? 'board-hidden' : ''}`}>
-        {hint?.isExplained && steps && <steps.StepView puzzle={game.puzzle} page={hint.page} />}
+        {hint?.isExplained && steps && <steps.StepView puzzle={game.puzzle} page={hint.page} picture={hint.picture} />}
         {/* Stays there behind the explanation, so that it is the same afterwards. */}
         <BoardSurface
           isHidden={hint?.isExplained}
@@ -370,7 +389,7 @@ export function Play({ name, module, settings }: Props) {
           {hint && steps && (
             <div class="board-panel hint" role="status">
               <strong>{hint.page.title}</strong>
-              <p>{hint.isExplained ? steps.describePage(game.puzzle, hint.page) : hint.question}</p>
+              <p>{hint.isExplained ? steps.describePage(game.puzzle, hint.page, hint.picture) : hint.question}</p>
             </div>
           )}
           {Panel && selection !== null && (

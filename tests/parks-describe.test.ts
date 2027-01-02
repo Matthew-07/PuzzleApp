@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createBoard } from '../src/puzzles/parks/generate';
 import { solveLogically } from '../src/puzzles/parks/logic';
 import { techniques, type ParksStep } from '../src/puzzles/parks/types';
-import { describeStep } from '../src/puzzles/parks/ui/describe';
+import { describeLink, describeStep } from '../src/puzzles/parks/ui/describe';
 import { createRng } from '../src/puzzles/random';
 
 describe('describeStep', () => {
@@ -13,7 +13,7 @@ describe('describeStep', () => {
       const rng = createRng(`describe/${index}`);
       const puzzle = createBoard({ size: 9, k: 2, maxGiveaways: 0 }, rng);
       for (const step of puzzle ? solveLogically(puzzle).steps : []) {
-        const text = describeStep(step, 9);
+        const text = describeStep(step);
         expect(text).not.toMatch(/undefined|NaN|null|\s\s|^\s|\s$/);
         expect(text).toMatch(/^[A-Z].*\.$/);
         examples.set(step.technique, text);
@@ -48,26 +48,26 @@ describe('describeStep', () => {
         ],
       }],
     };
-    expect(describeStep(counting, 8)).toBe(
+    expect(describeStep(counting)).toBe(
       'Columns 1 and 2 still need 4 trees. There, the brown region has exactly 2, ' +
         'the teal region has at least 1 and the pink region has exactly 1. ' +
         'So the teal region has exactly 1 and the green region has none.',
     );
+  });
 
-    const whatIf: ParksStep = {
-      ...empty,
-      technique: 'whatIf',
-      whatIf: {
-        cell: 0,
-        options: 2,
-        forced: [{ cell: 10, group: columns[1]!, isPair: true }],
-        payoff: { ifPiece: 1, ifEmpty: 1 },
-        contradiction: region(4),
-      },
-    };
-    expect(describeStep(whatIf, 8)).toBe(
-      'Suppose the crossed cell had a tree. Then column 2 would need row 2, column 3. ' +
-        'That leaves the purple region without room.',
+  it('explains a what-if one link at a time', () => {
+    const group = { kind: 'region' as const, index: 4 };
+    const link = { group, pieces: [0], ruledOut: [1], left: [10], needs: 1, next: 10 };
+    expect(describeLink(link)).toBe(
+      'Suppose tree 1 is there. ' +
+        'Then the purple region has only one open cell left, so tree 2 would go there.',
     );
+    const later = { ...link, pieces: [0, 10], next: null };
+    expect(describeLink({ ...later, left: [] })).toBe(
+      'Then the purple region has no open cell left. So tree 1 can’t be there.',
+    );
+    expect(describeLink({ ...later, needs: 2 })).toContain('has only one open cell left for 2 trees');
+    expect(describeLink({ ...later, left: [3, 4], needs: 2 })).toContain('no longer fit');
+    expect(describeLink({ ...link, left: [3, 4, 10], needs: 2 })).toContain('includes tree 2');
   });
 });

@@ -228,6 +228,13 @@ h1 {
   flex: 1;
 }
 
+/* Leaves the room to the buttons with words. */
+.controls .button-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
 .control {
   flex: 1;
   display: grid;
@@ -459,6 +466,10 @@ h1 {
   fill: #ffffff;
   font: 700 0.34px var(--font-body);
   text-anchor: middle;
+}
+
+.mark-number-imagined {
+  fill: var(--board-ink);
 }
 
 .mark-piece.mark-imagined {

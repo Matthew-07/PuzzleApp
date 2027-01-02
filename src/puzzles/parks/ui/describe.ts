@@ -2,6 +2,7 @@ import { capital, describeParts, list } from '../../describe';
 import type { Rating } from '../../types';
 import { kindOf, type Kind } from '../score';
 import type { Bound, Containment, Count, Group, ParksStep } from '../types';
+import type { Link } from '../what-if';
 
 /** Names for `--region-0` onwards in tokens.css. */
 const regionColours = [
@@ -74,6 +75,7 @@ function nameGroups(groups: Group[]): string {
 }
 
 const pieces = (count: number) => (count === 1 ? 'one tree' : `${count} trees`);
+
 function nameBound({ min, max }: Bound): string {
   if (min === max) return min === 0 ? 'none' : `exactly ${min}`;
   return min === 0 ? `at most ${max}` : `${min} to ${max}`;
@@ -144,10 +146,9 @@ export function describePlacements(
 }
 
 /** Explains a step in plain words, to read beside a board that shows its cells. */
-export function describeStep(step: ParksStep, size: number): string {
+export function describeStep(step: ParksStep): string {
   const group = step.groups[0] ? nameGroup(step.groups[0]) : '';
   const trees = step.placed.length === 1 ? 'tree' : 'trees';
-  const place = (cell: number) => `row ${Math.floor(cell / size) + 1}, column ${(cell % size) + 1}`;
 
   switch (step.technique) {
     case 'neighbours':
@@ -201,17 +202,32 @@ export function describeStep(step: ParksStep, size: number): string {
         `${step.counts.map(describeCount).join(' ')} ` +
         `That leaves ${group} few enough choices to settle the marked cells.`
       );
-    case 'whatIf': {
-      const { forced, contradiction } = step.whatIf!;
-      const chain = forced.map(
-        ({ cell, group: needs }) => `${nameGroup(needs)} would need ${place(cell)}`,
-      );
-      return (
-        `Suppose the crossed cell had a tree. Then ${chain.join(', then ')}. ` +
-        `That leaves ${nameGroup(contradiction)} without room.`
-      );
-    }
+    case 'whatIf':
+      return 'The crossed cell can’t have a tree.';
   }
+}
+
+/** Explains one link of a what-if, beside a board that shows its group and the imagined trees, numbered. */
+export function describeLink({ group, pieces: imagined, left, needs, next }: Link): string {
+  const name = nameGroup(group);
+  const trees = pieces(needs);
+  const start = imagined.length === 1 ? 'Suppose tree 1 is there. ' : '';
+  const following = `tree ${imagined.length + 1}`;
+  const open = left.length === 1 ? 'only one open cell' : `only ${left.length} open cells`;
+  if (next !== null) {
+    if (left.length > needs) {
+      return `${start}Then every way to fit ${trees} in ${name} includes ${following}.`;
+    }
+    const count = needs === 1 ? '' : ` for ${trees}`;
+    return `${start}Then ${name} has ${open} left${count}, so ${following} would go there.`;
+  }
+  const room =
+    left.length === 0
+      ? `${name} has no open cell left`
+      : left.length < needs
+        ? `${name} has ${open} left for ${trees}`
+        : `${trees} no longer fit in the open cells of ${name}`;
+  return `${start}Then ${room}. So tree 1 can’t be there.`;
 }
 
 /** What to ask yourself to find a step, without giving it away. */

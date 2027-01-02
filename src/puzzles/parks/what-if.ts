@@ -1,6 +1,6 @@
-import { describeGroup } from './grid';
-import { commonCells, makeStep, waysFor, type Progress, type Way } from './progress';
-import type { ParksStep } from './types';
+import { describeGroup, groupNumber } from './grid';
+import { commonCells, makeStep, openCells, waysFor, type Progress, type Way } from './progress';
+import type { Group, ParksStep, WhatIf } from './types';
 
 /**
  * How many rounds of forced pieces to follow. A limit on depth rather than on the number
@@ -204,4 +204,43 @@ function dropUnneeded(
     if (outcome(shorter) !== null) forced = shorter;
   }
   return { forced, stuck: outcome(forced)! };
+}
+
+/** One link in the reasoning of a what-if: what the trees imagined so far do to one group. */
+export interface Link {
+  group: Group;
+  /** The imagined pieces, in the order that they follow. */
+  pieces: number[];
+  /** The group's open cells that they rule out. */
+  ruledOut: number[];
+  /** Its cells that stay open. */
+  left: number[];
+  /** How many pieces it still needs in those. */
+  needs: number;
+  /** Where that forces its next piece, or null if it no longer has room for what it needs. */
+  next: number | null;
+}
+
+/** Why each piece follows, and the contradiction at the end. */
+export function explainWhatIf(progress: Progress, { cell, forced, contradiction }: WhatIf): Link[] {
+  const { grid, needed } = progress;
+  return [...forced, { cell: null, group: contradiction }].map(({ cell: next, group }, index) => {
+    const pieces = [cell, ...forced.slice(0, index).map((each) => each.cell)];
+    const needs = needed.map(
+      (count, other) => count - pieces.filter((piece) => grid.groupsOf[piece]!.includes(other)).length,
+    );
+    const own = groupNumber(grid.size, group);
+    const isOpen = (each: number) =>
+      grid.groupsOf[each]!.every((other) => needs[other]! > 0) &&
+      !pieces.some((piece) => grid.neighbours[piece]!.includes(each));
+    const cells = openCells(progress, own).filter((each) => !pieces.includes(each));
+    return {
+      group,
+      pieces,
+      ruledOut: cells.filter((each) => !isOpen(each)),
+      left: cells.filter(isOpen),
+      needs: needs[own]!,
+      next,
+    };
+  });
 }

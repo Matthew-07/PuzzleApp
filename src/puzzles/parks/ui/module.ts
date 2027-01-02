@@ -38,7 +38,7 @@ export const parksModule: PuzzleModule<
     logic: parks,
     createPages,
     StepView: ParksStepView,
-    describePage: ({ size }, page) => describePage(page, size),
+    describePage: (_, page, picture) => describePage(page, picture),
     difficultyText:
       'Each raises the total to at least its own points, and then a little further. ' +
       'The puzzle’s difficulty is the average total over many routes that people could take, ' +

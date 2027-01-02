@@ -49,6 +49,8 @@ export function Steps({ name, steps, past }: Props) {
   const [average, setAverage] = useState<number | null>(null);
   const [route, setRoute] = useState<Route>('shortest');
   const [index, setIndex] = useState(0);
+  /** Which picture of the page. */
+  const [picture, setPicture] = useState(0);
   const [isAsking, setIsAsking] = useState(false);
 
   useEffect(() => {
@@ -102,16 +104,26 @@ export function Steps({ name, steps, past }: Props) {
   const { game, score } = solution;
   const pages = solution.pages[route]!;
   const page = pages[index];
+  const countPictures = (at: number) => pages[at]?.pictures ?? 1;
   const counts = new Map<string, number>();
   for (const { title, rating } of pages) {
     if (rating || !logic.score) counts.set(title, (counts.get(title) ?? 0) + 1);
   }
 
-  const show = (newRoute: Route, newIndex: number) => {
+  const show = (newRoute: Route, newIndex: number, newPicture = 0) => {
     lastShown = { puzzle: keyOf(game), route: newRoute, index: newIndex };
     setRoute(newRoute);
     setIndex(newIndex);
+    setPicture(newPicture);
   };
+  const goNext = () =>
+    picture < countPictures(index) - 1
+      ? show(route, index, picture + 1)
+      : show(route, index + 1);
+  const goPrevious = () =>
+    picture > 0
+      ? show(route, index, picture - 1)
+      : show(route, index - 1, countPictures(index - 1) - 1);
 
   /** Puts the position before this step on the board, to look for other ways to go on. */
   async function playFromHere(): Promise<void> {
@@ -134,16 +146,16 @@ export function Steps({ name, steps, past }: Props) {
           <button
             class="control"
             aria-label="Previous step"
-            disabled={index === 0}
-            onClick={() => show(route, index - 1)}
+            disabled={index === 0 && picture === 0}
+            onClick={goPrevious}
           >
             <BackIcon />
           </button>
           <button
             class="control"
             aria-label="Next step"
-            disabled={index >= pages.length - 1}
-            onClick={() => show(route, index + 1)}
+            disabled={index >= pages.length - 1 && picture >= countPictures(index) - 1}
+            onClick={goNext}
           >
             <ForwardIcon />
           </button>
@@ -164,6 +176,7 @@ export function Steps({ name, steps, past }: Props) {
           <p class="step-heading">
             <strong>
               {index + 1} of {pages.length}: {page.title}
+              {countPictures(index) > 1 && `, ${picture + 1} of ${countPictures(index)}`}
             </strong>
             <span class="muted">
               {page.rating
@@ -171,10 +184,10 @@ export function Steps({ name, steps, past }: Props) {
                 : page.place}
             </span>
           </p>
-          <StepView puzzle={game.puzzle} page={page} />
-          <p class="step-text">{steps.describePage(game.puzzle, page)}</p>
+          <StepView puzzle={game.puzzle} page={page} picture={picture} />
+          <p class="step-text">{steps.describePage(game.puzzle, page, picture)}</p>
           {page.rating && <p class="muted footnote">{page.ratingText}</p>}
-          {index === pages.length - 1 && <p>That completes the puzzle.</p>}
+          {index === pages.length - 1 && picture === countPictures(index) - 1 && <p>That completes the puzzle.</p>}
           <button
             class="button"
             onClick={() => {

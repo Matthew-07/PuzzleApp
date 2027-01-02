@@ -48,6 +48,36 @@ test('the board can be played with a hint on it, which ends the hint', async ({ 
   await expect(button(page, 'Undo')).toBeEnabled();
 });
 
+test('a what-if is explained one link at a time', async ({ page }) => {
+  await start(page, 'parks', 'k1-expert-9 · t6x-p3p · v1');
+  await choose(page, 'Solving steps');
+  await page.getByText('Easiest', { exact: true }).click();
+  const heading = page.locator('.step-heading strong');
+  while (!(await heading.textContent())?.includes('What if')) await button(page, 'Next step').click();
+  await expect(heading).toContainText(/What if, 1 of \d/);
+  await button(page, 'Next step').click();
+  await expect(heading).toContainText(/What if, 2 of \d/);
+  await button(page, 'Play from before this step').click();
+
+  const card = page.locator('.hint');
+  const imagined = page.locator('.mark-imagined');
+  await choose(page, 'Hint');
+  await expect(card).toContainText('What would follow');
+  await button(page, 'Explain').click();
+  await expect(card).toContainText('Suppose');
+  await expect(imagined).toHaveCount(2);
+  await button(page, 'Next').click();
+  await expect(card).not.toContainText('Suppose');
+  await button(page, 'Previous').click();
+  await expect(card).toContainText('Suppose');
+  await expect(button(page, 'Previous')).toHaveCount(0);
+  while ((await button(page, 'Next').count()) > 0) await button(page, 'Next').click();
+  await expect(card).toContainText('So tree 1 can’t be there.');
+  await button(page, 'Fill it in').click();
+  await expect(card).toHaveCount(0);
+  await expect(button(page, 'Undo')).toBeEnabled();
+});
+
 test('mistakes come before hints, and hints alone finish a puzzle', async ({ page }) => {
   await start(page, 'parks', 'k1-medium-8 · 36w-346 · v1');
   // Two trees in one corner can't both be right.

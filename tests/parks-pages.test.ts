@@ -15,7 +15,7 @@ describe('explain', () => {
   it('leaves out steps that are not needed', () => {
     // Reported by the player: a confinement that ruled out one cell was never needed.
     const puzzle = parks.generate('easy-6-k1', 'o4i273sm1gvm');
-    expect(parks.explain(puzzle).shortest.map((step) => describeStep(step, 6))).toEqual([
+    expect(parks.explain(puzzle).shortest.map((step) => describeStep(step))).toEqual([
       'Row 1 lies entirely in the teal region, so the rest of the teal region is empty.',
     ]);
   });
@@ -25,7 +25,7 @@ describe('a region in one line', () => {
   it('is explained as such, not as blocking', () => {
     // Reported by the player: these were shown as blocking, which took three steps.
     const puzzle = parks.generate('easy-6-k1', '41pnxn1s002dd');
-    expect(parks.explain(puzzle).easiest.map((step) => describeStep(step, 6))).toEqual([
+    expect(parks.explain(puzzle).easiest.map((step) => describeStep(step))).toEqual([
       'The teal region lies entirely in column 1, so the rest of column 1 is empty.',
     ]);
   });
@@ -37,7 +37,7 @@ describe('counting regions', () => {
   const step = parks.explain(puzzle).easiest.find(({ containment }) => containment)!;
 
   it('comes first if a few regions fill whole rows from the edge', () => {
-    expect(describeStep(step, 10)).toBe(
+    expect(describeStep(step)).toBe(
       'Rows 1, 2 and 3 contain only the teal, tan and mauve regions. Both still need 3 trees, ' +
         'so the rest of the teal, tan and mauve regions is empty.',
     );
@@ -68,7 +68,7 @@ describe('createPages', () => {
     const pages = pagesOf('easy-6-k1', 'uxpky815swtcf');
     expect(pages).toHaveLength(10);
     expect(pages.slice(0, 9).every((page) => page.step)).toBe(true);
-    expect(describePage(pages[2]!, 6)).toBe(
+    expect(describePage(pages[2]!)).toBe(
       'All the open cells of the teal region are in column 6, so the rest of column 6 is empty. ' +
         'This leaves the purple region with only one open cell, so its tree goes there.',
     );
@@ -84,8 +84,10 @@ describe('createPages', () => {
   it('describes every page of harder puzzles in full', () => {
     for (const variant of ['easy-7-k1', 'hard-9-k1', 'hard-9-k2', 'medium-9-k2']) {
       for (const page of pagesOf(variant, 'pages')) {
-        expect(describePage(page, 9)).toMatch(/^[A-Z].*\.$/);
-        expect(describePage(page, 9)).not.toMatch(/undefined|NaN|null|\s\s/);
+        for (let picture = 0; picture < page.pictures!; picture++) {
+          expect(describePage(page, picture)).toMatch(/^[A-Z].*\.$/);
+          expect(describePage(page, picture)).not.toMatch(/undefined|NaN|null|\s\s/);
+        }
       }
     }
   });

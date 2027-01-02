@@ -170,7 +170,7 @@ export function ParksBoard({
         puzzle={puzzle}
         label={`Parks board, ${size} by ${size}`}
         focus={focus}
-        isFramed
+        framed={lookAt}
         ground={
           <Grass puzzle={puzzle} isGrown={(cell) => marks[cell] !== 'empty' || automatic.has(cell)} />
         }
