@@ -55,11 +55,14 @@ export interface Score {
 
 export interface Explanation<Step> {
   /** Concise, without being much harder than necessary, if the puzzle has such a route. */
-  shortest?: Rated<Step>[];
+  shortest?: Step[];
   /** Never needs a harder step than necessary. */
-  easiest: Rated<Step>[];
-  /** Of the easiest route only, in points. See `score` for the puzzle's own difficulty. */
-  score: Score;
+  easiest: Step[];
+  /**
+   * Of the easiest route only, in points. See `score` for the puzzle's own difficulty. Missing if
+   * its steps have no points yet.
+   */
+  score?: Score;
 }
 
 /** The mark in a cell, a note, what links two places, the edge of a cell or a clue, by its number. */
@@ -100,7 +103,7 @@ export interface PuzzleLogic<Puzzle, State, Move, PuzzleVariant extends Variant 
   isNote(move: Move): boolean;
 }
 
-/** For puzzles that can also show how to solve them, and say how hard that is. */
+/** For puzzles that can also show how to solve them. */
 export interface ExplainedLogic<
   Puzzle,
   State,
@@ -117,8 +120,20 @@ export interface ExplainedLogic<
   findHint(puzzle: Puzzle, state: State): Step | null;
   /**
    * How difficult the puzzle is. From 0, with most puzzles below 5 and the hardest around 10.
-   * Can take seconds.
+   * Can take seconds. Missing if nobody knows yet.
    */
+  score?(puzzle: Puzzle): number;
+}
+
+/** For puzzles whose steps have points, so that they also have a difficulty. */
+export interface RatedLogic<
+  Puzzle,
+  State,
+  Move,
+  Step extends LogicStep = LogicStep,
+  PuzzleVariant extends Variant = Variant,
+> extends ExplainedLogic<Puzzle, State, Move, Step, PuzzleVariant> {
+  explain(puzzle: Puzzle): Required<Explanation<Rated<Step>>>;
   score(puzzle: Puzzle): number;
 }
 

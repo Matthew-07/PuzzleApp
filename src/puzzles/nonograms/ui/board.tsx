@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo } from 'preact/hooks';
 import { toBaseline, type Cell } from '../../../board/geometry';
+import { Dim, Frame } from '../../../board/look-at';
 import { Cross, Filled } from '../../../board/marks';
 import { useCursor } from '../../../board/use-cursor';
 import { useFilling } from '../../../board/use-filling';
@@ -9,12 +10,14 @@ import type { BoardProps } from '../../module';
 import { findSettled, ruledOutCells } from '../play';
 import type { NonogramPuzzle } from '../types';
 import { Clues, measureClues } from './clues';
+import { linePaths } from './lines';
 
 export function NonogramBoard({
   puzzle,
   state,
   since,
   mistakes,
+  lookAt,
   autoCross,
   locked,
   isToolOn = false,
@@ -39,7 +42,11 @@ export function NonogramBoard({
   const { cursor, hideCursor, keys } = useCursor(size, locked, draw.tap);
   const automatic = useMemo(() => ruledOut(marks), [puzzle, marks, autoCross]);
   const settled = useMemo(
-    () => findSettled(puzzle, marks.map((mark, cell) => (automatic.has(cell) ? 'cross' : mark))),
+    () =>
+      findSettled(
+        puzzle,
+        marks.map((mark, cell) => (automatic.has(cell) ? 'cross' : mark)),
+      ),
     [puzzle, marks, automatic],
   );
   const wrong = new Set(mistakes.flatMap((mistake) => ('cell' in mistake ? [mistake.cell] : [])));
@@ -63,8 +70,8 @@ export function NonogramBoard({
     draw.handlers.onPointerDown(event);
   }
 
-  // A solved puzzle is there to be looked at.
-  useEffect(zoom.showAll, [puzzle, locked]);
+  // A solved puzzle is there to be looked at, and a hint can be about any line.
+  useEffect(zoom.showAll, [puzzle, locked, lookAt]);
 
   return (
     <div class="board-keys" {...keys} {...zoom.fingers}>
@@ -89,8 +96,10 @@ export function NonogramBoard({
               if (mark === 'cross') return <Cross {...place} look={look} />;
               return automatic.has(cell) ? <Cross {...place} look="mark-automatic" /> : null;
             })}
+            {lookAt && <Dim size={size} cells={lookAt} />}
             <path class="board-grid" d={lines.thin} />
             <path class="board-borders" d={lines.thick} />
+            {lookAt && <Frame size={size} cells={lookAt} />}
             {cursor !== null && (
               <rect
                 class="board-cursor"
@@ -139,19 +148,4 @@ function measureRun(
   const before = line.slice(0, from).findLastIndex((mark) => mark !== move.mark);
   const after = line.findIndex((mark, at) => at > from && mark !== move.mark);
   return (after < 0 ? size : after) - before - 1;
-}
-
-/**
- * Some lines are thicker, to make counting easier. Up to four cells can be seen at a glance,
- * so they are four apart if that fits, and otherwise five.
- */
-function linePaths(size: number): { thin: string; thick: string } {
-  const group = size % 4 === 0 ? 4 : 5;
-  let [thin, thick] = ['', ''];
-  for (let line = 1; line < size; line++) {
-    const path = `M${line} 0v${size}M0 ${line}h${size}`;
-    if (line % group === 0) thick += path;
-    else thin += path;
-  }
-  return { thin, thick };
 }

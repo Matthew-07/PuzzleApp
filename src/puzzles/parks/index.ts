@@ -1,4 +1,4 @@
-import type { ExplainedLogic, Explanation, LogicResult } from '../types';
+import type { LogicResult, RatedLogic } from '../types';
 import { countSolutions } from './exhaustive';
 import { generatePuzzle } from './generate';
 import { explain } from './explain';
@@ -17,16 +17,13 @@ export type * from './types';
 /** Increase whenever the same seed would give a different puzzle, including by grading. */
 const generatorVersion = 1;
 
-type ParksLogic = Omit<
-  ExplainedLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, ParksVariant>,
-  'explain'
-> & {
+interface ParksLogic
+  extends RatedLogic<ParksPuzzle, ParksState, ParksMove, ParksStep, ParksVariant> {
   /** Counts solutions exhaustively, stopping at `limit`. */
   countSolutions(puzzle: ParksPuzzle, limit: number): number;
   /** Solves using only human techniques, easiest first. */
   solveLogically(puzzle: ParksPuzzle): LogicResult<ParksStep>;
-  explain(puzzle: ParksPuzzle): Required<Explanation<ParksStep>>;
-};
+}
 
 export const parks: ParksLogic = {
   id: 'parks',

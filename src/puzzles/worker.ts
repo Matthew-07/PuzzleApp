@@ -16,7 +16,7 @@ function handle(request: WorkerRequest): unknown {
     case 'hint':
       return findExplainedLogic(request.puzzleId).findHint(request.puzzle, request.state);
     case 'score':
-      return findExplainedLogic(request.puzzleId).score(request.puzzle);
+      return findExplainedLogic(request.puzzleId).score!(request.puzzle);
   }
 }
 

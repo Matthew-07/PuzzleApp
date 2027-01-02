@@ -1,4 +1,4 @@
-import type { Explanation } from '../types';
+import type { Explanation, Rated } from '../types';
 import { begin, findRoute, joinFits, pruneRoute, scoreRoute } from './rate';
 import { expectWaits } from './routes';
 import { findShortRoute } from './shorter';
@@ -9,7 +9,7 @@ import type { IslandsPuzzle } from './types';
  * The route that always takes the easiest step, and a shorter one. Both without the steps that
  * they can do without.
  */
-export function explain(puzzle: IslandsPuzzle): Required<Explanation<IslandsStep>> {
+export function explain(puzzle: IslandsPuzzle): Required<Explanation<Rated<IslandsStep>>> {
   const start = begin(puzzle);
   const needed = pruneRoute(start, findRoute(start).steps);
   const easiest = joinFits(start, needed);

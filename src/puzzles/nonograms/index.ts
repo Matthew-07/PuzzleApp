@@ -1,6 +1,8 @@
 import { filling, type FillMove, type FillState } from '../filling';
-import type { PuzzleLogic, Variant } from '../types';
+import type { ExplainedLogic, Variant } from '../types';
+import { explain, findHint } from './explain';
 import { generatePuzzle } from './generate';
+import type { NonogramStep } from './steps';
 import type { NonogramPuzzle } from './types';
 
 export type * from './types';
@@ -17,7 +19,7 @@ function toVariant(size: number): Variant {
   return { id: `${size}x${size}`, size };
 }
 
-export const nonograms: PuzzleLogic<NonogramPuzzle, FillState, FillMove> = {
+export const nonograms: ExplainedLogic<NonogramPuzzle, FillState, FillMove, NonogramStep> = {
   ...filling,
   id: 'nonograms',
   generatorVersion,
@@ -29,4 +31,6 @@ export const nonograms: PuzzleLogic<NonogramPuzzle, FillState, FillMove> = {
     if (!variant) throw new Error(`Unknown Nonograms variant: ${variantId}`);
     return generatePuzzle(variant.size, seed, generatorVersion);
   },
+  explain,
+  findHint,
 };

@@ -17,7 +17,7 @@ type Route = 'shortest' | 'easiest';
 interface Solution {
   game: Game;
   pages: Record<Route, StepPage[] | null>;
-  score: Score;
+  score: Score | undefined;
 }
 
 /** To return to the same page after trying something on the board. */
@@ -68,6 +68,10 @@ export function Steps({ name, steps, past }: Props) {
       } else if (!pages.shortest) {
         setRoute('easiest');
       }
+      if (!logic.score) {
+        setSolution({ game, pages, score });
+        return;
+      }
       const known = (await loadScores(logic.id))(game.variantId, game.seed);
       setSolution({ game, pages, score });
       if (known !== undefined) setAverage(known);
@@ -100,7 +104,7 @@ export function Steps({ name, steps, past }: Props) {
   const page = pages[index];
   const counts = new Map<string, number>();
   for (const { title, rating } of pages) {
-    if (rating) counts.set(title, (counts.get(title) ?? 0) + 1);
+    if (rating || !logic.score) counts.set(title, (counts.get(title) ?? 0) + 1);
   }
 
   const show = (newRoute: Route, newIndex: number) => {
@@ -147,9 +151,13 @@ export function Steps({ name, steps, past }: Props) {
       }
     >
       <p class="muted centred footnote">
-        Difficulty {average?.toFixed(1) ?? '…'}
-        <br />
-        {[...counts].map(([title, count]) => `${title} ${count}`).join(' · ')}
+        {logic.score && (
+          <>
+            Difficulty {average?.toFixed(1) ?? '…'}
+            <br />
+          </>
+        )}
+        {[...counts].map(([title, count]) => `${title}\u00a0${count}`).join(' · ')}
       </p>
       {page && (
         <>
@@ -157,11 +165,11 @@ export function Steps({ name, steps, past }: Props) {
             <strong>
               {index + 1} of {pages.length}: {page.title}
             </strong>
-            {page.rating && (
-              <span class="muted">
-                {page.rating.total.toFixed(2)} points, {nameOptions(page.rating.options)}
-              </span>
-            )}
+            <span class="muted">
+              {page.rating
+                ? `${page.rating.total.toFixed(2)} points, ${nameOptions(page.rating.options)}`
+                : page.place}
+            </span>
           </p>
           <StepView puzzle={game.puzzle} page={page} />
           <p class="step-text">{steps.describePage(game.puzzle, page)}</p>
@@ -187,12 +195,14 @@ export function Steps({ name, steps, past }: Props) {
           onChange={(chosen) => show(chosen, 0)}
         />
       )}
-      <ScoreTable
-        pages={solution.pages.easiest!}
-        score={score}
-        difficultyText={steps.difficultyText}
-        onSelect={(chosen) => show('easiest', chosen)}
-      />
+      {score && (
+        <ScoreTable
+          pages={solution.pages.easiest!}
+          score={score}
+          difficultyText={steps.difficultyText ?? ''}
+          onSelect={(chosen) => show('easiest', chosen)}
+        />
+      )}
       <PuzzleCode game={game} />
       {isAsking && (
         <Confirm

@@ -1,4 +1,4 @@
-import { describeParts } from '../../describe';
+import { describeParts, list } from '../../describe';
 import type { Rating } from '../../types';
 import type { IslandsStep, Technique } from '../steps';
 import type { IslandsPuzzle } from '../types';
@@ -29,11 +29,6 @@ const reasons: Record<string, string> = {
 
 export const describeRating = (rating: Rating) =>
   describeParts(rating, (reason) => reasons[reason] ?? names[reason as Technique].toLowerCase());
-
-function list(items: readonly (string | number)[], joiner: 'and' | 'or'): string {
-  if (items.length < 2) return items.join();
-  return `${items.slice(0, -1).join(', ')} ${joiner} ${items.at(-1)}`;
-}
 
 /** What every island that is still possible has in common, for after "every island that fits". */
 function describeFinds({ filled, crossed, sizes }: IslandsStep, areas = 1): string {

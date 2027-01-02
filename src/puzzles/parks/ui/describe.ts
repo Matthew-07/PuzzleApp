@@ -1,4 +1,4 @@
-import { describeParts } from '../../describe';
+import { capital, describeParts, list } from '../../describe';
 import type { Rating } from '../../types';
 import { kindOf, type Kind } from '../score';
 import type { Bound, Containment, Count, Group, ParksStep } from '../types';
@@ -63,11 +63,6 @@ export function nameGroup({ kind, index }: Group): string {
   return kind === 'region' ? `the ${regionColours[index]} region` : `${kind} ${index + 1}`;
 }
 
-function list(items: string[], joiner = 'and'): string {
-  if (items.length < 2) return items.join();
-  return `${items.slice(0, -1).join(', ')} ${joiner} ${items.at(-1)}`;
-}
-
 /** For example "rows 1, 2 and 5" or "the teal and pink regions". */
 function nameGroups(groups: Group[]): string {
   const [first] = groups;
@@ -79,8 +74,6 @@ function nameGroups(groups: Group[]): string {
 }
 
 const pieces = (count: number) => (count === 1 ? 'one tree' : `${count} trees`);
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 function nameBound({ min, max }: Bound): string {
   if (min === max) return min === 0 ? 'none' : `exactly ${min}`;
   return min === 0 ? `at most ${max}` : `${min} to ${max}`;

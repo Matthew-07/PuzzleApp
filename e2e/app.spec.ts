@@ -394,7 +394,7 @@ test('a nonogram can be drawn, crossed out, checked and solved', async ({ page }
   for (const cell of solution) await tap(cell);
   await expect(page.getByText(/Solved in \d+:\d\d/)).toBeVisible();
   await expect(page.locator('.clue text:not(.clue-settled)')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'See the steps' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'See the steps' })).toBeVisible();
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(filled).toHaveCount(0);
 });

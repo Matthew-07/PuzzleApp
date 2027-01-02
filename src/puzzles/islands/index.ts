@@ -1,5 +1,5 @@
 import { filling } from '../filling';
-import type { Difficulty, ExplainedLogic, Variant } from '../types';
+import type { Difficulty, RatedLogic, Variant } from '../types';
 import { explain, score } from './explain';
 import { generatePuzzle } from './generate';
 import { findHint } from './hint';
@@ -38,7 +38,7 @@ const variants: readonly Variant[] = levels.flatMap(({ difficulty, prefix }) =>
 /** No longer offered, but its seeds still work. */
 const retired = { id: '6x6', size: 6, version: 1 };
 
-export const islands: ExplainedLogic<IslandsPuzzle, IslandsState, IslandsMove, IslandsStep> = {
+export const islands: RatedLogic<IslandsPuzzle, IslandsState, IslandsMove, IslandsStep> = {
   id: 'islands',
   generatorVersion,
   variantVersions: { [retired.id]: retired.version },

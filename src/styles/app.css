@@ -560,6 +560,20 @@ h1 {
   opacity: 0.4;
 }
 
+/* Numbers pushed to either end of their line, on top of filled cells too. */
+.run-ends,
+.run-ends-edge {
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 0.1;
+  stroke-linecap: round;
+}
+
+.run-ends-edge {
+  stroke: var(--region-10);
+  stroke-width: 0.22;
+}
+
 /* How long the run being drawn is, in the corner that the clues leave empty. */
 .stroke-length {
   fill: var(--accent);

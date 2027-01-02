@@ -309,10 +309,20 @@ Clues list the lengths of filled runs in each row and column, in order, with at 
 1. Fill each cell with a chance of 55%.
 2. Accept only if solving one line at a time finishes the puzzle. This also proves the solution is unique. Otherwise try again. More than half of the grids will do at every size, so it takes a few milliseconds.
 
+### Solving steps
+
+- Every step looks at one row or column. Each cell that it settles has a reason, from easy to hard: only one way is left to fit the numbers; one number has only one place left; a number covers the cell whether it is pushed to one end or the other (overlap); no number gets there; the gap is too small; filling it would make a run too long; or it takes comparing all ways to fit the numbers. The last three are rare: about one in 45 random puzzles can't do without them.
+- What takes one of the harder reasons is a step of its own if the same line also has something easy.
+- The rest of a finished line counts as crossed out without a step, as the automatic crosses do.
+- **Easiest:** one line at a time. Always the easiest kind of step, and of those the one that settles the most cells.
+- **Shortest:** goes through the rows and the columns in turns, whichever gives more. Lines that don't need each other share a page.
+- Steps that a route can do without are left out of both.
+- For an overlap, bars show the numbers pushed to either end.
+- There are no points or scores yet, so the steps page leaves those out and names the line instead.
+
 Later:
 
 - Smooth the noise, often with mirror or rotational symmetry, so patterns look deliberate. Reject those that are too full, too empty, noisy or have many blank lines.
-- Solving steps and hints.
 - Grade by the number of solving passes, how many lines are useful at each point, and how much overlap reasoning is needed.
 
 ## 7. Islands
@@ -740,7 +750,7 @@ Later: solving steps, hints and difficulty. How often a bulb has to be imagined 
 - **New game:** pieces per row, difficulty and board. Remembers the last choice. Changing one keeps the others as close as possible. A certain puzzle can be played from its seed.
 - **Play:** board in the middle, controls at the bottom within thumb reach, minimal header. The row at the bottom only has what is used all the time: undo, redo, the puzzle's tool and, for number puzzles, erase. A menu has the rest by name, with what is used most closest to the thumb: hint, check, solving steps, pause and clear.
 - **Complete:** a short, calm finish on the play screen, with the time and Next puzzle.
-- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. Where a puzzle has both, as Parks does, there is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
+- **Steps:** the logical solution, one page at a time until the puzzle is solved. Pieces that a step makes possible are shown with it, those possible at the same time are shown together, and once only placements are left they share one numbered page. Where a puzzle has both, there is a choice between the shortest and the easiest route. Shows the puzzle's score, the difficulty of each step, and how those of the easiest route add up. For tuning difficulty, and a basis for hints. "Play from before this step" puts that position on the board, to look for other ways to go on. Undo doesn't go behind it, and the steps screen returns to the same page.
 - **History:** every game that something was done in, by day, with its time, difficulty and how hard it felt. A past game shows its board, its steps where there are any, and can be played again or, if it isn't finished, continued. Solves recorded before there was a history are added to it once.
 - **Your solve:** questions about a recorded solve.
 - **Recorded solves:** how many there are, with saving, sending and deleting.

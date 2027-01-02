@@ -44,3 +44,11 @@ export function describeParts(
 
 /** At most two decimals, and none that aren't needed. */
 const round = (value: number) => String(Math.round(value * 100) / 100);
+
+/** For example "1, 2 and 3". */
+export function list(items: readonly (string | number)[], joiner: 'and' | 'or' = 'and'): string {
+  if (items.length < 2) return items.join();
+  return `${items.slice(0, -1).join(', ')} ${joiner} ${items.at(-1)}`;
+}
+
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
